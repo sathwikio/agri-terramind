@@ -1,14 +1,14 @@
 {
   "pipeline": "pastis-bronze-silver-gold-m1",
-  "generated_utc": "2026-12-13T06:01:42.460015+00:00",
+  "generated_utc": "2026-12-13T06:17:17.342583+00:00",
   "environment": {
-    "hostname": "5310441c548c",
+    "hostname": "dc4b9f409cf1",
     "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
     "python": "3.13.18",
     "cpu_count": 2,
-    "process_ram_rss_mb": 377.39,
-    "system_ram_used_mb": 1138.06,
-    "system_ram_total_mb": 12975.52
+    "process_ram_rss_mb": 472.76,
+    "system_ram_used_mb": 1067.79,
+    "system_ram_total_mb": 12975.51
   },
   "dataset_provenance": {
     "name": "PASTIS",
@@ -99,12 +99,12 @@
     "Void label": 25.34
   },
   "timings_and_storage": {
-    "bronze_sec": 1.92,
-    "silver_sec": 6.05,
-    "gold_sec": 10.85,
-    "total_sec": 22.6,
-    "bronze_total_mb": 301.73,
+    "bronze_sec": 0.73,
+    "silver_sec": 2.67,
+    "gold_sec": 5.85,
+    "total_sec": 10.98,
+    "bronze_total_mb": 301.74,
     "files_downloaded": 0,
-    "files_reused_idempotent": 41
+    "files_reused_idempotent": 42
   }
 }

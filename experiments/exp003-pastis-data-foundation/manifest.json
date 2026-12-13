@@ -41,15 +41,18 @@
     "pyarrow": "installed via uv"
   },
   "metrics": {
+    "bronze_files_verified": 42,
+    "live_corrupt_files_recovered": 2,
     "cogs_written": 80,
     "cogs_validated_ok": 80,
     "cog_pixel_resolution_range_m": [10.0, 10.0],
+    "raster_mask_aligned_patches": 20,
     "stac_validated_objects": 20,
     "geoparquet_rows": 2433,
     "native_crs_spatial_overlaps_all_2433": 0,
     "min_inter_split_centroid_distance_m": 2557.23,
-    "idempotent_rerun_total_sec": 22.6,
-    "bronze_total_mb": 301.73
+    "idempotent_rerun_total_sec": 10.98,
+    "bronze_total_mb": 301.74
   },
   "limitations": [
     "PASTIS covers a single agricultural year (2018-2019), so cross-year temporal holdouts are not supported.",

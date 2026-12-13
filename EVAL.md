@@ -58,6 +58,7 @@
 
 ---
 
-## 3. Automated Test Suite & Coverage Status (`M1 Acceptance Audit`)
-- **Test count:** `15` passing tests (`tests/test_metrics.py`, `tests/test_leakage.py`, `tests/test_manifests.py`, `tests/test_pastis_pipeline.py`) covering unit, integration, regression, corrupt-file recovery, array/UTM failure paths, and sanitization checks.
-- **Unresolved coverage gap:** `scripts/run_pastis_pipeline.py` (which depends on remote GDAL/`rasterio`/`pystac`/`remotezip` libraries) is exercised end-to-end on Colab CPU rather than in the lightweight local CI container; all pure-Python/NumPy orchestration, recovery, validation, and affine-transform logic imported by the script is covered in `src/agri_terramind/` under CI.
+## 3. Automated Test Suite & Coverage Status (`v0.2.0-m1-data-foundation`)
+- **Test count:** `15` passing tests (`tests/test_metrics.py`, `tests/test_leakage.py`, `tests/test_manifests.py`, `tests/test_pastis_pipeline.py`) at **92% coverage** of `src/agri_terramind/`.
+- **Live remote release verification (Colab free CPU):** Confirmed end-to-end cold ingestion (`42` files, `301.74 MiB`), live 2-file corrupt + truncated Bronze recovery with identical SHA-256 restoration, offline idempotent repeat (`10.98 s`, `0` downloads, `42/42` reused), `80/80` COGs with verified north-up `10.0 m` UTM affine & S2↔mask alignment, and `20` STAC Items with Projection (`proj:epsg`, `proj:shape`, `proj:transform`) and Scientific (`sci:doi`) extensions.
+- **Unresolved coverage gap:** `scripts/run_pastis_pipeline.py` runs end-to-end on remote Colab CPU rather than inside the lightweight local CI container (which omits GDAL/rasterio).

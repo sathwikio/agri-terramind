@@ -3,9 +3,10 @@
   "dataset": "PASTIS",
   "doi": "10.5281/zenodo.5012942",
   "license": "CC-BY-4.0",
+  "scaling_note": "Sentinel-2 L2A surface reflectance * 10000 (int16/uint16, 2018-2019 pre-PB04.00, no +1000 offset). Compatible with TerraMind encoder backbones via backbone_bands; not drop-in compatible with 12-band generative S2L2A without B01/B09 adaptation.",
   "source_url": "https://zenodo.org/records/5012942/files/PASTIS.zip?download=1",
   "source_archive_md5": "cfc441bf18137ff0bbf4fad58828fb98",
-  "ingested_utc": "2026-12-13T06:01:21.773345+00:00",
+  "ingested_utc": "2026-12-13T06:17:07.087703+00:00",
   "selected_patch_ids": [
     10392,
     20085,
@@ -29,15 +30,22 @@
     40305
   ],
   "files_downloaded": 0,
-  "files_reused_idempotent": 41,
-  "total_bronze_mb": 301.73,
-  "elapsed_sec": 1.92,
+  "files_reused_idempotent": 42,
+  "files_recovered_corrupt": 0,
+  "total_bronze_mb": 301.74,
+  "elapsed_sec": 0.73,
   "files": [
     {
-      "logical_name": "metadata.geojson",
+      "logical_name": "PASTIS/metadata.geojson",
       "relative_path": "bronze/metadata.geojson",
       "size_bytes": 7382152,
       "sha256": "0a71d6bafbf63358341ac7daf6040ffb131483afcceec8e322877bbef873a2cd"
+    },
+    {
+      "logical_name": "PASTIS/NORM_S2_patch.json",
+      "relative_path": "bronze/NORM_S2_patch.json",
+      "size_bytes": 3482,
+      "sha256": "4bf1962e622778d0c1a8335a3d279f2d8e1d65958b54326caf247300af90e38a"
     },
     {
       "logical_name": "PASTIS/DATA_S2/S2_10392.npy",
