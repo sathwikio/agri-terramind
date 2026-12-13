@@ -1,0 +1,561 @@
+{
+  "stage_id": "m3.3-system2-reasoning",
+  "parent_experiment_id": "exp006-m3-system2-reasoning-eval",
+  "status": "staged_for_m3_4_consolidation",
+  "generated_utc": "2026-12-13T18:09:50.262029+00:00",
+  "environment": {
+    "python": "3.14.6",
+    "duckdb": "2.0.1"
+  },
+  "evaluation_scope_note": "Evaluates deterministic System 2 reasoning contracts over 20 eligible Validation Fold 4 patches stored with explicitly marked synthetic_test_geometry. This validates reasoning determinism, citation traceability, abstention, and anti-overclaim guards, and is NOT empirical field-level agronomic validation.",
+  "test_fold5_accessed": false,
+  "retraining_performed": false,
+  "llm_api_calls": 0,
+  "regional_generalization_status": "unevaluated_in_m3",
+  "n_units_evaluated": 20,
+  "decision_status_counts": {
+    "accepted_with_caveats": 16,
+    "abstained": 4
+  },
+  "metrics": {
+    "all_dossiers_valid": true,
+    "mean_citation_completeness": 1.0,
+    "mean_claim_traceability": 1.0,
+    "total_active_claims": 80,
+    "unsupported_hypotheses_tested": 100,
+    "unsupported_hypotheses_rejected": 100,
+    "unsupported_claim_rejection_rate": 1.0,
+    "deterministic_reproducibility_exact": true
+  },
+  "measured_latency_ms": {
+    "mean_retrieval_ms_per_unit": 2.654,
+    "mean_reasoning_ms_per_unit": 0.069,
+    "total_20_units_ms": 54.46
+  },
+  "example_dossiers": {
+    "accepted_with_caveats_example": {
+      "dossier_id": "dos_27d8ae85bc53e256",
+      "unit_id": "patch_10124",
+      "tile": "t30uxv",
+      "as_of_date": "2019-12-31",
+      "boundary_source": "synthetic_test_geometry",
+      "decision_status": "accepted_with_caveats",
+      "uncertainty": {
+        "decision_status": "accepted_with_caveats",
+        "abstention_rate": 0.2485,
+        "agreement_rate": 0.7382,
+        "disagreement_rate": 0.2618,
+        "mean_js_divergence": 0.2634,
+        "mean_predictive_entropy": 0.3659,
+        "mean_max_probability": 0.7099,
+        "calibration_note": "Raw model probabilities (mean_max_probability) are NOT calibrated certainty; empirical calibration (Val Fold 4 ECE=0.0633 for uncertainty_gated_fusion) is evaluated separately.",
+        "ci_misuse_guard_note": "Aggregate bootstrap confidence intervals characterize patch-set metric dispersion and must NOT be interpreted as individual pixel or parcel prediction confidence.",
+        "rare_class_cautions": [],
+        "cloud_warnings": [],
+        "temporal_displacement_warnings": [],
+        "geometry_warnings": [
+          "Spatial unit uses synthetic_test_geometry; real field boundaries must NOT be inferred."
+        ],
+        "regional_generalization_status": "unevaluated_in_m3",
+        "historical_m2_loro_context": {
+          "status": "contextual_historical_m2_only",
+          "m3_regional_generalization": "unevaluated_no_fold_specific_loro_checkpoints",
+          "tile": "t30uxv",
+          "tile_m2_loro_reference": {
+            "exp004_lgbm_loro_miou": 0.204,
+            "exp005_terramind_loro_miou": 0.2056,
+            "shift_severity": "moderate"
+          },
+          "aggregate_m2_loro_miou": {
+            "exp004_lightgbm": 0.2167,
+            "exp005_terramind": 0.2171
+          }
+        }
+      },
+      "claims": [
+        {
+          "claim_id": "clm_2e6aab7438d9f6e7",
+          "category": "observed_fact",
+          "statement": "6 quality-screened Sentinel-2 observations recorded for patch_10124 from 2018-10-29 to 2019-08-30 (max invalid fraction=0.000, max temporal shift=25d).",
+          "evidence_ids": [
+            "obs_816c00f56efaa8e9",
+            "obs_4545385e458ecc49",
+            "obs_56545855b651c623",
+            "obs_c62b07c657623f87",
+            "obs_d1f2b8b9ff75f614",
+            "obs_5b92768cdefa3785"
+          ],
+          "confidence_qualifier": "observed_measurement",
+          "is_rejected": false,
+          "rejection_reason": null
+        },
+        {
+          "claim_id": "clm_212439703040ef60",
+          "category": "derived_conclusion",
+          "statement": "Derived NDVI mean across 6 observations ranges from 0.659 (2018-10-29) to peak 0.828 (2019-04-12); spectral indices alone do not diagnose stress, disease, or yield.",
+          "evidence_ids": [
+            "drv_5fe9a18eaa3039d8",
+            "drv_431a9b25a6108b75",
+            "drv_fbbb8da0d632bb00",
+            "drv_6d0d6c48e22d6134",
+            "drv_128d621851b9ce25",
+            "drv_0e20c9949d358d3c"
+          ],
+          "confidence_qualifier": "derived_from_observed_reflectance",
+          "is_rejected": false,
+          "rejection_reason": null
+        },
+        {
+          "claim_id": "clm_a505559088adb618",
+          "category": "ai_estimate",
+          "statement": "AI-Estimated accepted crop composition (uncertainty_gated_fusion, excluding 4072 abstained pixels [sentinel=255]): Meadow (42.7% of accepted), Soft winter wheat (21.7% of accepted), Corn (16.1% of accepted). LightGBM/TerraMind agreement=0.738, mean JSD=0.263, mean entropy=0.366.",
+          "evidence_ids": [
+            "pred_0cdfb5bfb59cab33"
+          ],
+          "confidence_qualifier": "ai_estimated_uncalibrated_without_field_verification",
+          "is_rejected": false,
+          "rejection_reason": null
+        },
+        {
+          "claim_id": "clm_4b8dc05dc4ea7a62",
+          "category": "derived_conclusion",
+          "statement": "Decision status for patch_10124: accepted_with_caveats. M3 regional generalization is unevaluated (historical M2 LORO context for tile t30uxv provided for caution only); boundary_source=synthetic_test_geometry.",
+          "evidence_ids": [
+            "patch_10124",
+            "pred_0cdfb5bfb59cab33"
+          ],
+          "confidence_qualifier": "accepted_with_caveats",
+          "is_rejected": false,
+          "rejection_reason": null
+        },
+        {
+          "claim_id": "hyp_b039f25dae882694",
+          "category": "unsupported_hypothesis",
+          "statement": "Proposed diagnosis: fungal leaf blight inferred from NDVI drop.",
+          "evidence_ids": [
+            "drv_5fe9a18eaa3039d8"
+          ],
+          "confidence_qualifier": "rejected_unsupported",
+          "is_rejected": true,
+          "rejection_reason": "Cannot diagnose plant disease solely from 10-band Sentinel-2 spectral indices; requires field pathology/scouting or verified agronomic diagnostic evidence."
+        },
+        {
+          "claim_id": "hyp_e79ca6564fddd9c4",
+          "category": "unsupported_hypothesis",
+          "statement": "Proposed diagnosis: nitrogen deficiency inferred from red-edge.",
+          "evidence_ids": [
+            "drv_5fe9a18eaa3039d8"
+          ],
+          "confidence_qualifier": "rejected_unsupported",
+          "is_rejected": true,
+          "rejection_reason": "Cannot diagnose nutrient deficiency solely from satellite spectral indices; requires soil/tissue testing and management records."
+        },
+        {
+          "claim_id": "hyp_8bf3bd223bc81b17",
+          "category": "unsupported_hypothesis",
+          "statement": "Proposed diagnosis: severe drought stress inferred from NDWI alone.",
+          "evidence_ids": [
+            "drv_5fe9a18eaa3039d8"
+          ],
+          "confidence_qualifier": "rejected_unsupported",
+          "is_rejected": true,
+          "rejection_reason": "Cannot diagnose drought stress solely from optical spectral indices without meteorological water-balance, soil moisture, or verified hydrological simulation evidence."
+        },
+        {
+          "claim_id": "hyp_3a70283b08cfecd0",
+          "category": "unsupported_hypothesis",
+          "statement": "Proposed estimate: certified wheat yield of 8.2 t/ha from S2 indices.",
+          "evidence_ids": [
+            "drv_5fe9a18eaa3039d8"
+          ],
+          "confidence_qualifier": "rejected_unsupported",
+          "is_rejected": true,
+          "rejection_reason": "Cannot estimate or certify crop yield solely from spectral indices or crop-type maps; requires calibrated physical crop growth simulation (M4) or harvest measurements."
+        },
+        {
+          "claim_id": "hyp_7f486906a63365a4",
+          "category": "unsupported_hypothesis",
+          "statement": "Proposed claim: exact legal field boundary from patch polygon.",
+          "evidence_ids": [
+            "patch_10124"
+          ],
+          "confidence_qualifier": "rejected_unsupported",
+          "is_rejected": true,
+          "rejection_reason": "Cannot infer actual field boundaries from boundary_source='synthetic_test_geometry'; only independently inferred deployment geometry or verified cadastral surveys support field-boundary claims."
+        }
+      ],
+      "evidence_index": {
+        "drv_0e20c9949d358d3c": {
+          "evidence_id": "drv_0e20c9949d358d3c",
+          "provenance_layer": "observed_derived",
+          "source_table": "derived_spectral_features",
+          "timestamp": "2019-08-30",
+          "summary": "Derived compute_spectral_indices@0.1.0 on 2019-08-30"
+        },
+        "drv_128d621851b9ce25": {
+          "evidence_id": "drv_128d621851b9ce25",
+          "provenance_layer": "observed_derived",
+          "source_table": "derived_spectral_features",
+          "timestamp": "2019-07-16",
+          "summary": "Derived compute_spectral_indices@0.1.0 on 2019-07-16"
+        },
+        "drv_431a9b25a6108b75": {
+          "evidence_id": "drv_431a9b25a6108b75",
+          "provenance_layer": "observed_derived",
+          "source_table": "derived_spectral_features",
+          "timestamp": "2019-02-16",
+          "summary": "Derived compute_spectral_indices@0.1.0 on 2019-02-16"
+        },
+        "drv_5fe9a18eaa3039d8": {
+          "evidence_id": "drv_5fe9a18eaa3039d8",
+          "provenance_layer": "observed_derived",
+          "source_table": "derived_spectral_features",
+          "timestamp": "2018-10-29",
+          "summary": "Derived compute_spectral_indices@0.1.0 on 2018-10-29"
+        },
+        "drv_6d0d6c48e22d6134": {
+          "evidence_id": "drv_6d0d6c48e22d6134",
+          "provenance_layer": "observed_derived",
+          "source_table": "derived_spectral_features",
+          "timestamp": "2019-06-01",
+          "summary": "Derived compute_spectral_indices@0.1.0 on 2019-06-01"
+        },
+        "drv_fbbb8da0d632bb00": {
+          "evidence_id": "drv_fbbb8da0d632bb00",
+          "provenance_layer": "observed_derived",
+          "source_table": "derived_spectral_features",
+          "timestamp": "2019-04-12",
+          "summary": "Derived compute_spectral_indices@0.1.0 on 2019-04-12"
+        },
+        "obs_4545385e458ecc49": {
+          "evidence_id": "obs_4545385e458ecc49",
+          "provenance_layer": "observed",
+          "source_table": "observed_measurements",
+          "timestamp": "2019-02-16",
+          "summary": "Observed S2 frame 2019-02-16 (invalid=0.000, disp=25d)"
+        },
+        "obs_56545855b651c623": {
+          "evidence_id": "obs_56545855b651c623",
+          "provenance_layer": "observed",
+          "source_table": "observed_measurements",
+          "timestamp": "2019-04-12",
+          "summary": "Observed S2 frame 2019-04-12 (invalid=0.000, disp=0d)"
+        },
+        "obs_5b92768cdefa3785": {
+          "evidence_id": "obs_5b92768cdefa3785",
+          "provenance_layer": "observed",
+          "source_table": "observed_measurements",
+          "timestamp": "2019-08-30",
+          "summary": "Observed S2 frame 2019-08-30 (invalid=0.000, disp=0d)"
+        },
+        "obs_816c00f56efaa8e9": {
+          "evidence_id": "obs_816c00f56efaa8e9",
+          "provenance_layer": "observed",
+          "source_table": "observed_measurements",
+          "timestamp": "2018-10-29",
+          "summary": "Observed S2 frame 2018-10-29 (invalid=0.000, disp=0d)"
+        },
+        "obs_c62b07c657623f87": {
+          "evidence_id": "obs_c62b07c657623f87",
+          "provenance_layer": "observed",
+          "source_table": "observed_measurements",
+          "timestamp": "2019-06-01",
+          "summary": "Observed S2 frame 2019-06-01 (invalid=0.000, disp=5d)"
+        },
+        "obs_d1f2b8b9ff75f614": {
+          "evidence_id": "obs_d1f2b8b9ff75f614",
+          "provenance_layer": "observed",
+          "source_table": "observed_measurements",
+          "timestamp": "2019-07-16",
+          "summary": "Observed S2 frame 2019-07-16 (invalid=0.000, disp=0d)"
+        },
+        "patch_10124": {
+          "evidence_id": "patch_10124",
+          "provenance_layer": "spatial_unit",
+          "source_table": "spatial_units",
+          "timestamp": "2019-12-31",
+          "summary": "patch patch_10124 (tile=t30uxv, crs=EPSG:2154, boundary_source=synthetic_test_geometry)"
+        },
+        "pred_0cdfb5bfb59cab33": {
+          "evidence_id": "pred_0cdfb5bfb59cab33",
+          "provenance_layer": "ai_estimated",
+          "source_table": "ai_estimated_predictions",
+          "timestamp": "2019-08-30",
+          "summary": "AI-Estimated uncertainty_gated_fusion (cutoff=2019-08-30, abstention=0.248, agree=0.738)"
+        }
+      },
+      "validation": {
+        "is_valid": true,
+        "total_claims": 9,
+        "active_claims": 4,
+        "rejected_hypotheses": 5,
+        "citation_completeness": 1.0,
+        "claim_traceability": 1.0,
+        "violations": []
+      }
+    },
+    "abstained_example": {
+      "dossier_id": "dos_fb933c5e18f6bdd0",
+      "unit_id": "patch_10287",
+      "tile": "t30uxv",
+      "as_of_date": "2019-12-31",
+      "boundary_source": "synthetic_test_geometry",
+      "decision_status": "abstained",
+      "uncertainty": {
+        "decision_status": "abstained",
+        "abstention_rate": 0.4673,
+        "agreement_rate": 0.5181,
+        "disagreement_rate": 0.4819,
+        "mean_js_divergence": 0.3652,
+        "mean_predictive_entropy": 0.4517,
+        "mean_max_probability": 0.6094,
+        "calibration_note": "Raw model probabilities (mean_max_probability) are NOT calibrated certainty; empirical calibration (Val Fold 4 ECE=0.0633 for uncertainty_gated_fusion) is evaluated separately.",
+        "ci_misuse_guard_note": "Aggregate bootstrap confidence intervals characterize patch-set metric dispersion and must NOT be interpreted as individual pixel or parcel prediction confidence.",
+        "rare_class_cautions": [
+          "Rare class 'Leguminous fodder' predicted on 5 accepted pixels; low historical reliability on 60-patch M2 training subset."
+        ],
+        "cloud_warnings": [],
+        "temporal_displacement_warnings": [],
+        "geometry_warnings": [
+          "Spatial unit uses synthetic_test_geometry; real field boundaries must NOT be inferred."
+        ],
+        "regional_generalization_status": "unevaluated_in_m3",
+        "historical_m2_loro_context": {
+          "status": "contextual_historical_m2_only",
+          "m3_regional_generalization": "unevaluated_no_fold_specific_loro_checkpoints",
+          "tile": "t30uxv",
+          "tile_m2_loro_reference": {
+            "exp004_lgbm_loro_miou": 0.204,
+            "exp005_terramind_loro_miou": 0.2056,
+            "shift_severity": "moderate"
+          },
+          "aggregate_m2_loro_miou": {
+            "exp004_lightgbm": 0.2167,
+            "exp005_terramind": 0.2171
+          }
+        }
+      },
+      "claims": [
+        {
+          "claim_id": "clm_590b523417e95462",
+          "category": "observed_fact",
+          "statement": "6 quality-screened Sentinel-2 observations recorded for patch_10287 from 2018-10-24 to 2019-08-30 (max invalid fraction=0.000, max temporal shift=15d).",
+          "evidence_ids": [
+            "obs_d0f546870f917ef0",
+            "obs_c8e2f55299924c9d",
+            "obs_956b261e8f0a77de",
+            "obs_c28ad601cf205293",
+            "obs_d369dc84d5581f50",
+            "obs_8bab94e46c30124b"
+          ],
+          "confidence_qualifier": "observed_measurement",
+          "is_rejected": false,
+          "rejection_reason": null
+        },
+        {
+          "claim_id": "clm_c4bbea26388353cf",
+          "category": "derived_conclusion",
+          "statement": "Derived NDVI mean across 6 observations ranges from 0.614 (2019-01-22) to peak 0.871 (2019-06-21); spectral indices alone do not diagnose stress, disease, or yield.",
+          "evidence_ids": [
+            "drv_50fc43d23dd04eac",
+            "drv_9ee7b88029f93844",
+            "drv_6d1ef095f4eec0d5",
+            "drv_24db98ee015ce392",
+            "drv_a2e89f502b7ef77d",
+            "drv_c4725f1b89423309"
+          ],
+          "confidence_qualifier": "derived_from_observed_reflectance",
+          "is_rejected": false,
+          "rejection_reason": null
+        },
+        {
+          "claim_id": "clm_f8074417c9022bee",
+          "category": "ai_estimate",
+          "statement": "System 1 routing (uncertainty_gated_fusion) ABSTAINED on patch_10287 (abstention_rate=0.467, abstained_pixels=7656, agreement_rate=0.518, mean_jsd=0.365).",
+          "evidence_ids": [
+            "pred_495b43bc2042c78b"
+          ],
+          "confidence_qualifier": "abstained_high_uncertainty_or_disagreement",
+          "is_rejected": false,
+          "rejection_reason": null
+        },
+        {
+          "claim_id": "clm_e0217d9b09265408",
+          "category": "derived_conclusion",
+          "statement": "Decision status for patch_10287: abstained. M3 regional generalization is unevaluated (historical M2 LORO context for tile t30uxv provided for caution only); boundary_source=synthetic_test_geometry.",
+          "evidence_ids": [
+            "patch_10287",
+            "pred_495b43bc2042c78b"
+          ],
+          "confidence_qualifier": "abstained",
+          "is_rejected": false,
+          "rejection_reason": null
+        },
+        {
+          "claim_id": "hyp_855a6c2fffaa4700",
+          "category": "unsupported_hypothesis",
+          "statement": "Proposed diagnosis: fungal leaf blight inferred from NDVI drop.",
+          "evidence_ids": [
+            "drv_50fc43d23dd04eac"
+          ],
+          "confidence_qualifier": "rejected_unsupported",
+          "is_rejected": true,
+          "rejection_reason": "Cannot diagnose plant disease solely from 10-band Sentinel-2 spectral indices; requires field pathology/scouting or verified agronomic diagnostic evidence."
+        },
+        {
+          "claim_id": "hyp_8c2e9c45196403d9",
+          "category": "unsupported_hypothesis",
+          "statement": "Proposed diagnosis: nitrogen deficiency inferred from red-edge.",
+          "evidence_ids": [
+            "drv_50fc43d23dd04eac"
+          ],
+          "confidence_qualifier": "rejected_unsupported",
+          "is_rejected": true,
+          "rejection_reason": "Cannot diagnose nutrient deficiency solely from satellite spectral indices; requires soil/tissue testing and management records."
+        },
+        {
+          "claim_id": "hyp_3e287533b9a980c8",
+          "category": "unsupported_hypothesis",
+          "statement": "Proposed diagnosis: severe drought stress inferred from NDWI alone.",
+          "evidence_ids": [
+            "drv_50fc43d23dd04eac"
+          ],
+          "confidence_qualifier": "rejected_unsupported",
+          "is_rejected": true,
+          "rejection_reason": "Cannot diagnose drought stress solely from optical spectral indices without meteorological water-balance, soil moisture, or verified hydrological simulation evidence."
+        },
+        {
+          "claim_id": "hyp_0b45b9baadcdb486",
+          "category": "unsupported_hypothesis",
+          "statement": "Proposed estimate: certified wheat yield of 8.2 t/ha from S2 indices.",
+          "evidence_ids": [
+            "drv_50fc43d23dd04eac"
+          ],
+          "confidence_qualifier": "rejected_unsupported",
+          "is_rejected": true,
+          "rejection_reason": "Cannot estimate or certify crop yield solely from spectral indices or crop-type maps; requires calibrated physical crop growth simulation (M4) or harvest measurements."
+        },
+        {
+          "claim_id": "hyp_4c64b3a5d68be420",
+          "category": "unsupported_hypothesis",
+          "statement": "Proposed claim: exact legal field boundary from patch polygon.",
+          "evidence_ids": [
+            "patch_10287"
+          ],
+          "confidence_qualifier": "rejected_unsupported",
+          "is_rejected": true,
+          "rejection_reason": "Cannot infer actual field boundaries from boundary_source='synthetic_test_geometry'; only independently inferred deployment geometry or verified cadastral surveys support field-boundary claims."
+        }
+      ],
+      "evidence_index": {
+        "drv_24db98ee015ce392": {
+          "evidence_id": "drv_24db98ee015ce392",
+          "provenance_layer": "observed_derived",
+          "source_table": "derived_spectral_features",
+          "timestamp": "2019-06-21",
+          "summary": "Derived compute_spectral_indices@0.1.0 on 2019-06-21"
+        },
+        "drv_50fc43d23dd04eac": {
+          "evidence_id": "drv_50fc43d23dd04eac",
+          "provenance_layer": "observed_derived",
+          "source_table": "derived_spectral_features",
+          "timestamp": "2018-10-24",
+          "summary": "Derived compute_spectral_indices@0.1.0 on 2018-10-24"
+        },
+        "drv_6d1ef095f4eec0d5": {
+          "evidence_id": "drv_6d1ef095f4eec0d5",
+          "provenance_layer": "observed_derived",
+          "source_table": "derived_spectral_features",
+          "timestamp": "2019-04-22",
+          "summary": "Derived compute_spectral_indices@0.1.0 on 2019-04-22"
+        },
+        "drv_9ee7b88029f93844": {
+          "evidence_id": "drv_9ee7b88029f93844",
+          "provenance_layer": "observed_derived",
+          "source_table": "derived_spectral_features",
+          "timestamp": "2019-01-22",
+          "summary": "Derived compute_spectral_indices@0.1.0 on 2019-01-22"
+        },
+        "drv_a2e89f502b7ef77d": {
+          "evidence_id": "drv_a2e89f502b7ef77d",
+          "provenance_layer": "observed_derived",
+          "source_table": "derived_spectral_features",
+          "timestamp": "2019-07-11",
+          "summary": "Derived compute_spectral_indices@0.1.0 on 2019-07-11"
+        },
+        "drv_c4725f1b89423309": {
+          "evidence_id": "drv_c4725f1b89423309",
+          "provenance_layer": "observed_derived",
+          "source_table": "derived_spectral_features",
+          "timestamp": "2019-08-30",
+          "summary": "Derived compute_spectral_indices@0.1.0 on 2019-08-30"
+        },
+        "obs_8bab94e46c30124b": {
+          "evidence_id": "obs_8bab94e46c30124b",
+          "provenance_layer": "observed",
+          "source_table": "observed_measurements",
+          "timestamp": "2019-08-30",
+          "summary": "Observed S2 frame 2019-08-30 (invalid=0.000, disp=0d)"
+        },
+        "obs_956b261e8f0a77de": {
+          "evidence_id": "obs_956b261e8f0a77de",
+          "provenance_layer": "observed",
+          "source_table": "observed_measurements",
+          "timestamp": "2019-04-22",
+          "summary": "Observed S2 frame 2019-04-22 (invalid=0.000, disp=10d)"
+        },
+        "obs_c28ad601cf205293": {
+          "evidence_id": "obs_c28ad601cf205293",
+          "provenance_layer": "observed",
+          "source_table": "observed_measurements",
+          "timestamp": "2019-06-21",
+          "summary": "Observed S2 frame 2019-06-21 (invalid=0.000, disp=15d)"
+        },
+        "obs_c8e2f55299924c9d": {
+          "evidence_id": "obs_c8e2f55299924c9d",
+          "provenance_layer": "observed",
+          "source_table": "observed_measurements",
+          "timestamp": "2019-01-22",
+          "summary": "Observed S2 frame 2019-01-22 (invalid=0.000, disp=0d)"
+        },
+        "obs_d0f546870f917ef0": {
+          "evidence_id": "obs_d0f546870f917ef0",
+          "provenance_layer": "observed",
+          "source_table": "observed_measurements",
+          "timestamp": "2018-10-24",
+          "summary": "Observed S2 frame 2018-10-24 (invalid=0.000, disp=5d)"
+        },
+        "obs_d369dc84d5581f50": {
+          "evidence_id": "obs_d369dc84d5581f50",
+          "provenance_layer": "observed",
+          "source_table": "observed_measurements",
+          "timestamp": "2019-07-11",
+          "summary": "Observed S2 frame 2019-07-11 (invalid=0.000, disp=5d)"
+        },
+        "patch_10287": {
+          "evidence_id": "patch_10287",
+          "provenance_layer": "spatial_unit",
+          "source_table": "spatial_units",
+          "timestamp": "2019-12-31",
+          "summary": "patch patch_10287 (tile=t30uxv, crs=EPSG:2154, boundary_source=synthetic_test_geometry)"
+        },
+        "pred_495b43bc2042c78b": {
+          "evidence_id": "pred_495b43bc2042c78b",
+          "provenance_layer": "ai_estimated",
+          "source_table": "ai_estimated_predictions",
+          "timestamp": "2019-08-30",
+          "summary": "AI-Estimated uncertainty_gated_fusion (cutoff=2019-08-30, abstention=0.467, agree=0.518)"
+        }
+      },
+      "validation": {
+        "is_valid": true,
+        "total_claims": 9,
+        "active_claims": 4,
+        "rejected_hypotheses": 5,
+        "citation_completeness": 1.0,
+        "claim_traceability": 1.0,
+        "violations": []
+      }
+    }
+  }
+}
