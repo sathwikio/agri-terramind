@@ -262,7 +262,7 @@ def main() -> None:
 
     norm_stats = fit_channel_normalization([s2_all[i] for i in train_idx])
     x_tr_parts, y_tr_parts = [], []
-    for i in train_idx:
+    for i_local, i in enumerate(train_idx):
         feat, _ = extract_multitemporal_pixel_features(s2_all[i], norm_stats=norm_stats)
         xp, yp = sample_supervised_pixels(
             feat,
@@ -270,7 +270,7 @@ def main() -> None:
             max_pixels=TRAIN_MAX_PIXELS_PER_PATCH,
             ignore_index=PASTIS_VOID_CLASS,
             num_classes=len(PASTIS_SUPERVISED_CLASS_NAMES),
-            seed=SEED + int(ids_arr[i]),
+            seed=SEED + i_local,
         )
         x_tr_parts.append(xp)
         y_tr_parts.append(yp)

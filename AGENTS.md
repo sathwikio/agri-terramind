@@ -4,31 +4,37 @@ Tool-neutral operating rules for any coding agent (OpenCode, Codex CLI, OMP, Cla
 
 ---
 
-## 0. Current Project State & M2 Attempt 2 Handoff Context
+## 0. Current Project State & M3 Handoff Context
 
-- **Active Private Repo:** `sathwikio/agri-terramind` (`main` branch; release tags: `v0.1.0-baseline` [M0], `v0.2.0-m1-data-foundation` [M1], `v0.3.0-m2-ml-baseline` [M2 Attempt 1]).
+- **Active Private Repo:** `sathwikio/agri-terramind` (`main` branch; release tags: `v0.1.0-baseline` [M0], `v0.2.0-m1-data-foundation` [M1], `v0.3.0-m2-ml-baseline` [M2 Attempt 1], `v0.4.0-m2-terramind-eval` [M2 Attempt 2]).
 - **Public Contribution Fork:** `sathwikio/terramind` (separate local clone; open upstream PR `IBM/terramind#54` for multitemporal crop notebook normalization; push guards enabled — do not touch unless explicitly instructed).
-- **Implemented Code & Tests (`93%` coverage, `28` passing tests, `0` warnings, CI green on `main`, `feat/*`, `fix/*`):**
-  - `src/agri_terramind/eval/{metrics.py,leakage.py}` — confusion-matrix mIoU/Macro F1/accuracy (`ignore_index=19` Void exclusion) and native-CRS spatial leakage audit.
+- **Implemented Code & Tests (`92%` coverage, `39` passing tests, `0` warnings, CI green on `main`, `feat/*`, `fix/*`):**
+  - `src/agri_terramind/eval/{metrics.py,boundary.py,leakage.py}` — confusion-matrix mIoU/Macro F1/precision/recall/accuracy (`ignore_index=19` Void exclusion), 4-connected crop boundary accuracy (`BF1`, `BIoU`, `boundary_density_ratio`), bootstrap 95% CIs, and native-CRS spatial leakage audit.
   - `src/agri_terramind/experiments/{manifest.py,checkpoint.py}` — immutable experiment manifest validator, atomic SHA-256 stage checkpoint manager (`StageCheckpointManager`), config/code/dataset fingerprinting, corrupt-manifest recovery, and canonical validation-winner model dispatch (`select_validation_winner`, `resolve_model_spec`).
   - `src/agri_terramind/data/{pastis.py,cloud_screening.py}` — PASTIS band/class constants, unbiased stratified random selection (`select_stratified_random_subset`), LORO split assignment, train-fold `NORM_S2_patch.json` aggregation, read-only 10-band Sentinel-2 cloud/shadow/snow/partial-band `-10000` nodata screening (`max_date` guarded), atomic Bronze SHA-256 recovery, and north-up UTM affine validation.
   - `src/agri_terramind/features/spectral.py` — reflectance scaling, 7 vegetation/moisture/soil indices (`NDVI`, `NDWI`, `NDMI`, `EVI`, `NDRE1`, `NBR`, `BSI`), train-only channel normalization, and 124-feature multitemporal pixel extraction.
-  - `scripts/run_pastis_pipeline.py` & `scripts/run_m2_baseline.py` — remote PASTIS Bronze→Silver→Gold pipeline and checkpointed M2 cloud-screening + conventional ML baseline pipeline.
-- **Archived Baseline Records:** `experiments/exp001-terramind-tiny-generation/`, `experiments/exp002-multitemporal-crop-baseline/`, `experiments/exp003-pastis-data-foundation/`, `experiments/exp004-m2-cloud-screening-ml-baseline/` (`lightgbm_balanced`: Official Test Fold 5 `mIoU = 0.3712`, `F1 = 0.4902`, `Acc = 73.33%`; 4-fold LORO Aggregate `mIoU = 0.2167`, `F1 = 0.2935`, `Acc = 66.52%`; cloud screening Val Fold 4 ablation `+0.0799 mIoU`).
-- **Next Milestone (M2 Attempt 2 — Controlled TerraMind Fine-Tuning on a New Feature Branch from `main`):**
-  1. Compare **TerraMind** (`terramind_v1_tiny` / `terramind_v1_small`, 10-band `S2L2A` via `backbone_bands`) against `lightgbm_balanced` using the **identical 100-patch dataset** (`per_fold_tile=5`, `seed=42`, `dataset_fp = ddd61c983805`) first.
-  2. Preserve identical evaluation splits (`Fold 1–3` train, `Fold 4` val, `Fold 5` test, and 4-fold LORO) and metric definitions (`Void=19` excluded).
-  3. Use validation data (`Fold 4`) strictly for model selection; **never tune against the previously evaluated Test Fold 5**.
-  4. Evaluate crop boundary accuracy, rare-class performance, and unseen-region (LORO) generalization.
-  5. Repeat conventional ML benchmarks if the dataset expands beyond 100 patches.
-  6. Use persistent checkpointing with off-VM sync (e.g., Kaggle batch outputs or local download) for all expensive computations, since Colab `/content/` is ephemeral upon `colab stop`.
+  - `src/agri_terramind/models/terramind_config.py` — TerraMind config, train-only class weighting (`sqrt_inv`, `log_inv`, `none`), CTHW/TCHW tensor preparation, cyclic DOY acquisition-date encoding, temporal displacement auditing, and SHA-256 off-VM checkpoint bundle export/restoration (`export_checkpoint_bundle`, `verify_and_restore_checkpoint_bundle`).
+  - `scripts/{run_pastis_pipeline.py,run_m2_baseline.py,smoke_test_terramind.py,run_m2_terramind.py,preserve_and_verify_m2_models.py}` — remote PASTIS ingestion, ML baseline, GPU smoke test, TerraMind fine-tuning/LORO evaluation, and durable model preservation/verification scripts.
+- **Archived Baseline Records:** `experiments/exp001-terramind-tiny-generation/`, `experiments/exp002-multitemporal-crop-baseline/`, `experiments/exp003-pastis-data-foundation/`, `experiments/exp004-m2-cloud-screening-ml-baseline/` (`lightgbm_balanced`: Official Test Fold 5 `mIoU = 0.3712`, `F1 = 0.4902`, `Acc = 73.33%`; 4-fold LORO `mIoU = 0.2167`), and `experiments/exp005-m2-terramind-finetuning/` (`tm_small_ft4_doy_attn_wce`: Val Fold 4 `mIoU = 0.3283`, Official Test Fold 5 `mIoU = 0.3249`, `F1 = 0.4364`, `Acc = 71.89%`, `B-Prec@10m = 0.5936`, `BF1@10m = 0.5042`, `0.71×` boundary density; 4-fold LORO `mIoU = 0.2171` — virtual parity within noise).
+- **Durable Local Model Artifacts (Gitignored in `checkpoints/v0.4.0-m2/`):**
+  - `checkpoints/v0.4.0-m2/lightgbm/lightgbm_balanced.joblib` (`4.41 MiB`, SHA-256 `c54ffe3fe388454b...`)
+  - `checkpoints/v0.4.0-m2/terramind/tm_small_ft4_doy_attn_wce_weights.pt` (`100.76 MiB`, SHA-256 `a1cc983f8524d493...`)
+  - `checkpoints/v0.4.0-m2/dataset/pastis_100_t6_screened.npz` (`139 MiB`, SHA-256 `f6dfd4c3e8f8705c...`)
+  - Both bundles verified bit-exact on Test Fold 5 restoration and inference via `verify_and_restore_checkpoint_bundle()`.
+- **Next Milestone (M3 — System 2 Evidence-Based Agricultural Reasoning & Spatiotemporal Memory on a New Feature Branch from `main`):**
+  1. Treat **LightGBM + TerraMind** as our verified **System 1 perception layer**, routing or combining models based on measured per-class and spatial capabilities (LightGBM for sharp 10 m spectral/small-crop accuracy; TerraMind for coherent parcels and textured crops such as Grapevine/Soybeans).
+  2. Build **System 2 evidence-based agricultural reasoning agents** grounded in explicit uncertainty (`bootstrap CIs`, per-class precision/recall) and verifiable data provenance.
+  3. Enforce strict schema separation between **Observed** measurements, **AI-Estimated** perception outputs, and **Simulated** physical-model outputs in persistent spatiotemporal memory, preparing for future simulation (M4) and interactive 3D digital twin visualization (M5).
+  4. Treat PASTIS-R, larger datasets, improved high-resolution segmentation decoders, and hybrid ensembles as optional future perception upgrades rather than mandatory blockers for System 2 integration.
 - **Known Technical Traps Already Solved:**
+  - Resize PASTIS `128×128 → 224×224` for TerraMind (`backbone_img_size=224`) so pretrained `pos_emb` (`[1, 196, D]`) loads cleanly; interpolate logits back to `128×128` for native `10 m` loss/metrics.
+  - `terratorch.models.utils.TemporalWrapper` does not natively accept acquisition dates; use `DOYTemporalAttentionFusion` for date-aware temporal fusion.
   - Use `diffusers>=0.32.0` (not `==0.30.0`) on Colab with `transformers>=5.x`.
   - Standalone TerraTorch inference outside Lightning must call `datamodule.aug(batch)` while cloning raw images for RGB plotting.
   - Always pass `--timeout 300` (or `600`/`1800`) on `colab exec` for long operations.
-  - Zenodo enforces HTTP 429 rate-limiting on multi-stream concurrent `RemoteZip` downloads; use single polite sequential `RemoteZip` with exponential backoff and reuse Bronze cache.
+  - Zenodo enforces HTTP 429 rate-limiting on multi-stream concurrent `RemoteZip` downloads; use single polite sequential `RemoteZip` with exponential backoff and reuse Bronze/NPZ cache.
   - PASTIS `NORM_S2_patch.json` is inflated by unscreened clouds (`B02 = 1187 ± 1979 DN` vs. quality-screened `482 ± 299 DN`); fit train-only normalization on quality-screened observations.
-  - Keep `.gitignore` anchored (`/data/`, `/raw/`, `/checkpoints/`) so `src/agri_terramind/data/` remains tracked.
+  - Keep `.gitignore` anchored (`/data/`, `/raw/`, `/checkpoints/`) so `src/agri_terramind/data/` remains tracked and large binaries stay out of Git.
 
 ---
 

@@ -94,12 +94,25 @@
     "checkpoint_recovery_sec": 1.666
   },
   "limitations": [
-    "On the 100-patch (60-train) subset, TerraMind Small (Test Fold 5 mIoU 0.3249) trails exp004 LightGBM Balanced (0.3712) on global Test Fold 5 mIoU by -0.0463, despite beating LightGBM on Grapevine (+0.1469), Soybeans (+0.1276), Leguminous fodder (+0.0887), Fruits/veg/flowers (+0.0482), Winter triticale (+0.0399), and achieving parity/slight edge on 4-fold LORO (+0.0004 mIoU, smaller regional drop -0.1078 vs -0.1545).",
-    "ViT 16x16 patch stride at 224x224 produces 14x14 spatial tokens (~90m receptive field) without native 10m skip connections, rounding narrow parcel edges (Boundary Recall@10m = 0.4382, density ratio 0.71x) even though Boundary Precision@10m (0.5936) exceeds LightGBM (0.5395, whose 1.67x salt-and-pepper noise inflates recall).",
+    "On the 100-patch (60-train) subset, TerraMind Small (exp005 Test Fold 5 mIoU 0.3249; independent preservation run 0.3013) trails exp004 official LightGBM Balanced (0.3712 over 18 present classes) on global Test Fold 5 mIoU, despite beating LightGBM on Grapevine (+0.1469), Soybeans (+0.1276), Leguminous fodder (+0.0887), Fruits/veg/flowers (+0.0482), and Winter triticale (+0.0399).",
+    "4-fold LORO aggregate mIoU (TerraMind 0.2171 vs LightGBM 0.2167; +0.0004 difference) represents virtual parity within noise rather than superior regional generalization.",
+    "TerraMind produces fewer fragmented predictions (0.71x boundary density, higher Boundary Precision@10m 0.5936 vs LightGBM refit 0.5297-0.5395) but misses some agricultural boundaries (Boundary Recall@10m 0.4382 vs 0.7897-0.7929, BF1@10m 0.5042 vs 0.6351-0.6410) due to 16x16 ViT patch-stride smoothing without native 10m skip connections.",
+    "Inference latency comparison is hardware-dependent (28.79 ms/patch on Tesla T4 GPU vs 4,335 ms/patch on 2-vCPU Colab CPU / 1,300 ms/patch on 4-vCPU Kaggle CPU) and is not a hardware-independent algorithmic speedup.",
+    "LightGBM refits scored 0.3503 (exact SEED+i_local on Colab; 18-class equiv 0.3698) and 0.3406 (SEED+patch_id on Kaggle) vs exp004 official 0.3712 primarily because sparse false-positive Potatoes predictions shifted the Test Fold 5 denominator from 18 to 19 classes.",
     "Kaggle T4x2 free GPU batch queue remained QUEUED for >45 minutes during this session; dual-GPU DataParallel throughput remains unbenchmarked on live Kaggle T4x2 hardware (Colab T4 single-GPU was used at 905.1 MiB peak VRAM).",
-    "Temporal displacement under quality-aware selection reaches up to 75 days (p95 = 50 days) across the 600 frames; while DOY-conditioned temporal attention boosted Val Fold 4 by +0.0648 mIoU over mean pooling, bounded day-offset screening remains untested.",
+    "Temporal displacement under quality-aware selection reaches up to 75 days (p95 = 50 days) across the 600 frames; while DOY-conditioned temporal attention boosted Val Fold 4 by +0.0648 mIoU over mean pooling with verified monotonic dates and zero leakage, bounded day-offset screening remains untested.",
     "Rare classes (<0.4% prevalence) remain challenging on 60 training patches: Potatoes absent in Test Fold 5 GT (None); Mixed cereal and Sorghum scored 0.0000 IoU for both LightGBM and TerraMind."
   ],
+  "durable_artifacts_local_gitignored": {
+    "root": "checkpoints/v0.4.0-m2/",
+    "lightgbm_weights": "checkpoints/v0.4.0-m2/lightgbm/lightgbm_balanced.joblib",
+    "lightgbm_weights_sha256": "c54ffe3fe388454b",
+    "terramind_weights": "checkpoints/v0.4.0-m2/terramind/tm_small_ft4_doy_attn_wce_weights.pt",
+    "terramind_weights_sha256": "a1cc983f8524d493",
+    "dataset_cache": "checkpoints/v0.4.0-m2/dataset/pastis_100_t6_screened.npz",
+    "dataset_cache_sha256": "f6dfd4c3e8f8705c",
+    "restoration_inference_bit_exact_verified": true
+  },
   "reproduction_commands": [
     "colab new -s m2-terramind --gpu T4",
     "colab install -s m2-terramind 'terratorch>=1.2.5,<2.0' 'diffusers>=0.32.0'",
