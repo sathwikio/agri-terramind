@@ -21,14 +21,14 @@
   - Added acquisition-date `DOYTemporalAttentionFusion` (`+0.0648` Val mIoU over mean pooling; verified monotonic dates with zero leakage) and selective 4-block fine-tuning (`tm_small_ft4_doy_attn_wce`: Val Fold 4 `mIoU = 0.3283`, Official Test Fold 5 `mIoU = 0.3249`, `F1 = 0.4364`, `Acc = 71.89%`, `B-Prec@10m = 0.5936` with coherent `0.71×` boundary density vs. LightGBM refit `B-Prec@10m = 0.5297–0.5395` / `1.67×–1.71×` fragmentation, though TerraMind misses some parcel edges with `BF1@10m = 0.5042` vs `0.6351–0.6410`; 4-fold LORO Aggregate `0.2171` vs `0.2167` = virtual parity within noise).
   - Preserved durable SHA-256-verified weights for both models outside Git (`checkpoints/v0.4.0-m2/`, gitignored) with bit-exact Test Fold 5 restoration & inference parity; expanded automated suite to `39` passing tests (`92%` coverage).
 
-## M3 — System 2 Evidence-Based Agricultural Reasoning & Spatiotemporal Memory (Next)
-- **System 1 Perception Layer (Ready):** Integrate both verified System 1 models (**LightGBM** + **TerraMind**) with capability-based model selection/routing (LightGBM for sharp 10 m spectral/small-crop accuracy; TerraMind for coherent parcels and textured crops like Grapevine/Soybeans).
-- **System 2 Reasoning Agents:** Build evidence-based agricultural reasoning agents consuming System 1 predictions, explicit uncertainty (`bootstrap CIs`, per-class precision/recall), and data provenance.
-- **Persistent Spatiotemporal Memory & Strict Provenance Separation:** Store parcel-level time series enforcing strict separation between **Observed** satellite measurements, **AI-Estimated** crop classifications/uncertainties, and **Simulated** outputs.
-- **Optional Future Perception Upgrades (Non-Blocking for M3 System 2):** Scaling to PASTIS-R (Sentinel-1 + Sentinel-2), larger training subsets, high-resolution `10 m` skip-connection decoders, and hybrid LightGBM+TerraMind ensembles.
+## M3 — System 2 Evidence-Based Agricultural Reasoning & Spatiotemporal Memory (`feat/m3-integrated-eval` — Ready for Release Review)
+- **M3.1 System 1 Capability-Based Routing (`ADR-0007`):** Unified LightGBM + TerraMind contracts, SHA-256 lineage/fold/LORO guards, Val-Fold-4 capability profiles, explicit `ABSTAINED_CLASS_ID = 255` sentinel, and default `uncertainty_gated_fusion` router.
+- **M3.2 Persistent Spatiotemporal Memory (`ADR-0008`):** Versioned DuckDB schema enforcing strict separation of `observed`, `observed_derived`, `ai_estimated`, and schema-ready `simulated` layers, 4-timestamp as-of isolation, synthetic geometry exclusion, GeoParquet 1.1.0 export, and checksummed snapshots with external artifact dependency verification.
+- **M3.3 Deterministic System 2 Reasoning (`ADR-0009`):** 5-module deterministic evidence engine (`retrieval`, `uncertainty`, `rules`, `validator`, `renderer`) with 100% citation completeness, provenance-layer purity validation, unsupported spectral diagnosis rejection, and a provider-neutral LLM hook (unconnected).
+- **M3.4 Integrated Evaluation (`exp006-m3-system2-reasoning-eval`):** One-shot Test Fold 5 evaluation with official `EPSG:2154` PASTIS patch footprints (`Frozen Router Full mIoU = 0.3531`, `Acc = 75.15%`, `ECE = 0.0616` vs. preserved LightGBM `0.3503`/`73.21%`/`0.0735` and TerraMind `0.3013`/`70.84%`/`0.1155`; Selective `78.4%` cov `mIoU = 0.4358` / `Acc = 82.96%`; `100%` System 2 citation traceability & `100/100` unsupported claim rejection).
 
-## M4 — Physical Simulation Coupling
-- Couple System 1 perception and System 2 reasoning with established crop/hydrology simulation engines (e.g., WOFOST/PCSE, SWAT) — never replacing physics simulators with LLM text generation.
+## M4 — Physical Simulation Coupling (Next)
+- Couple System 1 perception, DuckDB spatiotemporal memory (`simulated_outputs`), and System 2 reasoning with established crop/hydrology simulation engines (e.g., WOFOST/PCSE, SWAT) — never replacing physics simulators with LLM text generation.
 
 ## M5 — Interactive 3D Agricultural Digital Twin
 - Build interactive 3D terrain and weather-style scientific visualization over verified geospatial products, System 1/2 evidence, and simulator outputs.

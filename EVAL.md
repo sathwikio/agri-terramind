@@ -140,8 +140,25 @@
 
 ---
 
-## 3. Automated Test Suite & Coverage Status (`feat/m2-terramind-finetuning`)
-- **Test count:** `39` passing tests (`tests/test_metrics.py`, `tests/test_boundary_metrics.py`, `tests/test_leakage.py`, `tests/test_manifests.py`, `tests/test_pastis_pipeline.py`, `tests/test_cloud_screening.py`, `tests/test_spectral_features.py`, `tests/test_checkpointing.py`, `tests/test_terramind_config.py`) at **92% coverage** of `src/agri_terramind/`, `0` warnings, `ruff` & `mypy` green.
+### Experiment `exp006` — M3 Integrated System 1 Routing, DuckDB Memory & System 2 Reasoning (`feat/m3-integrated-eval`)
+- **Type:** Frozen end-to-end integration evaluation (zero model retraining, zero Test Fold 5 tuning, zero LLM API calls, zero physical simulation, `$0.00` GCP spend).
+- **Hardware & Environment:** Google Colab Free Tier **Tesla T4** (`0.00` compute units) for one-shot read-only Test Fold 5 probability inference (`LightGBM 60.328s`, `TerraMind 0.504s`, peak VRAM `713.4 MiB`, `torch 2.14.1+cu130`, `lightgbm 4.6.0`), followed by local macOS CPU DuckDB (`2.0.1`) + System 2 evaluation (`0` remote sessions left active).
+- **Official Spatial Footprints Recovered:** All `20/20` official PASTIS `EPSG:2154` Test Fold 5 patch footprints recovered from Zenodo `PASTIS/metadata.geojson` (`boundary_source="official_reference_footprint"`).
+- **Test Fold 5 Exposure & LORO Caveats:** Test Fold 5 was previously evaluated in M2 (`exp004`/`exp005`) for individual models; M3 performed **zero** tuning on Test Fold 5 (all routing weights, abstention thresholds, and reasoning rules frozen from Val Fold 4). **M3 LORO regional evaluation is UNAVAILABLE** because preserved `v0.4.0-m2` checkpoints trained on all 4 French regions and zero fold-specific LORO checkpoints exist.
+- **Held-Out Test Fold 5 Comparison (`Void=19` excluded, `20` patches, `303,052` valid pixels):**
+  - `lightgbm_balanced` (`v0.4.0` preserved; 19-class mean; original `exp004` 18-class mean was `0.3712`): Pooled **`mIoU = 0.3503`**, `F1 = 0.4626`, `Acc = 73.21%`, `BF1@10m = 0.6351`, `ECE = 0.0735`.
+  - `tm_small_ft4_doy_attn_wce` (`v0.4.0` preserved; original `exp005` run was `0.3249`): Pooled **`mIoU = 0.3013`**, `F1 = 0.4144`, `Acc = 70.84%`, `BF1@10m = 0.5049`, `ECE = 0.1155`.
+  - **Frozen Router (`uncertainty_gated_fusion`, Full Diagnostic):** Pooled **`mIoU = 0.3531`**, **`F1 = 0.4655`**, **`Acc = 75.15%`**, **`BF1@10m = 0.6415`**, **`ECE = 0.0616`**.
+  - **Frozen Router (`uncertainty_gated_fusion`, Selective Accepted-Only, `ABSTAINED_CLASS_ID = 255`):** **`78.4%`** coverage → Pooled **`mIoU = 0.4358`**, **`Acc = 82.96%`**.
+  - **Inter-Model Agreement Signal:** Models agree on **`73.7%`** of valid pixels (`Acc = 84.48%`) vs. **`26.3%`** disagreement (`Acc = 49.00%`).
+- **End-to-End DuckDB Memory & System 2 Verification (`20/20` Test Fold 5 units, GT masks strictly isolated):**
+  - DuckDB rows: `20` `spatial_units` (`official_reference_footprint`), `120` `observed_measurements`, `120` `derived_spectral_features`, `20` `ai_estimated_predictions`, `0` `simulated_outputs`.
+  - System 2 decisions: `19` `accepted_with_caveats`, `1` `abstained`; **`1.0000`** citation completeness; **`1.0000`** claim traceability; **`100 / 100`** unsupported diagnostic hypotheses rejected (`disease`, `nutrient_deficiency`, `drought_stress`, `crop_yield`, `field_boundary_inference`); **`20 / 20`** exact SHA-256 deterministic reproducibility; DuckDB snapshot + external artifact SHA-256 restoration verified.
+
+---
+
+## 3. Automated Test Suite & Coverage Status (`feat/m3-integrated-eval`)
+- **Test count:** `65` passing tests (`tests/test_metrics.py`, `tests/test_boundary_metrics.py`, `tests/test_leakage.py`, `tests/test_manifests.py`, `tests/test_pastis_pipeline.py`, `tests/test_cloud_screening.py`, `tests/test_spectral_features.py`, `tests/test_checkpointing.py`, `tests/test_terramind_config.py`, `tests/test_system1_routing.py`, `tests/test_spatiotemporal_memory.py`, `tests/test_system2_reasoning.py`, `tests/test_m3_integrated_pipeline.py`) at **92% coverage** of `src/agri_terramind/`, `0` warnings, `ruff` & `mypy` green.
 - **Live remote release verification (Colab free CPU):** Confirmed 202-file Bronze reuse (`17.76 s`), zero-warning cloud screening with partial-band `-10000` nodata handling, 10-stage atomic checkpoint execution (`3,825.77 s`) and full verified SHA-256 resume (`33.21 s`).
 - **M2 Attempt 2 Scientific Continuity Requirements (Mandatory):**
   1. Compare TerraMind against `lightgbm_balanced` on the **identical 100-patch dataset** (`per_fold_tile=5`, `seed=42`, `dataset_fp = ddd61c983805`) first.

@@ -1,0 +1,126 @@
+{
+  "stage_id": "m3.2-spatiotemporal-memory",
+  "parent_experiment_id": "exp006-m3-system2-reasoning-eval",
+  "status": "staged_for_m3_4_consolidation",
+  "generated_utc": "2026-12-13T18:06:17.354804+00:00",
+  "environment": {
+    "python": "3.14.6",
+    "duckdb": "2.0.1",
+    "pyarrow": "26.0.1",
+    "numpy": "2.5.5"
+  },
+  "schema_version": 1,
+  "geometry_provenance_note": "Local Val Fold 4 benchmark uses explicitly tagged synthetic_test_geometry patch polygons because PASTIS metadata.geojson is not stored locally. Real-world queries exclude synthetic_test_geometry by default.",
+  "test_fold5_accessed": false,
+  "retraining_performed": false,
+  "remote_compute_used": false,
+  "row_counts": {
+    "artifact_registry": 2,
+    "spatial_units": 20,
+    "model_lineage_registry": 2,
+    "observed_measurements": 120,
+    "derived_spectral_features": 120,
+    "ai_estimated_predictions": 20,
+    "simulated_outputs": 0
+  },
+  "table_digests": {
+    "artifact_registry": "6fbe145c0b3241fd91230bc20929e097f34ca1e5b7e56d2f3c1265f317de051b",
+    "spatial_units": "c066a5f8198fab643522c09c6b2ea0fd3962fa33c8665953e0a9c935773bdd90",
+    "model_lineage_registry": "d8b3dd9055ce273bf124f9a00c314c920e6787aec6dad0baffc5fe6db029b76c",
+    "observed_measurements": "9496ade532cc7d855fcc45dfc79e0b55800d1a54db2dc42800761b4265cfaee0",
+    "derived_spectral_features": "90ab4ce4449047069ba37fc9df5a8a67f22db64d39427e8dc9c94182194b22a5",
+    "ai_estimated_predictions": "2b264c9323a23996dd8a7792ff9a17e480f06723ec1e2147431f52987f9d0a3c",
+    "simulated_outputs": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "storage_footprint": {
+    "duckdb_file_bytes": 6041600,
+    "duckdb_file_mib": 5.7617,
+    "external_raster_artifacts_bytes": 165861328,
+    "external_raster_artifacts_mib": 158.18,
+    "combined_storage_bytes": 171902928,
+    "combined_storage_mib": 163.94,
+    "design_rationale": "Database size, external SHA-256-indexed raster artifact size, and combined storage are reported separately. Keeping dense rasters external avoids duplicating pixels inside DuckDB, but the database snapshot is not self-contained."
+  },
+  "measured_performance_ms": {
+    "full_val_fold4_ingestion_ms": 256.26,
+    "spatial_query_tile_fold_ms": 1.076,
+    "observed_as_of_2019_04_30_query_ms": 0.969,
+    "ai_estimated_query_ms": 1.088,
+    "snapshot_create_ms": 9.47,
+    "snapshot_verify_and_restore_ms": 60.38
+  },
+  "query_verification": {
+    "spatial_units_t31tfm_fold4_count": 5,
+    "observed_as_of_2019_04_30_count": 0,
+    "ai_estimated_routed_count": 20,
+    "all_ai_rows_preserve_abstained_sentinel_255": true,
+    "simulated_outputs_count": 0
+  },
+  "geoparquet_exports": {
+    "observed": {
+      "size_bytes": 29600,
+      "sha256": "09b53b4327d6212ec358ca9280c1fe0840e44c585118be93775bf017bd6fea92",
+      "row_count": 120,
+      "crs": "EPSG:2154",
+      "export_and_verify_ms": 56.11
+    },
+    "observed_derived": {
+      "size_bytes": 27695,
+      "sha256": "e4b29b1e61ca8cd9417e239c86a0236eea6a788dab29dfbb0895af3748fa4ba2",
+      "row_count": 120,
+      "crs": "EPSG:2154",
+      "export_and_verify_ms": 2.95
+    },
+    "ai_estimated": {
+      "size_bytes": 39675,
+      "sha256": "26c6a57d145529d3fbfd12ba9bef027fe0398e4ad1c835fd9d347d55e06e53c1",
+      "row_count": 20,
+      "crs": "EPSG:2154",
+      "export_and_verify_ms": 2.89
+    }
+  },
+  "snapshot_manifest": {
+    "schema_version": 1,
+    "snapshot_id": "m3_2_val_fold4",
+    "created_utc": "2026-12-13T18:06:17.288261+00:00",
+    "self_contained": false,
+    "recovery_scope_note": "Database-only snapshot; full recovery requires the external SHA-256-indexed raster/bundle artifacts listed in external_artifact_dependencies.",
+    "db_file": "m3_2_val_fold4.duckdb",
+    "size_bytes": 6041600,
+    "sha256": "4e44c2bc6f9f40fd3c65d2f50dac9315c19340ed4986b6acda413ff770a8d254",
+    "row_counts": {
+      "artifact_registry": 2,
+      "spatial_units": 20,
+      "model_lineage_registry": 2,
+      "observed_measurements": 120,
+      "derived_spectral_features": 120,
+      "ai_estimated_predictions": 20,
+      "simulated_outputs": 0
+    },
+    "table_digests": {
+      "artifact_registry": "6fbe145c0b3241fd91230bc20929e097f34ca1e5b7e56d2f3c1265f317de051b",
+      "spatial_units": "c066a5f8198fab643522c09c6b2ea0fd3962fa33c8665953e0a9c935773bdd90",
+      "model_lineage_registry": "d8b3dd9055ce273bf124f9a00c314c920e6787aec6dad0baffc5fe6db029b76c",
+      "observed_measurements": "9496ade532cc7d855fcc45dfc79e0b55800d1a54db2dc42800761b4265cfaee0",
+      "derived_spectral_features": "90ab4ce4449047069ba37fc9df5a8a67f22db64d39427e8dc9c94182194b22a5",
+      "ai_estimated_predictions": "2b264c9323a23996dd8a7792ff9a17e480f06723ec1e2147431f52987f9d0a3c",
+      "simulated_outputs": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "external_artifact_dependencies": [
+      {
+        "artifact_id": "art_1ca02e1c03326dd8",
+        "provenance_layer": "ai_estimated",
+        "relative_path": "checkpoints/v0.5.0-m3/m3.1_val_fold4_inference/val_fold4_inference_evidence.json",
+        "sha256": "59f7e24717fcf832f6a5517cb842b48c57362803bd9712ae241f472cfe97ed74",
+        "size_bytes": 1630
+      },
+      {
+        "artifact_id": "art_5fd88b84af350e77",
+        "provenance_layer": "observed",
+        "relative_path": "checkpoints/v0.4.0-m2/dataset/pastis_100_t6_screened.npz",
+        "sha256": "f6dfd4c3e8f8705cf2b329fef3d49fd3be726ea949d36e8ffdff152f11fce2c3",
+        "size_bytes": 145243690
+      }
+    ]
+  }
+}
