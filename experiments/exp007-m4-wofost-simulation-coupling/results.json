@@ -1,6 +1,6 @@
 {
   "experiment_id": "exp007-m4-wofost-simulation-coupling",
-  "generated_utc": "2026-12-13T18:56:49.396985+00:00",
+  "generated_utc": "2026-12-13T19:01:20.694205+00:00",
   "target_unit": {
     "unit_id": "patch_40393",
     "patch_id": 40393,
@@ -346,7 +346,7 @@
     "full_dossier_id": "dos_7ed37a25a8ef24c6",
     "full_dossier_sha256": "2d2858430f5fdee2598c6bd83afa26d10a40554fcd188514faee59440f3d0f83",
     "deterministic_reproducibility_exact": true,
-    "reasoning_latency_ms": 4.35,
+    "reasoning_latency_ms": 11.67,
     "validation": {
       "is_valid": true,
       "total_claims": 16,

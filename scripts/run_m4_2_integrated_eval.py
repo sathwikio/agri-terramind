@@ -175,7 +175,7 @@ def _plot_figures(
     tagp_vals = [m4_1_data["scenarios"][s]["summary_variables"]["final_tagp_kg_ha"] for s in SCENARIO_ORDER]
 
     w = 0.36
-    b1 = ax_l.bar(x - w / 2, tagp_vals, width=w, color="#aec7e8", edgecolor="#1f77b4", label="Total Biomass (TAGP)")
+    b1 = ax_l.bar(x - w / 2, tagp_vals, width=w, color="#aec7e8", edgecolor="#1f77b4", label="Above-Ground Dry Biomass (TAGP)")
     b2 = ax_l.bar(x + w / 2, twso_vals, width=w, color="#2ca02c", edgecolor="#1b5e20", label="Storage Organ (TWSO)")
     for bars in (b1, b2):
         for bar in bars:
@@ -185,7 +185,7 @@ def _plot_figures(
     ax_l.set_xticklabels(short_labels, fontsize=8.5)
     ax_l.set_ylabel("Dry Weight (kg/ha)", fontsize=9.5)
     ax_l.set_ylim(0, 26000)
-    ax_l.set_title("A. End-of-Season Biomass & Storage Organ (kg/ha)", fontsize=9.8)
+    ax_l.set_title("A. Above-Ground Dry Biomass (TAGP) & Storage Organ (TWSO)", fontsize=9.8)
     ax_l.grid(axis="y", alpha=0.3)
     ax_l.legend(loc="upper right", fontsize=8.5)
 
@@ -205,7 +205,10 @@ def _plot_figures(
     ax_r.set_xticks(xw)
     ax_r.set_xticklabels(wlp_labels, fontsize=8.5)
     ax_r.set_ylabel("Cumulative Water Flux (cm)", fontsize=9.5)
-    ax_r.set_title("B. Water-Limited Cumulative Water Balance (|Residual| < 1e-6 cm)", fontsize=9.8)
+    ax_r.set_title(
+        "B. Selected Cumulative Water Fluxes (not full storage balance; |WB Res| < 1e-6 cm)",
+        fontsize=9.3,
+    )
     ax_r.grid(axis="y", alpha=0.3)
     ax_r.legend(loc="upper right", fontsize=8)
 

@@ -1,6 +1,6 @@
 {
   "experiment_id": "exp007-m4-wofost-simulation-coupling",
-  "date_utc": "2026-12-13T18:56:49.397261+00:00",
+  "date_utc": "2026-12-13T19:01:20.694472+00:00",
   "upstream_repo": "https://github.com/IBM/terramind",
   "upstream_commit": "53d61da09213c2c3629931b6322f94cce617886a",
   "model": {
@@ -62,7 +62,7 @@
     "system2_claim_traceability": 1.0,
     "system2_unsupported_rejection_rate": 1.0,
     "system2_deterministic_reproducibility": true,
-    "system2_reasoning_latency_ms": 4.35
+    "system2_reasoning_latency_ms": 11.67
   },
   "limitations": [
     "Zero field-measured harvest yield, sowing date, cultivar, irrigation, or soil laboratory ground truth exists in PASTIS; simulated outputs are uncalibrated historical reconstructions, NOT field-validated yields or forecasts.",
