@@ -157,8 +157,21 @@
 
 ---
 
-## 3. Automated Test Suite & Coverage Status (`feat/m3-integrated-eval`)
-- **Test count:** `65` passing tests (`tests/test_metrics.py`, `tests/test_boundary_metrics.py`, `tests/test_leakage.py`, `tests/test_manifests.py`, `tests/test_pastis_pipeline.py`, `tests/test_cloud_screening.py`, `tests/test_spectral_features.py`, `tests/test_checkpointing.py`, `tests/test_terramind_config.py`, `tests/test_system1_routing.py`, `tests/test_spatiotemporal_memory.py`, `tests/test_system2_reasoning.py`, `tests/test_m3_integrated_pipeline.py`) at **92% coverage** of `src/agri_terramind/`, `0` warnings, `ruff` & `mypy` green.
+### Experiment `exp007` — M4 Physical Simulation Coupling & System 2 Integration (`feat/m4-system2-sim-integration-eval`)
+- **Type:** Offline-cached WOFOST 7.2 / PCSE (`pcse==6.1.1`) historical 2019 Alsace grain-maize reconstruction (`patch_40393`, `t32ulu`) coupled to DuckDB `simulated_outputs` and System 2 deterministic reasoning (`$0.00` compute, zero retraining, zero LLM calls).
+- **Weather Forcing Provenance:** 365 daily 2019 NASA POWER records cached with SHA-256 manifest (`08c5275b7cd0bcba...`), explicitly documenting variable-specific grid resolutions (`MERRA-2 0.5° × 0.625°` meteorology/precipitation; `CERES SYN1deg 1.0° × 1.0°` solar irradiance; PCSE Penman `E0`/`ES0`/`ET0`).
+- **Four Historical 2019 Scenarios (`Grain_maize_201` assumed cultivar, local CPU ~`42–46 ms`/run, exact deterministic replay):**
+  - `potential_baseline` (`Wofost72_PP`, `2019-04-20`): `TWSO = 11,504.5 kg/ha`, `TAGP = 21,973.6 kg/ha`, `max_LAI = 4.99` (DOY `202`), `DVS = 2.00`, soil moisture intentionally omitted (water balance disabled).
+  - `water_limited_reference` (`Wofost72_WLP_CWB`, `EC3` medium loam, `2019-04-20`): `TWSO = 11,285.9 kg/ha` (`-1.9%` vs. potential), `TAGP = 21,755.0 kg/ha`, `mean/min SM = 0.319/0.222`, `|WB residual| < 1e-6 cm`.
+  - `sowing_date_sensitivity_late` (`Wofost72_WLP_CWB`, `EC3`, `2019-05-05` `+15d`): `TWSO = 10,977.4 kg/ha` (`-2.7%` vs. WLP ref), `TAGP = 22,702.3 kg/ha`, `max_LAI = 5.89` (DOY `203`), maturity DOY `252`, `|WB residual| < 1e-6 cm`.
+  - `soil_sensitivity_sandy_loam` (`Wofost72_WLP_CWB`, combined `EC2` sandy loam + `RDMSOL=80 cm` + `WAV=40 cm`, `2019-04-20`): `TWSO = 8,571.4 kg/ha` (`-24.1%` vs. WLP ref), `TAGP = 18,699.7 kg/ha`, `mean/min SM = 0.210/0.109`, `|WB residual| < 1e-6 cm` (audit confirmed both `WAV=40 cm` and `WAV=60 cm` saturate `EC2` on `2019-04-01`).
+- **System 2 Verification (`dos_7ed37a25a8ef24c6`, `4.35 ms`):** `is_valid=True`, `citation_completeness=1.0`, `claim_traceability=1.0`, `4` `simulated_output` claims + `3` comparison/sensitivity/assumptions claims, `5/5` unsupported hypotheses rejected (including measured-yield certification), `0` simulated rows leaked at `as_of_date="2019-06-30"`, exact deterministic replay, and full snapshot + external trajectory JSON SHA-256 restoration verified.
+- **Preserved Limitations:** Uncalibrated historical reconstruction (zero field yield/soil/management GT in PASTIS); gridded weather (not field gauge); 4-scenario span (`8,571.4–11,504.5 kg/ha`) is a deterministic sensitivity range (not a probabilistic CI); Sentinel-2 NDVI vs. LAI is a qualitative phenology check only.
+
+---
+
+## 3. Automated Test Suite & Coverage Status (`feat/m4-system2-sim-integration-eval`)
+- **Test count:** `69` passing tests (`65` M0–M3 tests + `4` offline M4 WOFOST/PCSE & System 2 simulation tests in `tests/test_wofost_simulation.py`, executed in GitHub Actions CI with `--extra dev --extra sim`) at **93% coverage** of `src/agri_terramind/`, `0` warnings, `ruff` & `mypy` green.
 - **Live remote release verification (Colab free CPU):** Confirmed 202-file Bronze reuse (`17.76 s`), zero-warning cloud screening with partial-band `-10000` nodata handling, 10-stage atomic checkpoint execution (`3,825.77 s`) and full verified SHA-256 resume (`33.21 s`).
 - **M2 Attempt 2 Scientific Continuity Requirements (Mandatory):**
   1. Compare TerraMind against `lightgbm_balanced` on the **identical 100-patch dataset** (`per_fold_tile=5`, `seed=42`, `dataset_fp = ddd61c983805`) first.

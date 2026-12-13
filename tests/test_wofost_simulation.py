@@ -345,3 +345,81 @@ def test_offline_wofost_execution_and_deterministic_replay(tmp_path: Path) -> No
     assert abs(r_wlp.summary_variables["water_balance_residual_rt_cm"]) < 1e-3
     assert abs(r_wlp.summary_variables["water_balance_residual_tt_cm"]) < 1e-3
     assert abs(r_wlp.summary_variables["independent_wb_residual_cm"]) < 1e-3
+
+
+def test_m4_2_system2_simulated_reasoning_and_provenance_guards(tmp_path: Path) -> None:
+    """End-to-end offline M4.2 test: WOFOST 7.2 -> DuckDB -> System 2 reasoning & validation."""
+    pytest.importorskip("pcse")
+    from agri_terramind.reasoning import (
+        DeterministicAgriculturalReasoner,
+        DeterministicDossierRenderer,
+        MemoryEvidenceRetriever,
+        ReasoningClaim,
+        validate_claims,
+    )
+
+    bundle = _write_offline_weather_bundle(tmp_path / "weather")
+    scenarios = build_alsace_maize_2019_scenarios()
+    db_path = tmp_path / "m4_2_reasoning.duckdb"
+    traj_dir = tmp_path / "trajectories"
+
+    with _seed_memory_with_unit(db_path) as store:
+        for spec in scenarios:
+            res = run_wofost_scenario(
+                spec,
+                bundle,
+                unit_id="patch_40393",
+                input_observed_ids=("obs_1",),
+                input_ai_estimated_ids=("pred_1",),
+                forcing_observation_cutoff_date="2019-12-31",
+                generated_at="2026-12-13T00:00:00Z",
+                available_at="2026-12-13T00:00:00Z",
+            )
+            persist_simulation_to_memory(store, res, trajectory_dir=traj_dir, repo_root=tmp_path)
+
+        retriever = MemoryEvidenceRetriever(store)
+        reasoner = DeterministicAgriculturalReasoner()
+        renderer = DeterministicDossierRenderer()
+
+        # Full dossier with all 4 scenarios + all 5 unsupported hypotheses
+        ev_full = retriever.retrieve_unit_evidence("patch_40393")
+        assert len(ev_full.simulated) == 4
+        hyps = (
+            ("disease", "Claim: NDVI proves leaf blight."),
+            ("nutrient_deficiency", "Claim: Spectral bands prove nitrogen deficiency."),
+            ("drought_stress", "Claim: NDVI alone proves drought stress."),
+            ("crop_yield", "Claim: Simulated TWSO certifies measured harvest yield."),
+            ("field_boundary_inference", "Claim: Patch footprint certifies field boundaries."),
+        )
+        d1 = reasoner.reason(ev_full, hypotheses_to_evaluate=hyps)
+        d2 = reasoner.reason(ev_full, hypotheses_to_evaluate=hyps)
+        assert d1.dossier_sha256() == d2.dossier_sha256()
+        assert d1.validation.is_valid is True
+        assert d1.validation.citation_completeness == 1.0
+        assert d1.validation.claim_traceability == 1.0
+        assert d1.validation.rejected_hypotheses == 5
+
+        sim_claims = [c for c in d1.claims if c.category == "simulated_output"]
+        assert len(sim_claims) == 4
+        assert all("NOT measured harvest yield" in c.statement for c in sim_claims)
+        assert any("NOT a probabilistic confidence interval" in c.statement for c in d1.claims)
+
+        md = renderer.render_markdown(d1)
+        assert "simulated_output" in md
+        assert "NOT probabilistic confidence intervals" in md
+
+        # Historical mid-season cutoff (2019-06-30) must leak zero simulated outputs
+        ev_mid = retriever.retrieve_unit_evidence("patch_40393", as_of_date="2019-06-30")
+        assert len(ev_mid.simulated) == 0
+
+        # Negative test: simulated_output claim citing observed evidence is rejected by validator
+        bad_claim = ReasoningClaim(
+            claim_id="clm_bad_sim",
+            category="simulated_output",
+            statement="Contaminated simulated claim citing observed_measurements",
+            evidence_ids=("obs_1",),
+            confidence_qualifier="invalid",
+        )
+        rep = validate_claims([bad_claim], ev_full.evidence_items)
+        assert rep.is_valid is False
+        assert any("Provenance contamination" in v for v in rep.violations)

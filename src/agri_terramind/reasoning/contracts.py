@@ -10,6 +10,7 @@ from typing import Any, Literal, Protocol
 ClaimCategory = Literal[
     "observed_fact",
     "ai_estimate",
+    "simulated_output",
     "derived_conclusion",
     "unsupported_hypothesis",
 ]

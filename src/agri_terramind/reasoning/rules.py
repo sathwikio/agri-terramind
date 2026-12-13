@@ -31,10 +31,31 @@ UNSUPPORTED_SPECTRAL_DIAGNOSES: dict[str, str] = {
         "meteorological water-balance, soil moisture, or verified hydrological simulation evidence."
     ),
     "crop_yield": (
-        "Cannot estimate or certify crop yield solely from spectral indices or crop-type maps; "
-        "requires calibrated physical crop growth simulation (M4) or harvest measurements."
+        "Cannot certify measured harvest yield or validated yield forecasts from optical spectral "
+        "indices, crop-type maps, or uncalibrated historical WOFOST reconstructions; field "
+        "harvest measurements and site-calibrated parameters are required."
     ),
 }
+
+
+def _extract_sim_scenario_entry(row: dict[str, object]) -> dict[str, object]:
+    """Extract normalized scenario metadata and output variables from a simulated_outputs row."""
+    meta_raw = row.get("artifact_metadata_json")
+    meta: dict[str, object] = json.loads(str(meta_raw)) if meta_raw else {}
+    vars_raw = row.get("output_variables_json")
+    out_vars: dict[str, float] = json.loads(str(vars_raw)) if vars_raw else {}
+    sim_name = str(row["simulator_name"])
+    mode = str(meta.get("mode") or ("potential" if "potential" in sim_name else "water_limited"))
+    scenario_id = str(meta.get("scenario_id") or sim_name)
+    return {
+        "simulation_id": str(row["simulation_id"]),
+        "scenario_id": scenario_id,
+        "mode": mode,
+        "simulator_name": sim_name,
+        "simulator_version": str(row["simulator_version"]),
+        "forcing_cutoff": str(row["forcing_observation_cutoff_date"]),
+        "vars": out_vars,
+    }
 
 
 class DeterministicAgriculturalReasoner:
@@ -205,7 +226,174 @@ class DeterministicAgriculturalReasoner:
                 )
             )
 
-        # 5. Evaluate and reject unsupported diagnostic hypotheses
+        # 5. Simulated physical crop-model evidence (strictly separated in simulated_output layer)
+        if bundle.simulated:
+            entries = sorted(
+                (_extract_sim_scenario_entry(row) for row in bundle.simulated),
+                key=lambda e: (str(e["scenario_id"]), str(e["simulation_id"])),
+            )
+            all_sim_ids = tuple(str(e["simulation_id"]) for e in entries)
+            by_scenario = {str(e["scenario_id"]): e for e in entries}
+
+            # 5a. Simulated crop development summary per scenario (category="simulated_output")
+            for entry in entries:
+                sid = str(entry["simulation_id"])
+                sc_id = str(entry["scenario_id"])
+                mode = str(entry["mode"])
+                sv = entry["vars"]
+                assert isinstance(sv, dict)
+                twso = float(sv.get("final_twso_kg_ha", 0.0))
+                tagp = float(sv.get("final_tagp_kg_ha", 0.0))
+                max_lai = float(sv.get("max_lai", 0.0))
+                peak_doy = int(sv.get("peak_lai_doy", 0.0))
+                anth_doy = int(sv.get("anthesis_doy", 0.0))
+                mat_doy = int(sv.get("maturity_doy", 0.0))
+                dvs = float(sv.get("final_dvs", 0.0))
+                if mode == "water_limited" and "mean_rootzone_sm" in sv:
+                    sm_clause = (
+                        f", mean/min rootzone SM={float(sv['mean_rootzone_sm']):.3f}/"
+                        f"{float(sv.get('min_rootzone_sm', 0.0)):.3f}, "
+                        f"water-balance residual="
+                        f"{float(sv.get('independent_wb_residual_cm', 0.0)):.6f} cm"
+                    )
+                else:
+                    sm_clause = " (potential mode: soil water balance disabled)"
+
+                claims.append(
+                    ReasoningClaim(
+                        claim_id=compute_evidence_id(
+                            "clm", {"unit": unit_id, "kind": "sim_dev", "scenario": sc_id}
+                        ),
+                        category="simulated_output",
+                        statement=(
+                            f"Simulated WOFOST 7.2 historical reconstruction '{sc_id}' ({mode}, "
+                            f"cutoff={entry['forcing_cutoff']}): TWSO={twso:.1f} kg/ha, "
+                            f"TAGP={tagp:.1f} kg/ha, max LAI={max_lai:.2f} (DOY {peak_doy}), "
+                            f"anthesis DOY {anth_doy}, maturity DOY {mat_doy} (DVS={dvs:.2f})"
+                            f"{sm_clause}. Uncalibrated simulation — NOT measured harvest yield "
+                            f"or a validated forecast."
+                        ),
+                        evidence_ids=(sid,),
+                        confidence_qualifier="simulated_uncalibrated_historical_reconstruction",
+                    )
+                )
+
+            # 5b. Potential vs. water-limited scenario comparison
+            pot_entry = by_scenario.get("potential_baseline") or next(
+                (e for e in entries if e["mode"] == "potential"), None
+            )
+            wlp_entry = by_scenario.get("water_limited_reference") or next(
+                (e for e in entries if e["mode"] == "water_limited"), None
+            )
+            if pot_entry is not None and wlp_entry is not None:
+                pot_vars = pot_entry["vars"]
+                wlp_vars = wlp_entry["vars"]
+                assert isinstance(pot_vars, dict) and isinstance(wlp_vars, dict)
+                pot_twso = float(pot_vars.get("final_twso_kg_ha", 0.0))
+                wlp_twso = float(wlp_vars.get("final_twso_kg_ha", 0.0))
+                delta_kg = wlp_twso - pot_twso
+                delta_pct = (100.0 * delta_kg / pot_twso) if pot_twso > 0 else 0.0
+                claims.append(
+                    ReasoningClaim(
+                        claim_id=compute_evidence_id(
+                            "clm", {"unit": unit_id, "kind": "sim_pot_vs_wlp"}
+                        ),
+                        category="derived_conclusion",
+                        statement=(
+                            f"Simulated water-limited reference ('{wlp_entry['scenario_id']}', "
+                            f"TWSO={wlp_twso:.1f} kg/ha) vs. potential baseline "
+                            f"('{pot_entry['scenario_id']}', TWSO={pot_twso:.1f} kg/ha): "
+                            f"water-limitation gap of {delta_kg:+.1f} kg/ha ({delta_pct:+.1f}%) "
+                            f"under assumed EC3 medium-loam soil and gridded NASA POWER weather."
+                        ),
+                        evidence_ids=(
+                            str(pot_entry["simulation_id"]),
+                            str(wlp_entry["simulation_id"]),
+                        ),
+                        confidence_qualifier="simulated_scenario_comparison",
+                    )
+                )
+
+            # 5c. Sowing-date and combined soil/WAV sensitivity comparisons
+            if wlp_entry is not None:
+                ref_vars = wlp_entry["vars"]
+                assert isinstance(ref_vars, dict)
+                ref_twso = float(ref_vars.get("final_twso_kg_ha", 0.0))
+                ref_sid = str(wlp_entry["simulation_id"])
+
+                sow_entry = by_scenario.get("sowing_date_sensitivity_late")
+                soil_entry = by_scenario.get("soil_sensitivity_sandy_loam")
+                sens_parts: list[str] = []
+                sens_cites: list[str] = [ref_sid]
+                if sow_entry is not None:
+                    sv = sow_entry["vars"]
+                    assert isinstance(sv, dict)
+                    sow_twso = float(sv.get("final_twso_kg_ha", 0.0))
+                    d_sow = sow_twso - ref_twso
+                    pct_sow = (100.0 * d_sow / ref_twso) if ref_twso > 0 else 0.0
+                    sens_parts.append(
+                        f"sowing +15d ('{sow_entry['scenario_id']}'): {d_sow:+.1f} kg/ha "
+                        f"({pct_sow:+.1f}%, maturity DOY {int(sv.get('maturity_doy', 0))})"
+                    )
+                    sens_cites.append(str(sow_entry["simulation_id"]))
+                if soil_entry is not None:
+                    sv = soil_entry["vars"]
+                    assert isinstance(sv, dict)
+                    soil_twso = float(sv.get("final_twso_kg_ha", 0.0))
+                    d_soil = soil_twso - ref_twso
+                    pct_soil = (100.0 * d_soil / ref_twso) if ref_twso > 0 else 0.0
+                    sens_parts.append(
+                        f"combined EC2 sandy-loam + RDMSOL=80cm + WAV=40cm "
+                        f"('{soil_entry['scenario_id']}'): {d_soil:+.1f} kg/ha "
+                        f"({pct_soil:+.1f}%, min SM={float(sv.get('min_rootzone_sm', 0.0)):.3f})"
+                    )
+                    sens_cites.append(str(soil_entry["simulation_id"]))
+
+                if sens_parts:
+                    twso_all: list[float] = []
+                    for e in entries:
+                        ev = e["vars"]
+                        if isinstance(ev, dict):
+                            twso_all.append(float(ev.get("final_twso_kg_ha", 0.0)))
+                    claims.append(
+                        ReasoningClaim(
+                            claim_id=compute_evidence_id(
+                                "clm", {"unit": unit_id, "kind": "sim_sensitivity"}
+                            ),
+                            category="derived_conclusion",
+                            statement=(
+                                f"Sensitivity relative to '{wlp_entry['scenario_id']}': "
+                                f"{'; '.join(sens_parts)}. Across all {len(entries)} scenarios, "
+                                f"simulated TWSO spans {min(twso_all):.1f}–{max(twso_all):.1f} "
+                                f"kg/ha — a deterministic parameter-sensitivity range, NOT a "
+                                f"probabilistic confidence interval."
+                            ),
+                            evidence_ids=tuple(sens_cites),
+                            confidence_qualifier="simulated_deterministic_sensitivity_not_ci",
+                        )
+                    )
+
+            # 5d. Explicit parameter assumptions & scientific limitations
+            claims.append(
+                ReasoningClaim(
+                    claim_id=compute_evidence_id(
+                        "clm", {"unit": unit_id, "kind": "sim_assumptions_limits"}
+                    ),
+                    category="derived_conclusion",
+                    statement=(
+                        f"Simulation assumptions and limitations for {unit_id}: crop identity "
+                        f"relies on AI-estimated presence (not farmer declaration); weather is "
+                        f"gridded NASA POWER (MERRA-2 0.5x0.625 deg, CERES 1.0x1.0 deg, not "
+                        f"gauge); cultivar (Grain_maize_201), sowing dates, rainfed management, "
+                        f"and EC3/EC2 soil hydraulics are assumed reference parameters; zero "
+                        f"field-measured harvest yield or soil ground truth exists in PASTIS."
+                    ),
+                    evidence_ids=all_sim_ids,
+                    confidence_qualifier="explicit_assumptions_and_limitations",
+                )
+            )
+
+        # 6. Evaluate and reject unsupported diagnostic hypotheses
         for idx, (domain, hypothesis_text) in enumerate(hypotheses_to_evaluate):
             if domain == "field_boundary_inference":
                 if boundary_source in ("synthetic_test_geometry", "reference_parcel_annotation"):

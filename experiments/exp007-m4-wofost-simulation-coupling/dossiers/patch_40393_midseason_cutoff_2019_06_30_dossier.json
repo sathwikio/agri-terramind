@@ -1,0 +1,135 @@
+{
+  "dossier_id": "dos_209b3c09871979de",
+  "unit_id": "patch_40393",
+  "tile": "t32ulu",
+  "as_of_date": "2019-06-30",
+  "boundary_source": "official_reference_footprint",
+  "decision_status": "insufficient_evidence",
+  "uncertainty": {
+    "decision_status": "insufficient_evidence",
+    "abstention_rate": null,
+    "agreement_rate": null,
+    "disagreement_rate": null,
+    "mean_js_divergence": null,
+    "mean_predictive_entropy": null,
+    "mean_max_probability": null,
+    "calibration_note": "Raw model probabilities (mean_max_probability) are NOT calibrated certainty; empirical calibration (Val Fold 4 ECE=0.0633 for uncertainty_gated_fusion) is evaluated separately.",
+    "ci_misuse_guard_note": "Aggregate bootstrap confidence intervals characterize patch-set metric dispersion and must NOT be interpreted as individual pixel or parcel prediction confidence.",
+    "rare_class_cautions": [],
+    "cloud_warnings": [],
+    "temporal_displacement_warnings": [],
+    "geometry_warnings": [],
+    "regional_generalization_status": "unevaluated_in_m3",
+    "historical_m2_loro_context": {
+      "status": "contextual_historical_m2_only",
+      "m3_regional_generalization": "unevaluated_no_fold_specific_loro_checkpoints",
+      "tile": "t32ulu",
+      "tile_m2_loro_reference": {
+        "exp004_lgbm_loro_miou": 0.1902,
+        "exp005_terramind_loro_miou": 0.2196,
+        "shift_severity": "moderate"
+      },
+      "aggregate_m2_loro_miou": {
+        "exp004_lightgbm": 0.2167,
+        "exp005_terramind": 0.2171
+      }
+    }
+  },
+  "claims": [
+    {
+      "claim_id": "clm_466d140f3ffee857",
+      "category": "observed_fact",
+      "statement": "No observed satellite measurements are available for patch_40393 as of cutoff 2019-06-30.",
+      "evidence_ids": [
+        "patch_40393"
+      ],
+      "confidence_qualifier": "observed_absence",
+      "is_rejected": false,
+      "rejection_reason": null
+    },
+    {
+      "claim_id": "clm_086eb8f2007ece0a",
+      "category": "derived_conclusion",
+      "statement": "Insufficient evidence to issue a crop classification for patch_40393 as of 2019-06-30 (missing AI-Estimated or Observed records).",
+      "evidence_ids": [
+        "patch_40393"
+      ],
+      "confidence_qualifier": "insufficient_evidence",
+      "is_rejected": false,
+      "rejection_reason": null
+    },
+    {
+      "claim_id": "hyp_592f0274e6e91324",
+      "category": "unsupported_hypothesis",
+      "statement": "Claim: Spectral NDVI dip proves northern corn leaf blight infection.",
+      "evidence_ids": [
+        "patch_40393"
+      ],
+      "confidence_qualifier": "rejected_unsupported",
+      "is_rejected": true,
+      "rejection_reason": "Cannot diagnose plant disease solely from 10-band Sentinel-2 spectral indices; requires field pathology/scouting or verified agronomic diagnostic evidence."
+    },
+    {
+      "claim_id": "hyp_b009c22722667d48",
+      "category": "unsupported_hypothesis",
+      "statement": "Claim: Optical bands diagnose acute nitrogen deficiency.",
+      "evidence_ids": [
+        "patch_40393"
+      ],
+      "confidence_qualifier": "rejected_unsupported",
+      "is_rejected": true,
+      "rejection_reason": "Cannot diagnose nutrient deficiency solely from satellite spectral indices; requires soil/tissue testing and management records."
+    },
+    {
+      "claim_id": "hyp_ec45a9593ecf3aa5",
+      "category": "unsupported_hypothesis",
+      "statement": "Claim: Sentinel-2 NDVI alone diagnoses severe agronomic drought stress.",
+      "evidence_ids": [
+        "patch_40393"
+      ],
+      "confidence_qualifier": "rejected_unsupported",
+      "is_rejected": true,
+      "rejection_reason": "Cannot diagnose drought stress solely from optical spectral indices without meteorological water-balance, soil moisture, or verified hydrological simulation evidence."
+    },
+    {
+      "claim_id": "hyp_c00e2fff8ea04f3f",
+      "category": "unsupported_hypothesis",
+      "statement": "Claim: Simulated WOFOST TWSO certifies measured harvest yield of 11.3 t/ha.",
+      "evidence_ids": [
+        "patch_40393"
+      ],
+      "confidence_qualifier": "rejected_unsupported",
+      "is_rejected": true,
+      "rejection_reason": "Cannot certify measured harvest yield or validated yield forecasts from optical spectral indices, crop-type maps, or uncalibrated historical WOFOST reconstructions; field harvest measurements and site-calibrated parameters are required."
+    },
+    {
+      "claim_id": "hyp_fe0c74168b19fe89",
+      "category": "unsupported_hypothesis",
+      "statement": "Claim: Official patch footprint certifies individual farmer parcel boundaries.",
+      "evidence_ids": [
+        "patch_40393"
+      ],
+      "confidence_qualifier": "rejected_unsupported",
+      "is_rejected": true,
+      "rejection_reason": "Field boundary inference requires verified high-resolution boundary delineation evidence beyond patch-level classification."
+    }
+  ],
+  "evidence_index": {
+    "patch_40393": {
+      "evidence_id": "patch_40393",
+      "provenance_layer": "spatial_unit",
+      "source_table": "spatial_units",
+      "timestamp": "2019-06-30",
+      "summary": "patch patch_40393 (tile=t32ulu, crs=EPSG:2154, boundary_source=official_reference_footprint)"
+    }
+  },
+  "validation": {
+    "is_valid": true,
+    "total_claims": 7,
+    "active_claims": 2,
+    "rejected_hypotheses": 5,
+    "citation_completeness": 1.0,
+    "claim_traceability": 1.0,
+    "violations": []
+  }
+}

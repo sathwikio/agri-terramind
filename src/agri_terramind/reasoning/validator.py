@@ -13,6 +13,7 @@ from agri_terramind.reasoning.contracts import (
 ALLOWED_LAYERS_BY_CATEGORY: dict[str, set[str]] = {
     "observed_fact": {"observed", "spatial_unit"},
     "ai_estimate": {"ai_estimated"},
+    "simulated_output": {"simulated"},
     "derived_conclusion": {
         "observed",
         "observed_derived",

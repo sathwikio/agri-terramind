@@ -118,12 +118,23 @@ class MemoryEvidenceRetriever:
             )
         for row in sim:
             sid = str(row["simulation_id"])
+            meta_raw = row.get("artifact_metadata_json")
+            scenario_label = ""
+            if meta_raw:
+                import json
+
+                meta = json.loads(str(meta_raw))
+                if meta.get("scenario_id"):
+                    scenario_label = f" scenario={meta['scenario_id']}"
             items[sid] = EvidenceItem(
                 evidence_id=sid,
                 provenance_layer="simulated",
                 source_table="simulated_outputs",
                 timestamp=str(row["forcing_observation_cutoff_date"]),
-                summary=f"Simulated {row['simulator_name']}@{row['simulator_version']}",
+                summary=(
+                    f"Simulated {row['simulator_name']}@{row['simulator_version']}"
+                    f"{scenario_label} (cutoff={row['forcing_observation_cutoff_date']})"
+                ),
                 payload=row,
             )
 
