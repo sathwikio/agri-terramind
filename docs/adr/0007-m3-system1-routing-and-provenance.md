@@ -1,49 +1,43 @@
 # ADR-0007: M3.1 Unified System 1 Contracts, Lineage Guards & Deterministic Capability Routing
 
-- **Status:** Accepted (M3.1 — `feat/m3-system1-routing`, staged for M3 integration)
+- **Status:** Accepted (M3.1 — `feat/m3-system1-routing`, hardened for M3 integration)
 - **Date:** 2026-12-13
 
 ## Context
 
 Milestone M2 (`v0.4.0-m2-terramind-eval`) preserved two complementary, SHA-256-verified System 1 perception models trained on PASTIS Official Folds 1–3 (`60` patches, `T=6` quality-screened 10-band Sentinel-2 L2A):
-1. `lightgbm_balanced` (`checkpoints/v0.4.0-m2/lightgbm/lightgbm_balanced.joblib`) — stronger global pixel accuracy and sharp `10 m` spectral/small-crop separation, but fragmented boundaries (`1.72×` GT boundary density on Val Fold 4) and sharper/overconfident probabilities (`mean_max_prob = 0.8080`, `ECE = 0.0862`).
-2. `tm_small_ft4_doy_attn_wce` (`checkpoints/v0.4.0-m2/terramind/tm_small_ft4_doy_attn_wce_weights.pt`) — smoother, coherent parcel interiors (`0.80×` GT boundary density on Val Fold 4) and stronger performance on spatially textured crops (`Meadow`, `Winter barley`, `Spring barley`, `Sunflower`, `Winter durum wheat`, `Winter triticale` on Val Fold 4), but lower boundary recall (`0.4734`) and softer probabilities (`mean_max_prob = 0.5709`, `ECE = 0.1190`).
+1. `lightgbm_balanced` (`checkpoints/v0.4.0-m2/lightgbm/lightgbm_balanced.joblib`) — stronger pooled pixel accuracy and sharp `10 m` spectral/small-crop separation, but fragmented boundaries (`1.72×` GT boundary density on Val Fold 4) and sharper probabilities (`mean_max_prob = 0.8080`, `ECE = 0.0862`).
+2. `tm_small_ft4_doy_attn_wce` (`checkpoints/v0.4.0-m2/terramind/tm_small_ft4_doy_attn_wce_weights.pt`) — smoother parcel interiors (`0.80×` GT boundary density on Val Fold 4) and stronger performance on spatially textured crops (`Meadow`, `Winter barley`, `Spring barley`, `Sunflower`, `Winter durum wheat`, `Winter triticale` on Val Fold 4), but lower boundary recall (`0.4734`) and softer probabilities (`mean_max_prob = 0.5709`, `ECE = 0.1190`).
 
-Before building persistent spatiotemporal memory (M3.2, DuckDB) and deterministic System 2 reasoning (M3.3), M3.1 must establish unified inference contracts, strict lineage/leakage enforcement, validation-only capability profiling, and deterministic inference-time routing with explicit disagreement and abstention.
+Before building persistent spatiotemporal memory (M3.2, DuckDB) and deterministic System 2 reasoning (M3.3), M3.1 establishes strict spatial, temporal, lineage, calibration, and abstention contracts.
 
 ## Decisions
 
-### 1. Unified System 1 Inference & Provenance Contracts (`src/agri_terramind/perception/contracts.py`)
-- Both LightGBM and TerraMind outputs are normalized into immutable `System1InferenceOutput` records with:
-  - Hard-enforced `provenance_layer = "ai_estimated"` (never `"observed"` or `"simulated"`).
-  - `SpatialMetadata` (`patch_id`, `tile`, `native_crs="EPSG:2154"`, `resolution_m=10.0`, `shape_hw`).
-  - `TemporalMetadata` enforcing monotonic ISO dates and causal `max_date` guarding (rejecting future acquisition dates).
-  - Verified probability simplex `[C, H, W]` (`C=19`, excluding `Void=19`).
+### 1. Unified Inference, Spatial Alignment & Temporal Compatibility Contracts (`contracts.py`)
+- Both LightGBM and TerraMind outputs are normalized into immutable `System1InferenceOutput` records with hard-enforced `provenance_layer = "ai_estimated"` and validated probability simplexes (`[C, H, W]`, finite, non-negative, unit-sum, unique `class_names`).
+- `SpatialMetadata.assert_spatial_compatible()` enforces exact alignment between model outputs across `patch_id`, `tile`, `native_crs`, `utm_epsg`, `resolution_m`, `shape_hw`, `affine_transform`, `extent`, and per-record `fold`.
+- `TemporalMetadata.assert_temporal_compatible()` enforces identical `acquisition_dates`, causal observation cutoff (`max_date`), `max_displacement_days`, and `date_provenance`, rejecting any future acquisition date `> max_date`.
+- `DeterministicSystem1Router.route_patch()` enforces spatial compatibility, temporal compatibility, exact `class_names` ordering, and exact `ModelLineage.assert_matches_lineage()` (model identity, `run_id`, checkpoint SHA-256 map, training folds/regions, and dataset fingerprints) against the router's capability profiles.
 
-### 2. Checkpoint Integrity, Dataset Fingerprint Reconciliation & LORO Leakage Guards (`lineage.py`)
-- `verify_bundle_integrity()` verifies all files in `bundle_manifest.json` in-place (read-only) by byte size and full 64-character SHA-256 before inference or routing.
-- `reconcile_dataset_fingerprints()` explicitly reconciles `exp004`'s `bronze_manifest.json` SHA-256 (`ddd61c98...`) against `prepare_kaggle_cache_job.py`'s sorted `member:sha256` inventory hash (`ef31669c...`) over the identical 202 Bronze files (verified bit-identical patch IDs and `5,898,240`-pixel train-fold norm stats).
-- A post-hoc full SHA-256 `bundle_manifest.json` was added to gitignored `checkpoints/v0.4.0-m2/dataset/`; it records the prior 16-char prefix (`f6dfd4c3e8f8705c`) and explicitly documents that a newly generated full hash does not retroactively prove historical identity beyond that prefix.
-- `ModelLineage.assert_eligible_for_fold()` blocks training folds (`1, 2, 3`) and guards held-out Test Fold `5`.
-- `ModelLineage.assert_eligible_for_loro_region()` and `audit_loro_checkpoint_availability()` **block** evaluating the preserved official checkpoints on any LORO regional holdout because both models trained on all 4 French regions (`t30uxv`, `t31tfj`, `t31tfm`, `t32ulu`).
+### 2. Validation Isolation, Lineage Verification & M2 Reconciliation (`lineage.py`, `calibration.py`)
+- `build_validation_capability_profile()` refuses to trust caller-supplied `source_split` / `eligible_folds` alone: every record must carry an explicit `spatial.fold`, match the profile's `ModelLineage` and `class_names`, and pass `assert_eligible_for_fold(fold, allow_test=False)` (blocking training folds `1–3` and held-out Test Fold `5` even if mislabeled as `"val"`).
+- **Dataset Fingerprint Reconciliation:** `exp004` hashed JSON-serialized `bronze_manifest.json` (`ddd61c98...`), while `prepare_kaggle_cache_job.py` hashed sorted `member:sha256` lines over the identical 202 PASTIS Bronze files (`ef31669c...`). Verified bit-identical 100 patch IDs and `5,898,240`-pixel train-fold norm stats (`max_norm_abs_diff = 0.0`).
+- **Original vs. Preserved M2 Metric Differences (Measured Causes vs. Plausible Explanations):**
+  - `lightgbm_balanced` (`exp004` Test `0.3712` [18 classes] vs. preserved `0.3503` [19 classes]; Val `0.3478` vs. `0.3523`):
+    - *Measured cause:* Sparse false-positive `Potatoes` predictions on Test Fold 5 (0 GT pixels) switched `Potatoes` from `None` (excluded) to `0.0000` (included), shifting the macro denominator `18 → 19` (`18`-class equiv. `0.3698`, accounting for `-0.0195` of `-0.0209`). Exact `SEED + i_local`, `lightgbm 4.6.0`, and norm stats were verified.
+    - *Plausible (unisolated) explanation:* Residual Val (`+0.0045`) and 18-class Test (`-0.0014`) deltas are plausibly due to multithreaded histogram-binning non-determinism (`n_jobs=-1`) across Colab 2-vCPU vs. T4-host CPU hardware (not isolated by an `n_jobs=1` ablation).
+  - `tm_small_ft4_doy_attn_wce` (`exp005` Val `0.3283` / Test `0.3249` vs. preserved Val `0.3310` / Test `0.3013`):
+    - *Measured facts:* Identical dataset cache, train-only normalization, architecture, hyperparameters, and `SEED=42`.
+    - *Plausible (unisolated) explanation:* Run-to-run variance is plausibly attributable to small-sample (`N=60`) GPU/cuDNN/DataLoader non-determinism across independent runs (not isolated by deterministic cuDNN-locked multi-seed ablations).
 
-### 3. Explicit Separation of Probability, Calibration, Uncertainty & Metric CIs (`calibration.py`)
-`ModelCapabilityProfile` strictly separates four distinct statistical quantities (built exclusively from eligible validation data; `source_split="test"` raises `ValueError`):
-1. **Model probability:** raw `mean_max_probability` and per-pixel class probabilities $p(y=c \mid x)$.
-2. **Empirical calibration:** `ECE`, `MCE`, multi-class `Brier score`, and 10-bin reliability tables (`compute_empirical_calibration`).
-3. **Predictive uncertainty (GT-free):** normalized Shannon entropy $H(p)/\log(C)$, `p95` entropy, top-2 margin, and inter-model Jensen-Shannon divergence $\text{JSD}(p_{\text{lgbm}} \| p_{\text{tm}})$.
-4. **Aggregate metric confidence intervals:** patch-level 95% bootstrap CIs (`bootstrap_patch_metric_ci`).
-
-### 4. Deterministic Inference-Time Routing, Disagreement & Abstention (`router.py`)
-- `DeterministicSystem1Router` uses **only inference-time signals** ($p_{\text{lgbm}}$, $p_{\text{tm}}$, normalized entropies, JSD) combined with Validation Fold 4 per-class capability weights (never ground-truth labels, future acquisition dates, or held-out regional labels).
-- Three deterministic strategies are implemented and benchmarked on Validation Fold 4 (`297,019` valid pixels, zero retraining, zero Test Fold 5 access):
-  - `capability_weighted_prob`: Full `mIoU = 0.3684`, `F1 = 0.4714`, `Acc = 75.41%`, `BF1@10m = 0.6625`, `ECE = 0.0869`, `Brier = 0.3636`.
-  - `uncertainty_gated_fusion` (**default**): Full `mIoU = 0.3675`, `F1 = 0.4709`, `Acc = 75.19%`, `BF1@10m = 0.6633`, **`ECE = 0.0633`**, **`Brier = 0.3612`**, boundary density `1.39×` (down from LightGBM `1.72×`). Selective non-abstained (`72.3%` coverage): `mIoU = 0.4136`, `Acc = 83.97%`.
-  - `class_specialist_switch`: Full `mIoU = 0.3629`, `F1 = 0.4691`, `Acc = 74.10%`, `BF1@10m = 0.6596`, `ECE = 0.0859`.
-- **Inter-model disagreement signal:** Across Val Fold 4, models agree on `69.4%` of valid pixels (`85.13%` accuracy when agreeing vs. `52.64%` when disagreeing under `uncertainty_gated_fusion`), validating disagreement + JSD as an informative abstention trigger for System 2 reasoning.
+### 3. Calibration Availability, Pooled vs. Patch-Mean Metrics & Explicit Abstention (`calibration.py`, `router.py`)
+- **Zero-Sample Calibration Unavailability:** When `n_valid_pixels == 0`, `compute_empirical_calibration()` returns `is_available=False`, `unavailable_reason="zero_valid_pixels_after_ignore_mask"`, and `ece = mce = brier_score = None` — never `0.0` (which would falsely imply perfect calibration).
+- **Pooled vs. Patch-Mean Metric Distinction:** Outputs explicitly separate **pooled pixel-level confusion-matrix metrics** (`pooled_macro_miou`, `pooled_macro_f1`, `pooled_overall_pixel_accuracy`) from **per-patch mean metrics and 95% bootstrap CIs** (`mean_patch_miou_ci`, `mean_patch_acc_ci`, `mean_patch_bf1_tol1_ci`), which differ because not all 19 classes appear in every patch.
+- **Explicit Abstention Sentinel (`ABSTAINED_CLASS_ID = 255`):** `RoutedPredictionRecord.accepted_class` (aliased as `routed_class`) writes `255` on all abstained pixels so downstream consumers cannot silently treat abstained pixels as valid crop classifications (`0..18`). `require_accepted_pixel(y, x)` raises `ValueError` on abstained pixels; `raw_argmax_class` is retained strictly for full-coverage diagnostic evaluation.
+- **Default Strategy (`uncertainty_gated_fusion`):** Preserved as default on Val Fold 4 (`pooled_macro_miou = 0.3675`, `pooled_overall_pixel_accuracy = 75.19%`, `BF1@10m = 0.6633`, `ECE = 0.0633`, `Brier = 0.3612`, boundary density `1.39×`; selective accepted-only at `72.3%` coverage: `pooled_macro_miou = 0.4136`, `pooled_overall_pixel_accuracy = 83.97%`; agreement rate `69.4%` with `85.13%` accuracy when models agree vs. `52.64%` when they disagree).
 
 ## Consequences & Documented Limitations
 
-- **Validation Optimism Caveat:** Validation Fold 4 routing results are in-sample with respect to the 19-class Val-Fold-4 capability weights, and `tm_small_ft4_doy_attn_wce` used Val Fold 4 for early-stopping checkpoint selection (`patience=9`). True out-of-sample routing generalization will be evaluated **once** on held-out Test Fold 5 in **M3.4 (`feat/m3-integrated-eval`)**.
-- **LORO Checkpoint Limitation:** Zero fold-specific LORO checkpoints exist in `checkpoints/v0.4.0-m2/`. Future out-of-region LORO routing evaluation requires either explicit human approval to train/preserve 4 fold-specific LORO checkpoint pairs or restricting regional-shift reasoning to historical `exp004`/`exp005` LORO priors.
-- **M3.2 Readiness:** `RoutedPredictionRecord` and `evidence_provenance` provide a stable, SHA-256-grounded `ai_estimated` payload ready for ingestion into the M3.2 DuckDB persistent spatiotemporal memory layer (`feat/m3-spatiotemporal-memory`).
+- **M3 LORO Evaluation Is UNAVAILABLE:** Zero fold-specific regional holdout checkpoints exist in `checkpoints/v0.4.0-m2/` (both preserved models trained on all 4 French regions). `audit_loro_checkpoint_availability()` explicitly reports `loro_evaluation_status = "unavailable"`, and `ModelLineage.assert_eligible_for_loro_region()` blocks in-region evaluation as out-of-region.
+- **Validation Optimism Caveat:** Val Fold 4 routing metrics are in-sample with respect to the 19-class Val-Fold-4 capability weights (and TerraMind's Val-Fold-4 early stopping); out-of-sample routing generalization will be evaluated **once** on held-out Test Fold 5 in M3.4 (`feat/m3-integrated-eval`).
+- **Post-Hoc Dataset Full Hash:** `checkpoints/v0.4.0-m2/dataset/bundle_manifest.json` was generated post-hoc during M3.1 preflight (matching the prior 16-char prefix `f6dfd4c3e8f8705c` but not retroactively proving historical identity beyond that prefix).

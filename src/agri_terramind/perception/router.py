@@ -41,6 +41,7 @@ MODEL_CODE_LIGHTGBM = 0
 MODEL_CODE_TERRAMIND = 1
 MODEL_CODE_WEIGHTED_FUSION = 2
 MODEL_CODE_ABSTAINED = 3
+ABSTAINED_CLASS_ID = 255  # Sentinel outside valid crop classes (0..18) and Void (19)
 
 
 @dataclass(frozen=True)
@@ -90,12 +91,19 @@ class RoutingConfig:
 
 @dataclass(frozen=True)
 class RoutedPredictionRecord:
-    """Structured System 1 routed output with disagreement, abstention, and full provenance."""
+    """Structured System 1 routed output with explicit abstention sentinel & provenance.
+
+    ``accepted_class`` (aliased as ``routed_class``) sets abstained pixels to
+    ``ABSTAINED_CLASS_ID`` (255) so downstream consumers cannot treat abstained pixels as
+    accepted crop classifications. ``raw_argmax_class`` is retained strictly for full-coverage
+    diagnostic evaluation.
+    """
 
     spatial: SpatialMetadata
     temporal: TemporalMetadata
     routed_probabilities: NDArray[np.float32]  # [C, H, W]
-    routed_class: NDArray[np.uint8]  # [H, W]
+    accepted_class: NDArray[np.uint8]  # [H, W], 0..C-1 or ABSTAINED_CLASS_ID (255)
+    raw_argmax_class: NDArray[np.uint8]  # [H, W], pre-abstention argmax (diagnostic only)
     selected_model_map: NDArray[np.uint8]  # 0=lgbm, 1=tm, 2=fusion, 3=abstained
     disagreement_mask: NDArray[np.bool_]  # lgbm_pred != tm_pred
     js_divergence_map: NDArray[np.float32]  # [H, W] in [0, 1] (log2)
@@ -105,6 +113,27 @@ class RoutedPredictionRecord:
     rare_class_caution_mask: NDArray[np.bool_]  # [H, W]
     evidence_provenance: dict[str, Any]
     provenance_layer: Literal["ai_estimated"] = "ai_estimated"
+
+    def __post_init__(self) -> None:
+        if not np.array_equal(self.accepted_class == ABSTAINED_CLASS_ID, self.abstention_mask):
+            raise ValueError(
+                "Abstention invariant violated: accepted_class==ABSTAINED_CLASS_ID must exactly "
+                "match abstention_mask."
+            )
+
+    @property
+    def routed_class(self) -> NDArray[np.uint8]:
+        """Safe consumer accessor returning accepted_class (255 where abstained)."""
+        return self.accepted_class
+
+    def require_accepted_pixel(self, y: int, x: int) -> int:
+        """Return accepted class ID at (y, x), or raise ValueError if pixel was abstained."""
+        if bool(self.abstention_mask[y, x]):
+            raise ValueError(
+                f"Pixel ({y}, {x}) on patch {self.spatial.patch_id} is ABSTAINED "
+                f"(sentinel={ABSTAINED_CLASS_ID}) and cannot be treated as an accepted class."
+            )
+        return int(self.accepted_class[y, x])
 
     @property
     def agreement_rate(self) -> float:
@@ -159,10 +188,27 @@ class DeterministicSystem1Router:
         if tm_profile.model_family != "terramind":
             raise ValueError(f"Expected terramind profile, got {tm_profile.model_family}")
 
+        for prof in (lgbm_profile, tm_profile):
+            if not prof.verified_record_folds:
+                raise ValueError(f"Profile '{prof.model_id}' has no verified_record_folds")
+            for fold in prof.verified_record_folds:
+                prof.lineage.assert_eligible_for_fold(int(fold), allow_test=False)
+
+        expected_classes = tuple(class_names)
+        if (
+            lgbm_profile.class_names != expected_classes
+            or tm_profile.class_names != expected_classes
+        ):
+            raise ValueError("Capability profile class_names must match router class_names")
+        if lgbm_profile.lineage.dataset_fingerprints != tm_profile.lineage.dataset_fingerprints:
+            raise ValueError(
+                "Capability profiles have mismatched dataset_fingerprints between models"
+            )
+
         self.lgbm_profile = lgbm_profile
         self.tm_profile = tm_profile
         self.config = config or RoutingConfig()
-        self.class_names = tuple(class_names)
+        self.class_names = expected_classes
 
         self._lgbm_weights, self._tm_weights = self._derive_class_weights()
         self._rare_caution_indices = self._derive_rare_caution_indices()
@@ -218,13 +264,26 @@ class DeterministicSystem1Router:
         lgbm_output: System1InferenceOutput,
         tm_output: System1InferenceOutput,
     ) -> RoutedPredictionRecord:
-        """Deterministically route a single patch using only inference-time outputs."""
+        """Deterministically route a single patch enforcing full spatial/temporal/lineage parity."""
         if lgbm_output.model_family != "lightgbm" or tm_output.model_family != "terramind":
             raise ValueError("route_patch requires one lightgbm and one terramind output")
-        if lgbm_output.spatial.patch_id != tm_output.spatial.patch_id:
+
+        # 1. Enforce exact lineage, checkpoint SHA-256, and dataset fingerprint alignment
+        self.lgbm_profile.lineage.assert_matches_lineage(lgbm_output.lineage)
+        self.tm_profile.lineage.assert_matches_lineage(tm_output.lineage)
+        if lgbm_output.lineage.dataset_fingerprints != tm_output.lineage.dataset_fingerprints:
+            raise ValueError("Input model dataset_fingerprints mismatch")
+
+        # 2. Enforce exact spatial grid, CRS, transform, extent, fold, and class ordering alignment
+        lgbm_output.spatial.assert_spatial_compatible(tm_output.spatial)
+        if lgbm_output.class_names != self.class_names or tm_output.class_names != self.class_names:
             raise ValueError(
-                f"Patch ID mismatch: {lgbm_output.spatial.patch_id} != {tm_output.spatial.patch_id}"
+                "Class ordering mismatch between model outputs and router capability profiles"
             )
+
+        # 3. Enforce exact temporal compatibility, acquisition-date provenance, and cutoffs
+        lgbm_output.temporal.assert_temporal_compatible(tm_output.temporal)
+
         if lgbm_output.probabilities.shape != tm_output.probabilities.shape:
             raise ValueError("Probability shape mismatch between LightGBM and TerraMind")
 
@@ -248,7 +307,6 @@ class DeterministicSystem1Router:
             routed_probs = raw / np.maximum(raw.sum(axis=0, keepdims=True), 1e-12)
             sel_map = np.full(p_l.shape[1:], MODEL_CODE_WEIGHTED_FUSION, dtype=np.uint8)
         elif strategy == "class_specialist_switch":
-            # Choose specialist based on each model's own top-predicted class prior * confidence
             pred_l = lgbm_output.predicted_class
             pred_t = tm_output.predicted_class
             score_l = self._lgbm_weights[pred_l] * np.max(p_l, axis=0) * (1.0 - 0.5 * h_l)
@@ -262,7 +320,7 @@ class DeterministicSystem1Router:
             raise ValueError(f"Unknown routing strategy: {strategy}")
 
         routed_probs_f32: NDArray[np.float32] = routed_probs.astype(np.float32)
-        routed_class = np.argmax(routed_probs_f32, axis=0).astype(np.uint8)
+        raw_argmax = np.argmax(routed_probs_f32, axis=0).astype(np.uint8)
         max_prob = np.max(routed_probs_f32, axis=0).astype(np.float32)
 
         eps = 1e-12
@@ -284,20 +342,25 @@ class DeterministicSystem1Router:
                 disagreement & (jsd_map >= self.config.disagreement_jsd_threshold)
             )
 
+        accepted = np.where(abstention, ABSTAINED_CLASS_ID, raw_argmax).astype(np.uint8)
         sel_map = np.where(abstention, MODEL_CODE_ABSTAINED, sel_map).astype(np.uint8)
-
-        rare_mask = np.isin(routed_class, self._rare_caution_indices)
+        rare_mask = np.isin(raw_argmax, self._rare_caution_indices)
 
         provenance = {
             "provenance_layer": "ai_estimated",
             "routing_strategy": strategy,
             "routing_config_sha256": self.config.config_sha256(),
             "routing_config": self.config.to_dict(),
+            "abstention_semantics": {
+                "abstained_sentinel_id": ABSTAINED_CLASS_ID,
+                "accepted_class_uses_sentinel": True,
+                "raw_argmax_diagnostic_only": True,
+            },
             "capability_profiles": {
                 "lightgbm_profile_sha256": self.lgbm_profile.profile_sha256(),
                 "terramind_profile_sha256": self.tm_profile.profile_sha256(),
                 "source_split": self.lgbm_profile.source_split,
-                "eligible_folds": list(self.lgbm_profile.eligible_folds),
+                "verified_record_folds": list(self.lgbm_profile.verified_record_folds),
             },
             "input_models": {
                 "lightgbm": lgbm_output.lineage.to_dict(),
@@ -320,7 +383,8 @@ class DeterministicSystem1Router:
             spatial=lgbm_output.spatial,
             temporal=lgbm_output.temporal,
             routed_probabilities=routed_probs_f32,
-            routed_class=routed_class,
+            accepted_class=accepted,
+            raw_argmax_class=raw_argmax,
             selected_model_map=sel_map,
             disagreement_mask=disagreement,
             js_divergence_map=jsd_map,
@@ -341,7 +405,7 @@ def evaluate_routed_predictions(
     n_bootstrap: int = 1000,
     seed: int = 42,
 ) -> dict[str, Any]:
-    """Evaluate routed predictions (full-coverage AND selective non-abstained accuracy)."""
+    """Evaluate routed predictions distinguishing pooled mIoU, patch-mean CIs, and abstention."""
     if not records or len(records) != len(masks):
         raise ValueError("records and masks must be non-empty and equal length")
 
@@ -363,23 +427,25 @@ def evaluate_routed_predictions(
     for rec, mask in zip(records, masks, strict=True):
         m = np.asarray(mask, dtype=np.int64)
         valid = (m != ignore_index) & (m >= 0) & (m < num_classes)
+
+        # Full-coverage diagnostic uses raw_argmax_class
         cm_p = compute_confusion_matrix(
-            m, rec.routed_class, num_classes=num_classes, ignore_index=ignore_index
+            m, rec.raw_argmax_class, num_classes=num_classes, ignore_index=ignore_index
         )
         cm_full += cm_p
         ps = summarize_confusion_matrix(cm_p, class_names)
         bm1 = compute_boundary_metrics(
-            m, rec.routed_class, ignore_index=ignore_index, tolerance_px=1
+            m, rec.raw_argmax_class, ignore_index=ignore_index, tolerance_px=1
         )
         bm1_list.append(bm1)
         patch_mious.append(ps.macro_miou)
         patch_accs.append(ps.overall_pixel_accuracy)
         patch_bf1s.append(bm1.boundary_f1)
 
-        # Selective (non-abstained) evaluation
-        sel_mask = np.where(rec.abstention_mask, ignore_index, m)
+        # Selective (non-abstained) evaluation uses accepted_class (excluding ABSTAINED_CLASS_ID)
+        sel_mask = np.where(rec.accepted_class == ABSTAINED_CLASS_ID, ignore_index, m)
         cm_selective += compute_confusion_matrix(
-            sel_mask, rec.routed_class, num_classes=num_classes, ignore_index=ignore_index
+            sel_mask, rec.accepted_class, num_classes=num_classes, ignore_index=ignore_index
         )
 
         n_v = int(np.count_nonzero(valid))
@@ -389,8 +455,8 @@ def evaluate_routed_predictions(
         agr_v = valid & (~rec.disagreement_mask)
         total_disagreed_valid += int(np.count_nonzero(dis_v))
         total_agreed_valid += int(np.count_nonzero(agr_v))
-        correct_when_agreed += int(np.count_nonzero(agr_v & (rec.routed_class == m)))
-        correct_when_disagreed += int(np.count_nonzero(dis_v & (rec.routed_class == m)))
+        correct_when_agreed += int(np.count_nonzero(agr_v & (rec.raw_argmax_class == m)))
+        correct_when_disagreed += int(np.count_nonzero(dis_v & (rec.raw_argmax_class == m)))
 
     full_sum = summarize_confusion_matrix(cm_full, class_names)
     sel_sum = summarize_confusion_matrix(cm_selective, class_names)
@@ -404,10 +470,10 @@ def evaluate_routed_predictions(
 
     coverage = 1.0 - (total_abstained_valid / max(1, total_valid))
     return {
-        "full_coverage": {
-            "macro_miou": full_sum.macro_miou,
-            "macro_f1": full_sum.macro_f1,
-            "overall_pixel_accuracy": full_sum.overall_pixel_accuracy,
+        "full_coverage_diagnostic": {
+            "pooled_macro_miou": full_sum.macro_miou,
+            "pooled_macro_f1": full_sum.macro_f1,
+            "pooled_overall_pixel_accuracy": full_sum.overall_pixel_accuracy,
             "per_class_iou": full_sum.per_class_iou,
             "per_class_f1": full_sum.per_class_f1,
             "boundary_tol1_10m": {
@@ -418,24 +484,29 @@ def evaluate_routed_predictions(
                 "boundary_density_ratio": agg_bm1.boundary_density_ratio,
             },
             "empirical_calibration": calib.to_dict(),
-            "aggregate_metric_cis": {
-                "patch_miou_ci": bootstrap_patch_metric_ci(
+            "patch_level_bootstrap_cis": {
+                "mean_patch_miou_ci": bootstrap_patch_metric_ci(
                     patch_mious, n_bootstrap=n_bootstrap, seed=seed
                 ).__dict__,
-                "patch_acc_ci": bootstrap_patch_metric_ci(
+                "mean_patch_acc_ci": bootstrap_patch_metric_ci(
                     patch_accs, n_bootstrap=n_bootstrap, seed=seed
                 ).__dict__,
-                "patch_bf1_tol1_ci": bootstrap_patch_metric_ci(
+                "mean_patch_bf1_tol1_ci": bootstrap_patch_metric_ci(
                     patch_bf1s, n_bootstrap=n_bootstrap, seed=seed
                 ).__dict__,
             },
+            "metric_definition_note": (
+                "pooled_macro_miou is computed from the pooled pixel-level confusion matrix; "
+                "mean_patch_miou_ci is the mean and 95% bootstrap CI across per-patch macro mIoUs."
+            ),
         },
-        "selective_non_abstained": {
+        "selective_accepted_only": {
+            "abstained_sentinel_id": ABSTAINED_CLASS_ID,
             "coverage_fraction": round(coverage, 4),
             "abstention_fraction": round(1.0 - coverage, 4),
-            "macro_miou": sel_sum.macro_miou,
-            "macro_f1": sel_sum.macro_f1,
-            "overall_pixel_accuracy": sel_sum.overall_pixel_accuracy,
+            "pooled_macro_miou": sel_sum.macro_miou,
+            "pooled_macro_f1": sel_sum.macro_f1,
+            "pooled_overall_pixel_accuracy": sel_sum.overall_pixel_accuracy,
             "total_retained_pixels": sel_sum.total_valid_pixels,
         },
         "disagreement_analysis": {

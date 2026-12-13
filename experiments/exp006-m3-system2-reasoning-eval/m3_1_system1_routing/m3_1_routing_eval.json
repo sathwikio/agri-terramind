@@ -2,7 +2,7 @@
   "stage_id": "m3.1-system1-routing",
   "parent_experiment_id": "exp006-m3-system2-reasoning-eval",
   "status": "staged_for_m3_4_consolidation",
-  "generated_utc": "2026-12-13T17:33:59.319630+00:00",
+  "generated_utc": "2026-12-13T17:52:35.178634+00:00",
   "environment": {
     "python": "3.14.6",
     "numpy": "2.5.5"
@@ -12,6 +12,43 @@
     "test_fold5_evaluated": false,
     "val_fold4_eligible": true,
     "terramind_val_early_stopping_caveat": "tm_small_ft4_doy_attn_wce did NOT train gradients or norm stats on Val Fold 4, but used Val Fold 4 for best-epoch selection (patience=9); lightgbm_balanced used zero Val Fold 4 feedback during fitting.",
+    "m2_original_vs_preserved_reconciliation": {
+      "lightgbm_balanced": {
+        "original_exp004": {
+          "val_fold4_miou": 0.3478,
+          "test_fold5_miou": 0.3712,
+          "test_classes_averaged": 18
+        },
+        "preserved_v0_4_0": {
+          "val_fold4_miou": 0.3523,
+          "test_fold5_miou": 0.3503,
+          "test_classes_averaged": 19
+        },
+        "measured_causes": [
+          "Sparse false-positive Potatoes predictions on Test Fold 5 (where Potatoes has 0 GT pixels) changed Potatoes IoU from None (excluded) to 0.0000 (included), shifting the macro denominator from 18 to 19 classes (18-class equivalent: 0.3503 * 19/18 = 0.3698, accounting for -0.0195 of the -0.0209 delta).",
+          "Exact SEED + i_local sampling, lightgbm 4.6.0, and bit-identical train-fold norm stats were verified."
+        ],
+        "plausible_unisolated_explanations": [
+          "Residual Val Fold 4 (+0.0045) and 18-class Test Fold 5 (-0.0014) differences are plausibly attributable to multithreaded histogram-binning non-determinism under n_jobs=-1 across Colab 2-vCPU vs. T4-host CPU hardware (not isolated via a single-threaded n_jobs=1 ablation)."
+        ]
+      },
+      "tm_small_ft4_doy_attn_wce": {
+        "original_exp005": {
+          "val_fold4_miou": 0.3283,
+          "test_fold5_miou": 0.3249
+        },
+        "preserved_v0_4_0": {
+          "val_fold4_miou": 0.331,
+          "test_fold5_miou": 0.3013
+        },
+        "measured_causes": [
+          "Identical dataset cache, train-only normalization, architecture, hyperparameters, and SEED=42 were verified across both runs."
+        ],
+        "plausible_unisolated_explanations": [
+          "Run-to-run difference (Val +0.0027, Test -0.0236) is plausibly attributable to small-sample (N=60 train patches) GPU/cuDNN/DataLoader non-determinism across independent training runs (not isolated by deterministic cuDNN-locked multi-seed ablations)."
+        ]
+      }
+    },
     "dataset_fingerprint_reconciliation": {
       "exp004_bronze_manifest_sha256": "ddd61c983805025fc58e481b9b0b6fc4b1d8ffc0d2de94c27c57ebc732a360a6",
       "cache_bronze_inventory_sha256": "ef31669cac0df8f69d4898988abf46dc0d2862322647e7a159d539fd00bc106e",
@@ -22,6 +59,7 @@
       "reconciliation_note": "exp004 hashed the JSON-serialized bronze_manifest.json (ddd61c98...), whereas prepare_kaggle_cache_job.py hashed sorted 'member:sha256' lines over the same 202 PASTIS Bronze files (ef31669c...). Both produce identical patch IDs and train-fold normalization statistics."
     },
     "loro_checkpoint_audit": {
+      "loro_evaluation_status": "unavailable",
       "loro_evaluation_eligible": false,
       "regions": {
         "t30uxv": {
@@ -57,7 +95,7 @@
           ]
         }
       },
-      "blocking_reason": "Preserved v0.4.0-m2 checkpoints trained on all 4 French regions (Folds 1-3); zero fold-specific LORO checkpoints are preserved. Never evaluate an in-region checkpoint on a LORO regional holdout."
+      "blocking_reason": "M3 LORO evaluation is UNAVAILABLE: preserved v0.4.0-m2 checkpoints trained on all 4 French regions (Folds 1-3), and zero fold-specific regional holdout checkpoints exist. Never evaluate an in-region model on a LORO regional holdout."
     }
   },
   "verified_input_bundles": {
@@ -191,6 +229,9 @@
       "eligible_folds": [
         4
       ],
+      "verified_record_folds": [
+        4
+      ],
       "lineage": {
         "model_id": "lightgbm_balanced",
         "model_family": "lightgbm",
@@ -224,6 +265,32 @@
         "validation_used_for_early_stopping": false,
         "seed_convention": "SEED + i_local (exact exp004)",
         "notes": "Preserved M2 LightGBM checkpoint trained strictly on Official Folds 1-3 (60 patches, 180k pixels, n_jobs=-1, zero Val Fold 4 usage during fitting)."
+      },
+      "class_names": [
+        "Background",
+        "Meadow",
+        "Soft winter wheat",
+        "Corn",
+        "Winter barley",
+        "Winter rapeseed",
+        "Spring barley",
+        "Sunflower",
+        "Grapevine",
+        "Beet",
+        "Winter triticale",
+        "Winter durum wheat",
+        "Fruits, vegetables, flowers",
+        "Potatoes",
+        "Leguminous fodder",
+        "Soybeans",
+        "Orchard",
+        "Mixed cereal",
+        "Sorghum"
+      ],
+      "pooled_pixel_metrics": {
+        "pooled_macro_miou": 0.3523,
+        "pooled_macro_f1": 0.4593,
+        "pooled_overall_pixel_accuracy": 0.7248
       },
       "macro_miou": 0.3523,
       "macro_f1": 0.4593,
@@ -323,6 +390,8 @@
         "tolerance_px": 1
       },
       "empirical_calibration": {
+        "is_available": true,
+        "unavailable_reason": null,
         "ece": 0.0862,
         "mce": 0.3093,
         "brier_score": 0.409,
@@ -418,8 +487,8 @@
         "mean_top2_margin": 0.6793,
         "low_margin_fraction": 0.0937
       },
-      "aggregate_metric_cis": {
-        "patch_miou_ci": {
+      "patch_level_bootstrap_cis": {
+        "mean_patch_miou_ci": {
           "mean": 0.2067,
           "std": 0.0821,
           "median": 0.2045,
@@ -428,7 +497,7 @@
           "n_samples": 20,
           "ci_level": 0.95
         },
-        "patch_acc_ci": {
+        "mean_patch_acc_ci": {
           "mean": 0.7201,
           "std": 0.143,
           "median": 0.7397,
@@ -437,7 +506,7 @@
           "n_samples": 20,
           "ci_level": 0.95
         },
-        "patch_bf1_tol1_ci": {
+        "mean_patch_bf1_tol1_ci": {
           "mean": 0.6306,
           "std": 0.1823,
           "median": 0.6946,
@@ -447,6 +516,7 @@
           "ci_level": 0.95
         }
       },
+      "metric_definition_note": "pooled_macro_miou is computed from the single pixel-level confusion matrix pooled across all patches; mean_patch_miou_ci is the mean and 95% bootstrap CI of per-patch macro mIoUs (different denominator per patch because not all 19 classes appear in every patch).",
       "n_patches": 20,
       "total_valid_pixels": 297019
     },
@@ -455,6 +525,9 @@
       "model_family": "terramind",
       "source_split": "val",
       "eligible_folds": [
+        4
+      ],
+      "verified_record_folds": [
         4
       ],
       "lineage": {
@@ -490,6 +563,32 @@
         "validation_used_for_early_stopping": true,
         "seed_convention": "SEED=42 (PyTorch/CUDA DataLoader)",
         "notes": "Preserved M2 TerraMind checkpoint trained strictly on Official Folds 1-3 (60 patches); Val Fold 4 was used ONLY for best-epoch selection and early stopping (zero gradient updates or normalization fitting on Fold 4)."
+      },
+      "class_names": [
+        "Background",
+        "Meadow",
+        "Soft winter wheat",
+        "Corn",
+        "Winter barley",
+        "Winter rapeseed",
+        "Spring barley",
+        "Sunflower",
+        "Grapevine",
+        "Beet",
+        "Winter triticale",
+        "Winter durum wheat",
+        "Fruits, vegetables, flowers",
+        "Potatoes",
+        "Leguminous fodder",
+        "Soybeans",
+        "Orchard",
+        "Mixed cereal",
+        "Sorghum"
+      ],
+      "pooled_pixel_metrics": {
+        "pooled_macro_miou": 0.331,
+        "pooled_macro_f1": 0.4374,
+        "pooled_overall_pixel_accuracy": 0.6977
       },
       "macro_miou": 0.331,
       "macro_f1": 0.4374,
@@ -589,6 +688,8 @@
         "tolerance_px": 1
       },
       "empirical_calibration": {
+        "is_available": true,
+        "unavailable_reason": null,
         "ece": 0.119,
         "mce": 0.1406,
         "brier_score": 0.4398,
@@ -684,8 +785,8 @@
         "mean_top2_margin": 0.4401,
         "low_margin_fraction": 0.2374
       },
-      "aggregate_metric_cis": {
-        "patch_miou_ci": {
+      "patch_level_bootstrap_cis": {
+        "mean_patch_miou_ci": {
           "mean": 0.2973,
           "std": 0.154,
           "median": 0.2795,
@@ -694,7 +795,7 @@
           "n_samples": 20,
           "ci_level": 0.95
         },
-        "patch_acc_ci": {
+        "mean_patch_acc_ci": {
           "mean": 0.6934,
           "std": 0.1713,
           "median": 0.732,
@@ -703,7 +804,7 @@
           "n_samples": 20,
           "ci_level": 0.95
         },
-        "patch_bf1_tol1_ci": {
+        "mean_patch_bf1_tol1_ci": {
           "mean": 0.4956,
           "std": 0.1383,
           "median": 0.5435,
@@ -713,6 +814,7 @@
           "ci_level": 0.95
         }
       },
+      "metric_definition_note": "pooled_macro_miou is computed from the single pixel-level confusion matrix pooled across all patches; mean_patch_miou_ci is the mean and 95% bootstrap CI of per-patch macro mIoUs (different denominator per patch because not all 19 classes appear in every patch).",
       "n_patches": 20,
       "total_valid_pixels": 297019
     }
@@ -814,10 +916,10 @@
       },
       "routing_config_sha256": "7a05fd78f54fd2f5ccd5c0a86c85844f6a05b0e7adf200fb87b21799c9365ff5",
       "evaluation": {
-        "full_coverage": {
-          "macro_miou": 0.3684,
-          "macro_f1": 0.4714,
-          "overall_pixel_accuracy": 0.7541,
+        "full_coverage_diagnostic": {
+          "pooled_macro_miou": 0.3684,
+          "pooled_macro_f1": 0.4714,
+          "pooled_overall_pixel_accuracy": 0.7541,
           "per_class_iou": {
             "Background": 0.6773,
             "Meadow": 0.5296,
@@ -868,6 +970,8 @@
             "boundary_density_ratio": 1.3484
           },
           "empirical_calibration": {
+            "is_available": true,
+            "unavailable_reason": null,
             "ece": 0.0869,
             "mce": 0.1467,
             "brier_score": 0.3636,
@@ -956,8 +1060,8 @@
               }
             ]
           },
-          "aggregate_metric_cis": {
-            "patch_miou_ci": {
+          "patch_level_bootstrap_cis": {
+            "mean_patch_miou_ci": {
               "mean": 0.2539,
               "std": 0.0964,
               "median": 0.279,
@@ -968,7 +1072,7 @@
               "n_samples": 20,
               "ci_level": 0.95
             },
-            "patch_acc_ci": {
+            "mean_patch_acc_ci": {
               "mean": 0.7491,
               "std": 0.1385,
               "median": 0.7637,
@@ -979,7 +1083,7 @@
               "n_samples": 20,
               "ci_level": 0.95
             },
-            "patch_bf1_tol1_ci": {
+            "mean_patch_bf1_tol1_ci": {
               "mean": 0.6406,
               "std": 0.1711,
               "median": 0.7074,
@@ -990,14 +1094,16 @@
               "n_samples": 20,
               "ci_level": 0.95
             }
-          }
+          },
+          "metric_definition_note": "pooled_macro_miou is computed from the pooled pixel-level confusion matrix; mean_patch_miou_ci is the mean and 95% bootstrap CI across per-patch macro mIoUs."
         },
-        "selective_non_abstained": {
+        "selective_accepted_only": {
+          "abstained_sentinel_id": 255,
           "coverage_fraction": 0.72,
           "abstention_fraction": 0.28,
-          "macro_miou": 0.4148,
-          "macro_f1": 0.4882,
-          "overall_pixel_accuracy": 0.8411,
+          "pooled_macro_miou": 0.4148,
+          "pooled_macro_f1": 0.4882,
+          "pooled_overall_pixel_accuracy": 0.8411,
           "total_retained_pixels": 213844
         },
         "disagreement_analysis": {
@@ -1024,10 +1130,10 @@
       },
       "routing_config_sha256": "b2ab5fa028d0d5604a469d597b137c03be361a121cdb7440630af30492049acd",
       "evaluation": {
-        "full_coverage": {
-          "macro_miou": 0.3675,
-          "macro_f1": 0.4709,
-          "overall_pixel_accuracy": 0.7519,
+        "full_coverage_diagnostic": {
+          "pooled_macro_miou": 0.3675,
+          "pooled_macro_f1": 0.4709,
+          "pooled_overall_pixel_accuracy": 0.7519,
           "per_class_iou": {
             "Background": 0.6749,
             "Meadow": 0.5252,
@@ -1078,6 +1184,8 @@
             "boundary_density_ratio": 1.3864
           },
           "empirical_calibration": {
+            "is_available": true,
+            "unavailable_reason": null,
             "ece": 0.0633,
             "mce": 0.0976,
             "brier_score": 0.3612,
@@ -1166,8 +1274,8 @@
               }
             ]
           },
-          "aggregate_metric_cis": {
-            "patch_miou_ci": {
+          "patch_level_bootstrap_cis": {
+            "mean_patch_miou_ci": {
               "mean": 0.25,
               "std": 0.0955,
               "median": 0.2772,
@@ -1178,7 +1286,7 @@
               "n_samples": 20,
               "ci_level": 0.95
             },
-            "patch_acc_ci": {
+            "mean_patch_acc_ci": {
               "mean": 0.7469,
               "std": 0.1391,
               "median": 0.7609,
@@ -1189,7 +1297,7 @@
               "n_samples": 20,
               "ci_level": 0.95
             },
-            "patch_bf1_tol1_ci": {
+            "mean_patch_bf1_tol1_ci": {
               "mean": 0.6421,
               "std": 0.1708,
               "median": 0.7072,
@@ -1200,14 +1308,16 @@
               "n_samples": 20,
               "ci_level": 0.95
             }
-          }
+          },
+          "metric_definition_note": "pooled_macro_miou is computed from the pooled pixel-level confusion matrix; mean_patch_miou_ci is the mean and 95% bootstrap CI across per-patch macro mIoUs."
         },
-        "selective_non_abstained": {
+        "selective_accepted_only": {
+          "abstained_sentinel_id": 255,
           "coverage_fraction": 0.7232,
           "abstention_fraction": 0.2768,
-          "macro_miou": 0.4136,
-          "macro_f1": 0.4875,
-          "overall_pixel_accuracy": 0.8397,
+          "pooled_macro_miou": 0.4136,
+          "pooled_macro_f1": 0.4875,
+          "pooled_overall_pixel_accuracy": 0.8397,
           "total_retained_pixels": 214807
         },
         "disagreement_analysis": {
@@ -1234,10 +1344,10 @@
       },
       "routing_config_sha256": "624fb71450c8b4f2be4560be435a0c63de733acc1010f28c6613be9d8d9a33d6",
       "evaluation": {
-        "full_coverage": {
-          "macro_miou": 0.3629,
-          "macro_f1": 0.4691,
-          "overall_pixel_accuracy": 0.741,
+        "full_coverage_diagnostic": {
+          "pooled_macro_miou": 0.3629,
+          "pooled_macro_f1": 0.4691,
+          "pooled_overall_pixel_accuracy": 0.741,
           "per_class_iou": {
             "Background": 0.6622,
             "Meadow": 0.5077,
@@ -1288,6 +1398,8 @@
             "boundary_density_ratio": 1.524
           },
           "empirical_calibration": {
+            "is_available": true,
+            "unavailable_reason": null,
             "ece": 0.0859,
             "mce": 0.2011,
             "brier_score": 0.3931,
@@ -1376,8 +1488,8 @@
               }
             ]
           },
-          "aggregate_metric_cis": {
-            "patch_miou_ci": {
+          "patch_level_bootstrap_cis": {
+            "mean_patch_miou_ci": {
               "mean": 0.2287,
               "std": 0.0847,
               "median": 0.2452,
@@ -1388,7 +1500,7 @@
               "n_samples": 20,
               "ci_level": 0.95
             },
-            "patch_acc_ci": {
+            "mean_patch_acc_ci": {
               "mean": 0.7361,
               "std": 0.1422,
               "median": 0.746,
@@ -1399,7 +1511,7 @@
               "n_samples": 20,
               "ci_level": 0.95
             },
-            "patch_bf1_tol1_ci": {
+            "mean_patch_bf1_tol1_ci": {
               "mean": 0.6382,
               "std": 0.1749,
               "median": 0.7027,
@@ -1410,14 +1522,16 @@
               "n_samples": 20,
               "ci_level": 0.95
             }
-          }
+          },
+          "metric_definition_note": "pooled_macro_miou is computed from the pooled pixel-level confusion matrix; mean_patch_miou_ci is the mean and 95% bootstrap CI across per-patch macro mIoUs."
         },
-        "selective_non_abstained": {
+        "selective_accepted_only": {
+          "abstained_sentinel_id": 255,
           "coverage_fraction": 0.7299,
           "abstention_fraction": 0.2701,
-          "macro_miou": 0.4075,
-          "macro_f1": 0.4828,
-          "overall_pixel_accuracy": 0.8335,
+          "pooled_macro_miou": 0.4075,
+          "pooled_macro_f1": 0.4828,
+          "pooled_overall_pixel_accuracy": 0.8335,
           "total_retained_pixels": 216782
         },
         "disagreement_analysis": {
@@ -1446,11 +1560,16 @@
       "abstain_on_high_disagreement": true,
       "rare_class_val_iou_floor": 0.05
     },
+    "abstention_semantics": {
+      "abstained_sentinel_id": 255,
+      "accepted_class_uses_sentinel": true,
+      "raw_argmax_diagnostic_only": true
+    },
     "capability_profiles": {
-      "lightgbm_profile_sha256": "f2cfb3fa9390cb58a9b0db215e391551ff9fce1b0389724af9d3d39d23f9d992",
-      "terramind_profile_sha256": "8ed9656406c4838e2ad4ef54b6152091b1d444dd99249af10de5217435682ca6",
+      "lightgbm_profile_sha256": "a3e99017126ec25204fb84d8f50af32507ff9a6c50a09cf9695151300c879907",
+      "terramind_profile_sha256": "d2e471ff6219ee570ba618df643f8e2eb6297b8c0785ca95e0dc7a0bc1a46123",
       "source_split": "val",
-      "eligible_folds": [
+      "verified_record_folds": [
         4
       ]
     },
@@ -1533,7 +1652,10 @@
         128,
         128
       ],
-      "utm_epsg": null
+      "utm_epsg": null,
+      "affine_transform": null,
+      "extent": null,
+      "fold": 4
     },
     "temporal": {
       "acquisition_dates": [
@@ -1542,7 +1664,8 @@
       ],
       "n_timesteps": 2,
       "max_date": "2019-08-30",
-      "max_displacement_days": null
+      "max_displacement_days": null,
+      "date_provenance": "pastis_s2_quality_screened"
     },
     "patch_summary": {
       "agreement_rate": 0.7382,

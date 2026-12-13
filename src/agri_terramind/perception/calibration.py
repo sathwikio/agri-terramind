@@ -49,17 +49,21 @@ class CalibrationBin:
 
 @dataclass(frozen=True)
 class EmpiricalCalibrationMetrics:
-    """Empirical probability calibration (distinct from raw probabilities and CIs)."""
+    """Empirical probability calibration (zero-sample inputs marked unavailable, not 0.0)."""
 
-    ece: float
-    mce: float
-    brier_score: float
+    ece: float | None
+    mce: float | None
+    brier_score: float | None
     n_valid_pixels: int
     n_bins: int
     bins: tuple[CalibrationBin, ...]
+    is_available: bool = True
+    unavailable_reason: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            "is_available": self.is_available,
+            "unavailable_reason": self.unavailable_reason,
             "ece": self.ece,
             "mce": self.mce,
             "brier_score": self.brier_score,
@@ -91,16 +95,18 @@ class PredictiveUncertaintySummary:
 
 @dataclass(frozen=True)
 class ModelCapabilityProfile:
-    """Validation-derived capability profile separating accuracy, calibration, uncertainty & CIs."""
+    """Validation-derived capability profile separating pooled mIoU, patch CIs & calibration."""
 
     model_id: str
     model_family: str
     source_split: str
     eligible_folds: tuple[int, ...]
+    verified_record_folds: tuple[int, ...]
     lineage: ModelLineage
-    macro_miou: float
-    macro_f1: float
-    overall_pixel_accuracy: float
+    class_names: tuple[str, ...]
+    macro_miou: float  # Pooled pixel-level confusion-matrix macro mIoU
+    macro_f1: float  # Pooled pixel-level confusion-matrix macro F1
+    overall_pixel_accuracy: float  # Pooled pixel-level accuracy
     per_class_iou: dict[str, float | None]
     per_class_f1: dict[str, float | None]
     per_class_precision: dict[str, float | None]
@@ -122,7 +128,14 @@ class ModelCapabilityProfile:
             "model_family": self.model_family,
             "source_split": self.source_split,
             "eligible_folds": list(self.eligible_folds),
+            "verified_record_folds": list(self.verified_record_folds),
             "lineage": self.lineage.to_dict(),
+            "class_names": list(self.class_names),
+            "pooled_pixel_metrics": {
+                "pooled_macro_miou": self.macro_miou,
+                "pooled_macro_f1": self.macro_f1,
+                "pooled_overall_pixel_accuracy": self.overall_pixel_accuracy,
+            },
             "macro_miou": self.macro_miou,
             "macro_f1": self.macro_f1,
             "overall_pixel_accuracy": self.overall_pixel_accuracy,
@@ -133,7 +146,13 @@ class ModelCapabilityProfile:
             "boundary_tol1_10m": dict(self.boundary_tol1_10m),
             "empirical_calibration": self.empirical_calibration.to_dict(),
             "predictive_uncertainty": self.predictive_uncertainty.to_dict(),
-            "aggregate_metric_cis": dict(self.aggregate_metric_cis),
+            "patch_level_bootstrap_cis": dict(self.aggregate_metric_cis),
+            "metric_definition_note": (
+                "pooled_macro_miou is computed from the single pixel-level confusion matrix "
+                "pooled across all patches; mean_patch_miou_ci is the mean and 95% bootstrap CI "
+                "of per-patch macro mIoUs (different denominator per patch because not all 19 "
+                "classes appear in every patch)."
+            ),
             "n_patches": self.n_patches,
             "total_valid_pixels": self.total_valid_pixels,
         }
@@ -148,8 +167,8 @@ def compute_empirical_calibration(
 ) -> EmpiricalCalibrationMetrics:
     """Compute ECE, MCE, and multi-class Brier score over valid (non-Void) pixels.
 
-    Accepts ``probabilities`` of shape ``[N, C, H, W]`` or ``[C, H, W]`` and ``y_true`` of
-    matching spatial shape ``[N, H, W]`` or ``[H, W]``.
+    Returns ``is_available=False`` with ``None`` metrics if zero valid pixels exist
+    (never reports 0.0 as evidence of perfect calibration).
     """
     if probabilities.ndim == 3:
         probs = probabilities[None, ...]
@@ -168,10 +187,16 @@ def compute_empirical_calibration(
     n_valid = int(np.count_nonzero(valid))
     if n_valid == 0:
         return EmpiricalCalibrationMetrics(
-            ece=0.0, mce=0.0, brier_score=0.0, n_valid_pixels=0, n_bins=n_bins, bins=()
+            ece=None,
+            mce=None,
+            brier_score=None,
+            n_valid_pixels=0,
+            n_bins=n_bins,
+            bins=(),
+            is_available=False,
+            unavailable_reason="zero_valid_pixels_after_ignore_mask",
         )
 
-    # Move class axis last: [N, H, W, C] -> [M, C]
     p_valid = np.moveaxis(probs, 1, -1)[valid].astype(np.float64, copy=False)
     t_valid = targets[valid].astype(np.int64, copy=False)
 
@@ -179,7 +204,6 @@ def compute_empirical_calibration(
     confs = np.max(p_valid, axis=1)
     correct = (preds == t_valid).astype(np.float64)
 
-    # Multi-class Brier score: mean over pixels of sum_c (p_c - 1[y=c])^2
     sum_sq = np.sum(p_valid * p_valid, axis=1)
     p_true = p_valid[np.arange(n_valid), t_valid]
     brier = float(np.mean(sum_sq - 2.0 * p_true + 1.0))
@@ -231,6 +255,8 @@ def compute_empirical_calibration(
         n_valid_pixels=n_valid,
         n_bins=n_bins,
         bins=tuple(bins),
+        is_available=True,
+        unavailable_reason=None,
     )
 
 
@@ -265,7 +291,7 @@ def build_validation_capability_profile(
     n_bootstrap: int = 1000,
     seed: int = 42,
 ) -> ModelCapabilityProfile:
-    """Build a validation-derived capability profile (strictly forbids held-out test splits)."""
+    """Build a validation-derived capability profile verifying actual per-record fold & lineage."""
     if source_split.lower() == "test":
         raise ValueError(
             "Forbidden: capability profiles for routing must NEVER be built from held-out test."
@@ -273,11 +299,38 @@ def build_validation_capability_profile(
     if not outputs or len(outputs) != len(masks):
         raise ValueError("outputs and masks must be non-empty and equal length")
 
-    lineage = outputs[0].lineage
-    for fold in eligible_folds:
-        lineage.assert_eligible_for_fold(int(fold), allow_test=False)
+    allowed_folds = {int(f) for f in eligible_folds}
+    if not allowed_folds:
+        raise ValueError("eligible_folds must not be empty")
 
-    num_classes = len(class_names)
+    lineage = outputs[0].lineage
+    expected_classes = tuple(class_names)
+    for fold in allowed_folds:
+        lineage.assert_eligible_for_fold(fold, allow_test=False)
+
+    observed_folds: set[int] = set()
+    for out in outputs:
+        lineage.assert_matches_lineage(out.lineage)
+        if out.class_names != expected_classes:
+            raise ValueError(
+                f"Class ordering mismatch on patch {out.spatial.patch_id}: "
+                f"output class_names != expected class_names"
+            )
+        if out.spatial.fold is None:
+            raise ValueError(
+                f"Per-record spatial.fold is required to verify validation isolation "
+                f"(patch_id={out.spatial.patch_id})"
+            )
+        rec_fold = int(out.spatial.fold)
+        out.lineage.assert_eligible_for_fold(rec_fold, allow_test=False)
+        if rec_fold not in allowed_folds:
+            raise ValueError(
+                f"Record fold {rec_fold} on patch {out.spatial.patch_id} is outside "
+                f"eligible_folds={sorted(allowed_folds)}"
+            )
+        observed_folds.add(rec_fold)
+
+    num_classes = len(expected_classes)
     cm = np.zeros((num_classes, num_classes), dtype=np.int64)
     bm1_list = []
     patch_mious: list[float] = []
@@ -292,7 +345,7 @@ def build_validation_capability_profile(
             mask, out.predicted_class, num_classes=num_classes, ignore_index=ignore_index
         )
         cm += cm_p
-        ps = summarize_confusion_matrix(cm_p, class_names)
+        ps = summarize_confusion_matrix(cm_p, expected_classes)
         bm1 = compute_boundary_metrics(
             mask, out.predicted_class, ignore_index=ignore_index, tolerance_px=1
         )
@@ -301,7 +354,7 @@ def build_validation_capability_profile(
         patch_accs.append(ps.overall_pixel_accuracy)
         patch_bf1s.append(bm1.boundary_f1)
 
-    summary = summarize_confusion_matrix(cm, class_names)
+    summary = summarize_confusion_matrix(cm, expected_classes)
     agg_bm1 = aggregate_boundary_metrics(bm1_list)
     b1_dict = {
         "boundary_precision": agg_bm1.boundary_precision,
@@ -331,13 +384,13 @@ def build_validation_capability_profile(
         }
 
     cis = {
-        "patch_miou_ci": _ci_dict(
+        "mean_patch_miou_ci": _ci_dict(
             bootstrap_patch_metric_ci(patch_mious, n_bootstrap=n_bootstrap, seed=seed)
         ),
-        "patch_acc_ci": _ci_dict(
+        "mean_patch_acc_ci": _ci_dict(
             bootstrap_patch_metric_ci(patch_accs, n_bootstrap=n_bootstrap, seed=seed)
         ),
-        "patch_bf1_tol1_ci": _ci_dict(
+        "mean_patch_bf1_tol1_ci": _ci_dict(
             bootstrap_patch_metric_ci(patch_bf1s, n_bootstrap=n_bootstrap, seed=seed)
         ),
     }
@@ -346,8 +399,10 @@ def build_validation_capability_profile(
         model_id=lineage.model_id,
         model_family=lineage.model_family,
         source_split=source_split,
-        eligible_folds=tuple(int(f) for f in eligible_folds),
+        eligible_folds=tuple(sorted(allowed_folds)),
+        verified_record_folds=tuple(sorted(observed_folds)),
         lineage=lineage,
+        class_names=expected_classes,
         macro_miou=summary.macro_miou,
         macro_f1=summary.macro_f1,
         overall_pixel_accuracy=summary.overall_pixel_accuracy,

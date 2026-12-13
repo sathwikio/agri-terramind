@@ -34,6 +34,7 @@ from agri_terramind.perception.lineage import (
     verify_bundle_integrity,
 )
 from agri_terramind.perception.router import (
+    ABSTAINED_CLASS_ID,
     MODEL_CODE_ABSTAINED,
     MODEL_CODE_LIGHTGBM,
     MODEL_CODE_TERRAMIND,
@@ -47,6 +48,7 @@ from agri_terramind.perception.router import (
 )
 
 __all__ = [
+    "ABSTAINED_CLASS_ID",
     "BundleIntegrityReport",
     "CACHE_BRONZE_INVENTORY_SHA256",
     "CalibrationBin",

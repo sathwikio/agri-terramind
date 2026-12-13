@@ -91,6 +91,7 @@ def main() -> None:
     assert sorted({int(folds[i]) for i in val_idx}) == [4], "Expected strictly Fold 4!"
 
     val_patch_ids = ds_npz["patch_ids"][val_idx]
+    val_folds_arr = ds_npz["folds"][val_idx]
     val_tiles = [str(t) for t in ds_npz["tiles"][val_idx]]
     val_masks = [ds_npz["masks"][i] for i in val_idx]
 
@@ -131,14 +132,21 @@ def main() -> None:
 
     lgbm_outputs = []
     tm_outputs = []
-    for pid, tile in zip(val_patch_ids, val_tiles, strict=True):
+    for pid, tile, fold_val in zip(val_patch_ids, val_tiles, val_folds_arr, strict=True):
         pid_int = int(pid)
-        sp = SpatialMetadata(patch_id=pid_int, tile=tile, native_crs="EPSG:2154", resolution_m=10.0)
+        sp = SpatialMetadata(
+            patch_id=pid_int,
+            tile=tile,
+            native_crs="EPSG:2154",
+            resolution_m=10.0,
+            fold=int(fold_val),
+        )
         dates = dates_by_pid.get(pid_int, ("2018-10-01", "2019-08-30"))
         tp = TemporalMetadata(
             acquisition_dates=dates,
             max_date=dates[-1],
             max_displacement_days=disp_by_pid.get(pid_int),
+            date_provenance="pastis_s2_quality_screened",
         )
         lgbm_outputs.append(lgbm_adapter.predict_patch(pid_int, sp, tp))
         tm_outputs.append(tm_adapter.predict_patch(pid_int, sp, tp))
@@ -214,6 +222,29 @@ def main() -> None:
                 "but used Val Fold 4 for best-epoch selection (patience=9); lightgbm_balanced "
                 "used zero Val Fold 4 feedback during fitting."
             ),
+            "m2_original_vs_preserved_reconciliation": {
+                "lightgbm_balanced": {
+                    "original_exp004": {"val_fold4_miou": 0.3478, "test_fold5_miou": 0.3712, "test_classes_averaged": 18},
+                    "preserved_v0_4_0": {"val_fold4_miou": 0.3523, "test_fold5_miou": 0.3503, "test_classes_averaged": 19},
+                    "measured_causes": [
+                        "Sparse false-positive Potatoes predictions on Test Fold 5 (where Potatoes has 0 GT pixels) changed Potatoes IoU from None (excluded) to 0.0000 (included), shifting the macro denominator from 18 to 19 classes (18-class equivalent: 0.3503 * 19/18 = 0.3698, accounting for -0.0195 of the -0.0209 delta).",
+                        "Exact SEED + i_local sampling, lightgbm 4.6.0, and bit-identical train-fold norm stats were verified."
+                    ],
+                    "plausible_unisolated_explanations": [
+                        "Residual Val Fold 4 (+0.0045) and 18-class Test Fold 5 (-0.0014) differences are plausibly attributable to multithreaded histogram-binning non-determinism under n_jobs=-1 across Colab 2-vCPU vs. T4-host CPU hardware (not isolated via a single-threaded n_jobs=1 ablation)."
+                    ],
+                },
+                "tm_small_ft4_doy_attn_wce": {
+                    "original_exp005": {"val_fold4_miou": 0.3283, "test_fold5_miou": 0.3249},
+                    "preserved_v0_4_0": {"val_fold4_miou": 0.3310, "test_fold5_miou": 0.3013},
+                    "measured_causes": [
+                        "Identical dataset cache, train-only normalization, architecture, hyperparameters, and SEED=42 were verified across both runs."
+                    ],
+                    "plausible_unisolated_explanations": [
+                        "Run-to-run difference (Val +0.0027, Test -0.0236) is plausibly attributable to small-sample (N=60 train patches) GPU/cuDNN/DataLoader non-determinism across independent training runs (not isolated by deterministic cuDNN-locked multi-seed ablations)."
+                    ],
+                },
+            },
             "dataset_fingerprint_reconciliation": fp_audit.to_dict(),
             "loro_checkpoint_audit": loro_audit,
         },
@@ -269,16 +300,16 @@ def main() -> None:
         f"Entropy={tm_profile.predictive_uncertainty.mean_normalized_entropy:.4f}"
     )
     for strat, res in strategy_results.items():
-        fc = res["evaluation"]["full_coverage"]
-        sel = res["evaluation"]["selective_non_abstained"]
+        fc = res["evaluation"]["full_coverage_diagnostic"]
+        sel = res["evaluation"]["selective_accepted_only"]
         dis = res["evaluation"]["disagreement_analysis"]
         print(
-            f"Router[{strat}]: full mIoU={fc['macro_miou']:.4f}, F1={fc['macro_f1']:.4f}, "
-            f"Acc={fc['overall_pixel_accuracy']:.4f}, "
+            f"Router[{strat}]: pooled mIoU={fc['pooled_macro_miou']:.4f}, "
+            f"F1={fc['pooled_macro_f1']:.4f}, Acc={fc['pooled_overall_pixel_accuracy']:.4f}, "
             f"BF1@10m={fc['boundary_tol1_10m']['boundary_f1']:.4f}, "
             f"ECE={fc['empirical_calibration']['ece']:.4f} | "
-            f"selective ({sel['coverage_fraction']*100:.1f}% cov) mIoU={sel['macro_miou']:.4f}, "
-            f"Acc={sel['overall_pixel_accuracy']:.4f} | "
+            f"selective ({sel['coverage_fraction']*100:.1f}% cov, sentinel={sel['abstained_sentinel_id']}) "
+            f"pooled mIoU={sel['pooled_macro_miou']:.4f}, Acc={sel['pooled_overall_pixel_accuracy']:.4f} | "
             f"agree={dis['valid_pixel_agreement_rate']*100:.1f}% "
             f"(acc_agree={dis['accuracy_when_models_agree']:.4f}, "
             f"acc_disagree={dis['accuracy_when_models_disagree']:.4f})"

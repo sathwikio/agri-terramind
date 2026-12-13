@@ -222,15 +222,16 @@ def audit_loro_checkpoint_availability(
             "blocked_models_trained_on_region": blocked_models,
         }
     return {
+        "loro_evaluation_status": "available" if all_eligible else "unavailable",
         "loro_evaluation_eligible": all_eligible,
         "regions": per_region,
         "blocking_reason": (
             None
             if all_eligible
             else (
-                "Preserved v0.4.0-m2 checkpoints trained on all 4 French regions (Folds 1-3); "
-                "zero fold-specific LORO checkpoints are preserved. Never evaluate an in-region "
-                "checkpoint on a LORO regional holdout."
+                "M3 LORO evaluation is UNAVAILABLE: preserved v0.4.0-m2 checkpoints trained on "
+                "all 4 French regions (Folds 1-3), and zero fold-specific regional holdout "
+                "checkpoints exist. Never evaluate an in-region model on a LORO regional holdout."
             )
         ),
     }
