@@ -14,9 +14,9 @@
 | **1. Remote Compute Orchestration** | Official CLI workflows for Colab T4/CPU, Kaggle T4×2, and approval-gated GCP CPU | **Validated (`v0.1.0`–M2)** |
 | **2. Geospatial Data Engineering** | PASTIS Bronze→Silver→Gold (COG, GeoParquet, STAC), 10-band cloud/shadow/nodata screening, train-only normalization & spectral feature engineering | **Implemented (`v0.2.0` + M2 Attempt 1)** |
 | **3. System 1 Perception** | Verified dual-model perception: `lightgbm_balanced` (`exp004`: Test mIoU `0.3712`, LORO `0.2167`) + `tm_small_ft4_doy_attn_wce` (`exp005`: Test mIoU `0.3249`, B-Prec@10m `0.5936`, LORO `0.2171`; durable weights in `checkpoints/v0.4.0-m2/`) | **Complete (`v0.4.0-m2-terramind-eval`)** |
-| **4. Persistent Spatiotemporal Memory & System 2 Reasoning** | Evidence-based agricultural reasoning agents consuming System 1 predictions, uncertainty, and provenance, backed by parcel-level spatiotemporal memory strictly separating Observed, AI-Estimated, and Simulated layers | **Next (M3)** |
-| **5. Physical Simulation Engines** | Integration with established crop growth, hydrology, and environmental simulators (e.g., WOFOST/PCSE, SWAT/hydrological models) — never replaced by LLM text generation | **Planned (M4)** |
-| **6. System 2 Scientific Reasoning** | Evidence-based scientific agents and decision models querying memory, perception outputs, and simulator runs with explicit provenance | **Planned (M4–M5)** |
+| **4. System 1 Routing & Persistent Spatiotemporal Memory (`perception/`, `memory/`)** | Unified dual-model contracts, Val-derived `uncertainty_gated_fusion` routing (`ABSTAINED_CLASS_ID=255`), and DuckDB spatiotemporal memory strictly separating `observed`, `observed_derived`, `ai_estimated`, and schema-ready `simulated` layers | **Implemented (`M3.1–M3.2`)** |
+| **5. Deterministic System 2 Agricultural Reasoning (`reasoning/`)** | Evidence retrieval, uncertainty/abstention assessment, deterministic rules, claim-to-evidence validation (`100%` citation traceability), and provider-neutral LLM hook (unconnected) | **Implemented (`M3.3–M3.4`, `exp006`)** |
+| **6. Physical Simulation Engines** | Integration with established crop growth, hydrology, and environmental simulators (e.g., WOFOST/PCSE, SWAT/hydrological models) populating `simulated_outputs` — never replaced by LLM text generation | **Next (M4)** |
 | **7. Interactive 3D Scientific Visualization** | Terrain and weather-style interactive 3D visualization of fields, topography, hydrology, and temporal crop evolution | **Planned (M5)** |
 
 ---
