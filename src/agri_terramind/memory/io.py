@@ -76,7 +76,11 @@ def export_layer_geoparquet(
         f"WHERE {' AND '.join(clauses)} "
         f"ORDER BY {order_col} ASC"
     )
-    arrow_tbl = store.conn.sql(sql, params=params).to_arrow_table()
+    cur = store.conn.cursor()
+    try:
+        arrow_tbl = cur.sql(sql, params=params).to_arrow_table()
+    finally:
+        cur.close()
 
     # Compute CRS and bbox summary for GeoParquet 1.1.0 metadata
     native_crs_vals = sorted(set(arrow_tbl["native_crs"].to_pylist())) if arrow_tbl.num_rows else []

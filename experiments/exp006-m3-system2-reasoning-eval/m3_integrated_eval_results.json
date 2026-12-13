@@ -1,0 +1,1282 @@
+{
+  "experiment_id": "exp006-m3-system2-reasoning-eval",
+  "generated_utc": "2026-12-13T18:23:37.622186+00:00",
+  "test_fold5_exposure_note": "Test Fold 5 was previously evaluated in M2 (exp004/exp005) to benchmark individual System 1 models. M3 performed ZERO tuning on Test Fold 5; all routing weights, abstention thresholds, and reasoning rules were frozen from Val Fold 4 before this single Test Fold 5 pass.",
+  "official_footprints_recovered": true,
+  "boundary_source_used": "official_reference_footprint",
+  "loro_audit": {
+    "loro_evaluation_status": "unavailable",
+    "loro_evaluation_eligible": false,
+    "regions": {
+      "t30uxv": {
+        "loro_eligible": false,
+        "eligible_models": [],
+        "blocked_models_trained_on_region": [
+          "lightgbm_balanced",
+          "tm_small_ft4_doy_attn_wce"
+        ]
+      },
+      "t31tfj": {
+        "loro_eligible": false,
+        "eligible_models": [],
+        "blocked_models_trained_on_region": [
+          "lightgbm_balanced",
+          "tm_small_ft4_doy_attn_wce"
+        ]
+      },
+      "t31tfm": {
+        "loro_eligible": false,
+        "eligible_models": [],
+        "blocked_models_trained_on_region": [
+          "lightgbm_balanced",
+          "tm_small_ft4_doy_attn_wce"
+        ]
+      },
+      "t32ulu": {
+        "loro_eligible": false,
+        "eligible_models": [],
+        "blocked_models_trained_on_region": [
+          "lightgbm_balanced",
+          "tm_small_ft4_doy_attn_wce"
+        ]
+      }
+    },
+    "blocking_reason": "M3 LORO evaluation is UNAVAILABLE: preserved v0.4.0-m2 checkpoints trained on all 4 French regions (Folds 1-3), and zero fold-specific regional holdout checkpoints exist. Never evaluate an in-region model on a LORO regional holdout."
+  },
+  "frozen_routing_config": {
+    "strategy": "uncertainty_gated_fusion",
+    "capability_metric": "f1",
+    "capability_floor": 0.05,
+    "entropy_penalty_alpha": 0.5,
+    "disagreement_jsd_threshold": 0.25,
+    "abstention_entropy_threshold": 0.72,
+    "abstention_min_prob_threshold": 0.35,
+    "abstain_on_high_disagreement": true,
+    "rare_class_val_iou_floor": 0.05
+  },
+  "frozen_routing_config_sha256": "b2ab5fa028d0d5604a469d597b137c03be361a121cdb7440630af30492049acd",
+  "test_fold5_comparison": {
+    "lightgbm_balanced_v0_4_0": {
+      "pooled_macro_miou": 0.3503,
+      "pooled_macro_f1": 0.4626,
+      "pooled_overall_pixel_accuracy": 0.7321,
+      "per_class_iou": {
+        "Background": 0.6491,
+        "Meadow": 0.5663,
+        "Soft winter wheat": 0.5501,
+        "Corn": 0.7904,
+        "Winter barley": 0.2377,
+        "Winter rapeseed": 0.8068,
+        "Spring barley": 0.168,
+        "Sunflower": 0.6962,
+        "Grapevine": 0.2782,
+        "Beet": 0.561,
+        "Winter triticale": 0.1892,
+        "Winter durum wheat": 0.301,
+        "Fruits, vegetables, flowers": 0.123,
+        "Potatoes": 0.0,
+        "Leguminous fodder": 0.1454,
+        "Soybeans": 0.4051,
+        "Orchard": 0.1879,
+        "Mixed cereal": 0.0,
+        "Sorghum": 0.0
+      },
+      "per_class_f1": {
+        "Background": 0.7872,
+        "Meadow": 0.7231,
+        "Soft winter wheat": 0.7097,
+        "Corn": 0.8829,
+        "Winter barley": 0.3842,
+        "Winter rapeseed": 0.893,
+        "Spring barley": 0.2876,
+        "Sunflower": 0.8209,
+        "Grapevine": 0.4353,
+        "Beet": 0.7188,
+        "Winter triticale": 0.3182,
+        "Winter durum wheat": 0.4627,
+        "Fruits, vegetables, flowers": 0.2191,
+        "Potatoes": 0.0,
+        "Leguminous fodder": 0.2538,
+        "Soybeans": 0.5767,
+        "Orchard": 0.3164,
+        "Mixed cereal": 0.0,
+        "Sorghum": 0.0
+      },
+      "absent_gt_classes": [
+        "Potatoes"
+      ],
+      "boundary_tol1_10m": {
+        "boundary_precision": 0.5297,
+        "boundary_recall": 0.7929,
+        "boundary_f1": 0.6351,
+        "boundary_iou": 0.4563,
+        "boundary_density_ratio": 1.7133
+      },
+      "empirical_calibration": {
+        "is_available": true,
+        "unavailable_reason": null,
+        "ece": 0.0735,
+        "mce": 0.0989,
+        "brier_score": 0.3881,
+        "n_valid_pixels": 303052,
+        "n_bins": 10,
+        "bins": [
+          {
+            "bin_lower": 0.0,
+            "bin_upper": 0.1,
+            "count": 0,
+            "mean_confidence": 0.0,
+            "empirical_accuracy": 0.0,
+            "abs_gap": 0.0
+          },
+          {
+            "bin_lower": 0.1,
+            "bin_upper": 0.2,
+            "count": 0,
+            "mean_confidence": 0.0,
+            "empirical_accuracy": 0.0,
+            "abs_gap": 0.0
+          },
+          {
+            "bin_lower": 0.2,
+            "bin_upper": 0.3,
+            "count": 800,
+            "mean_confidence": 0.2765,
+            "empirical_accuracy": 0.205,
+            "abs_gap": 0.0715
+          },
+          {
+            "bin_lower": 0.3,
+            "bin_upper": 0.4,
+            "count": 6234,
+            "mean_confidence": 0.3613,
+            "empirical_accuracy": 0.2735,
+            "abs_gap": 0.0878
+          },
+          {
+            "bin_lower": 0.4,
+            "bin_upper": 0.5,
+            "count": 17047,
+            "mean_confidence": 0.4589,
+            "empirical_accuracy": 0.378,
+            "abs_gap": 0.0809
+          },
+          {
+            "bin_lower": 0.5,
+            "bin_upper": 0.6,
+            "count": 30524,
+            "mean_confidence": 0.55,
+            "empirical_accuracy": 0.4915,
+            "abs_gap": 0.0584
+          },
+          {
+            "bin_lower": 0.6,
+            "bin_upper": 0.7,
+            "count": 31261,
+            "mean_confidence": 0.6507,
+            "empirical_accuracy": 0.572,
+            "abs_gap": 0.0787
+          },
+          {
+            "bin_lower": 0.7,
+            "bin_upper": 0.8,
+            "count": 36281,
+            "mean_confidence": 0.752,
+            "empirical_accuracy": 0.6567,
+            "abs_gap": 0.0953
+          },
+          {
+            "bin_lower": 0.8,
+            "bin_upper": 0.9,
+            "count": 49322,
+            "mean_confidence": 0.8538,
+            "empirical_accuracy": 0.7548,
+            "abs_gap": 0.0989
+          },
+          {
+            "bin_lower": 0.9,
+            "bin_upper": 1.0,
+            "count": 131583,
+            "mean_confidence": 0.9675,
+            "empirical_accuracy": 0.9089,
+            "abs_gap": 0.0586
+          }
+        ]
+      },
+      "predictive_uncertainty": {
+        "mean_max_probability": 0.8042,
+        "mean_normalized_entropy": 0.1813,
+        "p95_normalized_entropy": 0.4447,
+        "mean_top2_margin": 0.6624,
+        "low_margin_fraction": 0.0946
+      },
+      "patch_level_bootstrap_cis": {
+        "mean_patch_miou_ci": {
+          "mean": 0.243,
+          "std": 0.1329,
+          "median": 0.2334,
+          "ci_low": 0.1873,
+          "ci_high": 0.3005,
+          "min_val": 0.0651,
+          "max_val": 0.5175,
+          "n_samples": 20,
+          "ci_level": 0.95
+        },
+        "mean_patch_acc_ci": {
+          "mean": 0.7307,
+          "std": 0.0967,
+          "median": 0.7447,
+          "ci_low": 0.6891,
+          "ci_high": 0.7704,
+          "min_val": 0.542,
+          "max_val": 0.9119,
+          "n_samples": 20,
+          "ci_level": 0.95
+        },
+        "mean_patch_bf1_tol1_ci": {
+          "mean": 0.6112,
+          "std": 0.184,
+          "median": 0.639,
+          "ci_low": 0.5175,
+          "ci_high": 0.6829,
+          "min_val": 0.0164,
+          "max_val": 0.8069,
+          "n_samples": 20,
+          "ci_level": 0.95
+        }
+      },
+      "total_valid_pixels": 303052
+    },
+    "tm_small_ft4_doy_attn_wce_v0_4_0": {
+      "pooled_macro_miou": 0.3013,
+      "pooled_macro_f1": 0.4144,
+      "pooled_overall_pixel_accuracy": 0.7084,
+      "per_class_iou": {
+        "Background": 0.6247,
+        "Meadow": 0.58,
+        "Soft winter wheat": 0.4658,
+        "Corn": 0.7274,
+        "Winter barley": 0.1263,
+        "Winter rapeseed": 0.7222,
+        "Spring barley": 0.0594,
+        "Sunflower": 0.2511,
+        "Grapevine": 0.2674,
+        "Beet": 0.3578,
+        "Winter triticale": 0.2586,
+        "Winter durum wheat": 0.1191,
+        "Fruits, vegetables, flowers": 0.208,
+        "Potatoes": null,
+        "Leguminous fodder": 0.1449,
+        "Soybeans": 0.4551,
+        "Orchard": 0.0559,
+        "Mixed cereal": 0.0,
+        "Sorghum": 0.0
+      },
+      "per_class_f1": {
+        "Background": 0.769,
+        "Meadow": 0.7342,
+        "Soft winter wheat": 0.6356,
+        "Corn": 0.8422,
+        "Winter barley": 0.2243,
+        "Winter rapeseed": 0.8387,
+        "Spring barley": 0.1121,
+        "Sunflower": 0.4013,
+        "Grapevine": 0.422,
+        "Beet": 0.527,
+        "Winter triticale": 0.4109,
+        "Winter durum wheat": 0.2128,
+        "Fruits, vegetables, flowers": 0.3443,
+        "Potatoes": null,
+        "Leguminous fodder": 0.2531,
+        "Soybeans": 0.6255,
+        "Orchard": 0.1059,
+        "Mixed cereal": 0.0,
+        "Sorghum": 0.0
+      },
+      "absent_gt_classes": [
+        "Potatoes"
+      ],
+      "boundary_tol1_10m": {
+        "boundary_precision": 0.5774,
+        "boundary_recall": 0.4486,
+        "boundary_f1": 0.5049,
+        "boundary_iou": 0.3366,
+        "boundary_density_ratio": 0.7461
+      },
+      "empirical_calibration": {
+        "is_available": true,
+        "unavailable_reason": null,
+        "ece": 0.1155,
+        "mce": 0.1333,
+        "brier_score": 0.4234,
+        "n_valid_pixels": 303052,
+        "n_bins": 10,
+        "bins": [
+          {
+            "bin_lower": 0.0,
+            "bin_upper": 0.1,
+            "count": 49,
+            "mean_confidence": 0.0956,
+            "empirical_accuracy": 0.0612,
+            "abs_gap": 0.0343
+          },
+          {
+            "bin_lower": 0.1,
+            "bin_upper": 0.2,
+            "count": 9104,
+            "mean_confidence": 0.1652,
+            "empirical_accuracy": 0.2357,
+            "abs_gap": 0.0706
+          },
+          {
+            "bin_lower": 0.2,
+            "bin_upper": 0.3,
+            "count": 23457,
+            "mean_confidence": 0.2549,
+            "empirical_accuracy": 0.3781,
+            "abs_gap": 0.1232
+          },
+          {
+            "bin_lower": 0.3,
+            "bin_upper": 0.4,
+            "count": 33837,
+            "mean_confidence": 0.3513,
+            "empirical_accuracy": 0.4665,
+            "abs_gap": 0.1152
+          },
+          {
+            "bin_lower": 0.4,
+            "bin_upper": 0.5,
+            "count": 37361,
+            "mean_confidence": 0.4493,
+            "empirical_accuracy": 0.5516,
+            "abs_gap": 0.1023
+          },
+          {
+            "bin_lower": 0.5,
+            "bin_upper": 0.6,
+            "count": 34843,
+            "mean_confidence": 0.5504,
+            "empirical_accuracy": 0.6748,
+            "abs_gap": 0.1244
+          },
+          {
+            "bin_lower": 0.6,
+            "bin_upper": 0.7,
+            "count": 42407,
+            "mean_confidence": 0.6531,
+            "empirical_accuracy": 0.7864,
+            "abs_gap": 0.1333
+          },
+          {
+            "bin_lower": 0.7,
+            "bin_upper": 0.8,
+            "count": 69145,
+            "mean_confidence": 0.7541,
+            "empirical_accuracy": 0.8762,
+            "abs_gap": 0.1222
+          },
+          {
+            "bin_lower": 0.8,
+            "bin_upper": 0.9,
+            "count": 49524,
+            "mean_confidence": 0.8362,
+            "empirical_accuracy": 0.9402,
+            "abs_gap": 0.104
+          },
+          {
+            "bin_lower": 0.9,
+            "bin_upper": 1.0,
+            "count": 3325,
+            "mean_confidence": 0.9379,
+            "empirical_accuracy": 0.9826,
+            "abs_gap": 0.0446
+          }
+        ]
+      },
+      "predictive_uncertainty": {
+        "mean_max_probability": 0.5861,
+        "mean_normalized_entropy": 0.517,
+        "p95_normalized_entropy": 0.8479,
+        "mean_top2_margin": 0.4514,
+        "low_margin_fraction": 0.2056
+      },
+      "patch_level_bootstrap_cis": {
+        "mean_patch_miou_ci": {
+          "mean": 0.2701,
+          "std": 0.1359,
+          "median": 0.2485,
+          "ci_low": 0.2128,
+          "ci_high": 0.3276,
+          "min_val": 0.0871,
+          "max_val": 0.5491,
+          "n_samples": 20,
+          "ci_level": 0.95
+        },
+        "mean_patch_acc_ci": {
+          "mean": 0.707,
+          "std": 0.1136,
+          "median": 0.7201,
+          "ci_low": 0.6564,
+          "ci_high": 0.7516,
+          "min_val": 0.449,
+          "max_val": 0.9103,
+          "n_samples": 20,
+          "ci_level": 0.95
+        },
+        "mean_patch_bf1_tol1_ci": {
+          "mean": 0.4741,
+          "std": 0.1546,
+          "median": 0.518,
+          "ci_low": 0.4006,
+          "ci_high": 0.5377,
+          "min_val": 0.0288,
+          "max_val": 0.6265,
+          "n_samples": 20,
+          "ci_level": 0.95
+        }
+      },
+      "total_valid_pixels": 303052
+    },
+    "frozen_router_uncertainty_gated_fusion": {
+      "full_coverage_diagnostic": {
+        "pooled_macro_miou": 0.3531,
+        "pooled_macro_f1": 0.4655,
+        "pooled_overall_pixel_accuracy": 0.7515,
+        "per_class_iou": {
+          "Background": 0.6746,
+          "Meadow": 0.6019,
+          "Soft winter wheat": 0.5474,
+          "Corn": 0.7937,
+          "Winter barley": 0.203,
+          "Winter rapeseed": 0.8495,
+          "Spring barley": 0.1106,
+          "Sunflower": 0.6288,
+          "Grapevine": 0.3105,
+          "Beet": 0.5121,
+          "Winter triticale": 0.2202,
+          "Winter durum wheat": 0.2899,
+          "Fruits, vegetables, flowers": 0.1831,
+          "Potatoes": 0.0,
+          "Leguminous fodder": 0.1476,
+          "Soybeans": 0.4406,
+          "Orchard": 0.1953,
+          "Mixed cereal": 0.0,
+          "Sorghum": 0.0
+        },
+        "per_class_f1": {
+          "Background": 0.8057,
+          "Meadow": 0.7515,
+          "Soft winter wheat": 0.7075,
+          "Corn": 0.885,
+          "Winter barley": 0.3375,
+          "Winter rapeseed": 0.9186,
+          "Spring barley": 0.1991,
+          "Sunflower": 0.7721,
+          "Grapevine": 0.4739,
+          "Beet": 0.6774,
+          "Winter triticale": 0.361,
+          "Winter durum wheat": 0.4495,
+          "Fruits, vegetables, flowers": 0.3096,
+          "Potatoes": 0.0,
+          "Leguminous fodder": 0.2572,
+          "Soybeans": 0.6117,
+          "Orchard": 0.3267,
+          "Mixed cereal": 0.0,
+          "Sorghum": 0.0
+        },
+        "boundary_tol1_10m": {
+          "boundary_precision": 0.5824,
+          "boundary_recall": 0.7141,
+          "boundary_f1": 0.6415,
+          "boundary_iou": 0.469,
+          "boundary_density_ratio": 1.3451
+        },
+        "empirical_calibration": {
+          "is_available": true,
+          "unavailable_reason": null,
+          "ece": 0.0616,
+          "mce": 0.0831,
+          "brier_score": 0.3553,
+          "n_valid_pixels": 303052,
+          "n_bins": 10,
+          "bins": [
+            {
+              "bin_lower": 0.0,
+              "bin_upper": 0.1,
+              "count": 0,
+              "mean_confidence": 0.0,
+              "empirical_accuracy": 0.0,
+              "abs_gap": 0.0
+            },
+            {
+              "bin_lower": 0.1,
+              "bin_upper": 0.2,
+              "count": 188,
+              "mean_confidence": 0.1869,
+              "empirical_accuracy": 0.117,
+              "abs_gap": 0.0699
+            },
+            {
+              "bin_lower": 0.2,
+              "bin_upper": 0.3,
+              "count": 5502,
+              "mean_confidence": 0.2657,
+              "empirical_accuracy": 0.2101,
+              "abs_gap": 0.0556
+            },
+            {
+              "bin_lower": 0.3,
+              "bin_upper": 0.4,
+              "count": 18477,
+              "mean_confidence": 0.3568,
+              "empirical_accuracy": 0.359,
+              "abs_gap": 0.0022
+            },
+            {
+              "bin_lower": 0.4,
+              "bin_upper": 0.5,
+              "count": 34380,
+              "mean_confidence": 0.4536,
+              "empirical_accuracy": 0.4898,
+              "abs_gap": 0.0362
+            },
+            {
+              "bin_lower": 0.5,
+              "bin_upper": 0.6,
+              "count": 39274,
+              "mean_confidence": 0.5504,
+              "empirical_accuracy": 0.6092,
+              "abs_gap": 0.0588
+            },
+            {
+              "bin_lower": 0.6,
+              "bin_upper": 0.7,
+              "count": 42158,
+              "mean_confidence": 0.6505,
+              "empirical_accuracy": 0.7336,
+              "abs_gap": 0.0831
+            },
+            {
+              "bin_lower": 0.7,
+              "bin_upper": 0.8,
+              "count": 49490,
+              "mean_confidence": 0.7519,
+              "empirical_accuracy": 0.8336,
+              "abs_gap": 0.0817
+            },
+            {
+              "bin_lower": 0.8,
+              "bin_upper": 0.9,
+              "count": 74128,
+              "mean_confidence": 0.8541,
+              "empirical_accuracy": 0.9192,
+              "abs_gap": 0.0652
+            },
+            {
+              "bin_lower": 0.9,
+              "bin_upper": 1.0,
+              "count": 39455,
+              "mean_confidence": 0.9241,
+              "empirical_accuracy": 0.9842,
+              "abs_gap": 0.0601
+            }
+          ]
+        },
+        "patch_level_bootstrap_cis": {
+          "mean_patch_miou_ci": {
+            "mean": 0.2678,
+            "std": 0.1394,
+            "median": 0.2641,
+            "ci_low": 0.2081,
+            "ci_high": 0.3278,
+            "min_val": 0.0809,
+            "max_val": 0.5339,
+            "n_samples": 20,
+            "ci_level": 0.95
+          },
+          "mean_patch_acc_ci": {
+            "mean": 0.7501,
+            "std": 0.0924,
+            "median": 0.7653,
+            "ci_low": 0.7098,
+            "ci_high": 0.7884,
+            "min_val": 0.536,
+            "max_val": 0.9237,
+            "n_samples": 20,
+            "ci_level": 0.95
+          },
+          "mean_patch_bf1_tol1_ci": {
+            "mean": 0.6129,
+            "std": 0.1815,
+            "median": 0.6556,
+            "ci_low": 0.517,
+            "ci_high": 0.6831,
+            "min_val": 0.005,
+            "max_val": 0.7863,
+            "n_samples": 20,
+            "ci_level": 0.95
+          }
+        },
+        "metric_definition_note": "pooled_macro_miou is computed from the pooled pixel-level confusion matrix; mean_patch_miou_ci is the mean and 95% bootstrap CI across per-patch macro mIoUs."
+      },
+      "selective_accepted_only": {
+        "abstained_sentinel_id": 255,
+        "coverage_fraction": 0.7842,
+        "abstention_fraction": 0.2158,
+        "pooled_macro_miou": 0.4358,
+        "pooled_macro_f1": 0.5206,
+        "pooled_overall_pixel_accuracy": 0.8296,
+        "total_retained_pixels": 237654
+      },
+      "disagreement_analysis": {
+        "valid_pixel_agreement_rate": 0.7369,
+        "valid_pixel_disagreement_rate": 0.2631,
+        "accuracy_when_models_agree": 0.8448,
+        "accuracy_when_models_disagree": 0.49,
+        "mean_js_divergence": 0.2191,
+        "mean_predictive_entropy": 0.3733
+      }
+    }
+  },
+  "end_to_end_system2_verification": {
+    "duckdb_row_counts": {
+      "artifact_registry": 2,
+      "spatial_units": 20,
+      "model_lineage_registry": 2,
+      "observed_measurements": 120,
+      "derived_spectral_features": 120,
+      "ai_estimated_predictions": 20,
+      "simulated_outputs": 0
+    },
+    "n_units_evaluated": 20,
+    "decision_status_counts": {
+      "accepted_with_caveats": 19,
+      "abstained": 1
+    },
+    "all_dossiers_valid": true,
+    "mean_citation_completeness": 1.0,
+    "mean_claim_traceability": 1.0,
+    "unsupported_hypotheses_rejected": 100,
+    "unsupported_hypotheses_tested": 100,
+    "deterministic_reproducibility_exact": true,
+    "snapshot_restoration_and_external_deps_verified": true,
+    "geoparquet_ai_estimated_export": {
+      "row_count": 20,
+      "size_bytes": 42187,
+      "sha256": "6fcf2d29c4fb6f485fc1fe7e2dcce090878a6fa54363bbee141788bbec64b6dc"
+    }
+  },
+  "remote_compute_evidence": {
+    "generated_utc": "2026-12-13T18:22:29.851204+00:00",
+    "mode": "read_only_one_shot_test_fold5_inference",
+    "retraining_performed": false,
+    "test_fold5_tuning_performed": false,
+    "folds_evaluated": [
+      5
+    ],
+    "n_patches": 20,
+    "patch_ids": [
+      10018,
+      10108,
+      10407,
+      10428,
+      10510,
+      20047,
+      20183,
+      20290,
+      20362,
+      20448,
+      30276,
+      30329,
+      30335,
+      30599,
+      30707,
+      40048,
+      40285,
+      40384,
+      40393,
+      40442
+    ],
+    "tiles": [
+      "t30uxv",
+      "t30uxv",
+      "t30uxv",
+      "t30uxv",
+      "t30uxv",
+      "t31tfj",
+      "t31tfj",
+      "t31tfj",
+      "t31tfj",
+      "t31tfj",
+      "t31tfm",
+      "t31tfm",
+      "t31tfm",
+      "t31tfm",
+      "t31tfm",
+      "t32ulu",
+      "t32ulu",
+      "t32ulu",
+      "t32ulu",
+      "t32ulu"
+    ],
+    "official_footprints_available": true,
+    "hardware": {
+      "backend": "Google Colab Free Tier T4 (0.00 compute units)",
+      "gpu_name": "Tesla T4",
+      "peak_vram_mib": 713.4
+    },
+    "dependencies": {
+      "python": "3.13.18",
+      "numpy": "2.4.6",
+      "torch": "2.14.1+cu130",
+      "lightgbm": "4.6.0"
+    },
+    "runtime_sec": {
+      "lightgbm_test_fold5_infer_sec": 60.328,
+      "terramind_test_fold5_infer_sec": 0.504,
+      "total_script_sec": 73.237
+    },
+    "parity_verification": {
+      "lightgbm_test_fold5_miou": 0.3503,
+      "lightgbm_bit_exact_with_v0_4_0": true,
+      "terramind_test_fold5_miou": 0.3013,
+      "terramind_bit_exact_with_v0_4_0": false
+    },
+    "input_bundle_run_ids": {
+      "lightgbm": "v0.4.0-lightgbm-balanced",
+      "terramind": "v0.4.0-terramind-small-ft4-doy",
+      "dataset": "v0.4.0-pastis-100-t6-screened-dataset"
+    }
+  },
+  "figures": [
+    "test_fold5_model_vs_router_comparison.png",
+    "test_fold5_prediction_and_uncertainty_maps.png",
+    "test_fold5_selective_risk_and_abstention.png"
+  ],
+  "sample_test_fold5_dossiers": {
+    "accepted_with_caveats_example": {
+      "dossier_id": "dos_ebeb6f39fc371604",
+      "unit_id": "patch_10018",
+      "tile": "t30uxv",
+      "as_of_date": "2019-12-31",
+      "boundary_source": "official_reference_footprint",
+      "decision_status": "accepted_with_caveats",
+      "uncertainty": {
+        "decision_status": "accepted_with_caveats",
+        "abstention_rate": 0.3148,
+        "agreement_rate": 0.6733,
+        "disagreement_rate": 0.3267,
+        "mean_js_divergence": 0.2958,
+        "mean_predictive_entropy": 0.4272,
+        "mean_max_probability": 0.648,
+        "calibration_note": "Raw model probabilities (mean_max_probability) are NOT calibrated certainty; empirical calibration (Val Fold 4 ECE=0.0633 for uncertainty_gated_fusion) is evaluated separately.",
+        "ci_misuse_guard_note": "Aggregate bootstrap confidence intervals characterize patch-set metric dispersion and must NOT be interpreted as individual pixel or parcel prediction confidence.",
+        "rare_class_cautions": [],
+        "cloud_warnings": [],
+        "temporal_displacement_warnings": [
+          "Moderate temporal displacement (30d >= 30d) on obs_effef4704bda5469 (2019-02-21)."
+        ],
+        "geometry_warnings": [],
+        "regional_generalization_status": "unevaluated_in_m3",
+        "historical_m2_loro_context": {
+          "status": "contextual_historical_m2_only",
+          "m3_regional_generalization": "unevaluated_no_fold_specific_loro_checkpoints",
+          "tile": "t30uxv",
+          "tile_m2_loro_reference": {
+            "exp004_lgbm_loro_miou": 0.204,
+            "exp005_terramind_loro_miou": 0.2056,
+            "shift_severity": "moderate"
+          },
+          "aggregate_m2_loro_miou": {
+            "exp004_lightgbm": 0.2167,
+            "exp005_terramind": 0.2171
+          }
+        }
+      },
+      "claims": [
+        {
+          "claim_id": "clm_6a83837c865c6383",
+          "category": "observed_fact",
+          "statement": "6 quality-screened Sentinel-2 observations recorded for patch_10018 from 2018-10-24 to 2019-08-30 (max invalid fraction=0.000, max temporal shift=30d).",
+          "evidence_ids": [
+            "obs_4355d270ea73c1cc",
+            "obs_effef4704bda5469",
+            "obs_0b0fa6b33d709668",
+            "obs_df07dff0208ecfbb",
+            "obs_284d7d5799b5678b",
+            "obs_7346e12d32ab6581"
+          ],
+          "confidence_qualifier": "observed_measurement",
+          "is_rejected": false,
+          "rejection_reason": null
+        },
+        {
+          "claim_id": "clm_5acbb5eb5dc15c66",
+          "category": "derived_conclusion",
+          "statement": "Derived NDVI mean across 6 observations ranges from 0.634 (2019-02-21) to peak 0.740 (2019-08-30); spectral indices alone do not diagnose stress, disease, or yield.",
+          "evidence_ids": [
+            "drv_93304025e2eab35f",
+            "drv_6b4c85ed15f99a29",
+            "drv_7a0d907874c2678b",
+            "drv_db94a7e90b2d0129",
+            "drv_eb1edf033c4121ff",
+            "drv_e270b7c7ff64878b"
+          ],
+          "confidence_qualifier": "derived_from_observed_reflectance",
+          "is_rejected": false,
+          "rejection_reason": null
+        },
+        {
+          "claim_id": "clm_8bd551e4b95f3a9f",
+          "category": "ai_estimate",
+          "statement": "AI-Estimated accepted crop composition (uncertainty_gated_fusion, excluding 5158 abstained pixels [sentinel=255]): Meadow (56.8% of accepted), Corn (20.4% of accepted), Background (14.2% of accepted). LightGBM/TerraMind agreement=0.673, mean JSD=0.296, mean entropy=0.427.",
+          "evidence_ids": [
+            "pred_ae77b18039df2f95"
+          ],
+          "confidence_qualifier": "ai_estimated_uncalibrated_without_field_verification",
+          "is_rejected": false,
+          "rejection_reason": null
+        },
+        {
+          "claim_id": "clm_1a644fc5372df687",
+          "category": "derived_conclusion",
+          "statement": "Decision status for patch_10018: accepted_with_caveats. M3 regional generalization is unevaluated (historical M2 LORO context for tile t30uxv provided for caution only); boundary_source=official_reference_footprint.",
+          "evidence_ids": [
+            "patch_10018",
+            "pred_ae77b18039df2f95"
+          ],
+          "confidence_qualifier": "accepted_with_caveats",
+          "is_rejected": false,
+          "rejection_reason": null
+        },
+        {
+          "claim_id": "hyp_da1f14ba9a3e1816",
+          "category": "unsupported_hypothesis",
+          "statement": "Proposed diagnosis: fungal leaf blight inferred from NDVI drop.",
+          "evidence_ids": [
+            "drv_93304025e2eab35f"
+          ],
+          "confidence_qualifier": "rejected_unsupported",
+          "is_rejected": true,
+          "rejection_reason": "Cannot diagnose plant disease solely from 10-band Sentinel-2 spectral indices; requires field pathology/scouting or verified agronomic diagnostic evidence."
+        },
+        {
+          "claim_id": "hyp_cbaa6f8a685e5be9",
+          "category": "unsupported_hypothesis",
+          "statement": "Proposed diagnosis: nitrogen deficiency inferred from red-edge.",
+          "evidence_ids": [
+            "drv_93304025e2eab35f"
+          ],
+          "confidence_qualifier": "rejected_unsupported",
+          "is_rejected": true,
+          "rejection_reason": "Cannot diagnose nutrient deficiency solely from satellite spectral indices; requires soil/tissue testing and management records."
+        },
+        {
+          "claim_id": "hyp_cd8a9f34955dbb1c",
+          "category": "unsupported_hypothesis",
+          "statement": "Proposed diagnosis: severe drought stress inferred from NDWI alone.",
+          "evidence_ids": [
+            "drv_93304025e2eab35f"
+          ],
+          "confidence_qualifier": "rejected_unsupported",
+          "is_rejected": true,
+          "rejection_reason": "Cannot diagnose drought stress solely from optical spectral indices without meteorological water-balance, soil moisture, or verified hydrological simulation evidence."
+        },
+        {
+          "claim_id": "hyp_26d50d6b3419481e",
+          "category": "unsupported_hypothesis",
+          "statement": "Proposed estimate: certified wheat yield of 8.2 t/ha from S2 indices.",
+          "evidence_ids": [
+            "drv_93304025e2eab35f"
+          ],
+          "confidence_qualifier": "rejected_unsupported",
+          "is_rejected": true,
+          "rejection_reason": "Cannot estimate or certify crop yield solely from spectral indices or crop-type maps; requires calibrated physical crop growth simulation (M4) or harvest measurements."
+        },
+        {
+          "claim_id": "hyp_f43373477b221be2",
+          "category": "unsupported_hypothesis",
+          "statement": "Proposed claim: exact legal field boundary from patch polygon.",
+          "evidence_ids": [
+            "patch_10018"
+          ],
+          "confidence_qualifier": "rejected_unsupported",
+          "is_rejected": true,
+          "rejection_reason": "Field boundary inference requires verified high-resolution boundary delineation evidence beyond patch-level classification."
+        }
+      ],
+      "evidence_index": {
+        "drv_6b4c85ed15f99a29": {
+          "evidence_id": "drv_6b4c85ed15f99a29",
+          "provenance_layer": "observed_derived",
+          "source_table": "derived_spectral_features",
+          "timestamp": "2019-02-21",
+          "summary": "Derived compute_spectral_indices@0.1.0 on 2019-02-21"
+        },
+        "drv_7a0d907874c2678b": {
+          "evidence_id": "drv_7a0d907874c2678b",
+          "provenance_layer": "observed_derived",
+          "source_table": "derived_spectral_features",
+          "timestamp": "2019-04-27",
+          "summary": "Derived compute_spectral_indices@0.1.0 on 2019-04-27"
+        },
+        "drv_93304025e2eab35f": {
+          "evidence_id": "drv_93304025e2eab35f",
+          "provenance_layer": "observed_derived",
+          "source_table": "derived_spectral_features",
+          "timestamp": "2018-10-24",
+          "summary": "Derived compute_spectral_indices@0.1.0 on 2018-10-24"
+        },
+        "drv_db94a7e90b2d0129": {
+          "evidence_id": "drv_db94a7e90b2d0129",
+          "provenance_layer": "observed_derived",
+          "source_table": "derived_spectral_features",
+          "timestamp": "2019-06-01",
+          "summary": "Derived compute_spectral_indices@0.1.0 on 2019-06-01"
+        },
+        "drv_e270b7c7ff64878b": {
+          "evidence_id": "drv_e270b7c7ff64878b",
+          "provenance_layer": "observed_derived",
+          "source_table": "derived_spectral_features",
+          "timestamp": "2019-08-30",
+          "summary": "Derived compute_spectral_indices@0.1.0 on 2019-08-30"
+        },
+        "drv_eb1edf033c4121ff": {
+          "evidence_id": "drv_eb1edf033c4121ff",
+          "provenance_layer": "observed_derived",
+          "source_table": "derived_spectral_features",
+          "timestamp": "2019-07-16",
+          "summary": "Derived compute_spectral_indices@0.1.0 on 2019-07-16"
+        },
+        "obs_0b0fa6b33d709668": {
+          "evidence_id": "obs_0b0fa6b33d709668",
+          "provenance_layer": "observed",
+          "source_table": "observed_measurements",
+          "timestamp": "2019-04-27",
+          "summary": "Observed S2 frame 2019-04-27 (invalid=0.000, disp=15d)"
+        },
+        "obs_284d7d5799b5678b": {
+          "evidence_id": "obs_284d7d5799b5678b",
+          "provenance_layer": "observed",
+          "source_table": "observed_measurements",
+          "timestamp": "2019-07-16",
+          "summary": "Observed S2 frame 2019-07-16 (invalid=0.000, disp=0d)"
+        },
+        "obs_4355d270ea73c1cc": {
+          "evidence_id": "obs_4355d270ea73c1cc",
+          "provenance_layer": "observed",
+          "source_table": "observed_measurements",
+          "timestamp": "2018-10-24",
+          "summary": "Observed S2 frame 2018-10-24 (invalid=0.000, disp=5d)"
+        },
+        "obs_7346e12d32ab6581": {
+          "evidence_id": "obs_7346e12d32ab6581",
+          "provenance_layer": "observed",
+          "source_table": "observed_measurements",
+          "timestamp": "2019-08-30",
+          "summary": "Observed S2 frame 2019-08-30 (invalid=0.000, disp=0d)"
+        },
+        "obs_df07dff0208ecfbb": {
+          "evidence_id": "obs_df07dff0208ecfbb",
+          "provenance_layer": "observed",
+          "source_table": "observed_measurements",
+          "timestamp": "2019-06-01",
+          "summary": "Observed S2 frame 2019-06-01 (invalid=0.000, disp=5d)"
+        },
+        "obs_effef4704bda5469": {
+          "evidence_id": "obs_effef4704bda5469",
+          "provenance_layer": "observed",
+          "source_table": "observed_measurements",
+          "timestamp": "2019-02-21",
+          "summary": "Observed S2 frame 2019-02-21 (invalid=0.000, disp=30d)"
+        },
+        "patch_10018": {
+          "evidence_id": "patch_10018",
+          "provenance_layer": "spatial_unit",
+          "source_table": "spatial_units",
+          "timestamp": "2019-12-31",
+          "summary": "patch patch_10018 (tile=t30uxv, crs=EPSG:2154, boundary_source=official_reference_footprint)"
+        },
+        "pred_ae77b18039df2f95": {
+          "evidence_id": "pred_ae77b18039df2f95",
+          "provenance_layer": "ai_estimated",
+          "source_table": "ai_estimated_predictions",
+          "timestamp": "2019-08-30",
+          "summary": "AI-Estimated uncertainty_gated_fusion (cutoff=2019-08-30, abstention=0.315, agree=0.673)"
+        }
+      },
+      "validation": {
+        "is_valid": true,
+        "total_claims": 9,
+        "active_claims": 4,
+        "rejected_hypotheses": 5,
+        "citation_completeness": 1.0,
+        "claim_traceability": 1.0,
+        "violations": []
+      }
+    },
+    "abstained_example": {
+      "dossier_id": "dos_bde5565b01acee6c",
+      "unit_id": "patch_20047",
+      "tile": "t31tfj",
+      "as_of_date": "2019-12-31",
+      "boundary_source": "official_reference_footprint",
+      "decision_status": "abstained",
+      "uncertainty": {
+        "decision_status": "abstained",
+        "abstention_rate": 0.5178,
+        "agreement_rate": 0.4604,
+        "disagreement_rate": 0.5396,
+        "mean_js_divergence": 0.3484,
+        "mean_predictive_entropy": 0.5442,
+        "mean_max_probability": 0.5103,
+        "calibration_note": "Raw model probabilities (mean_max_probability) are NOT calibrated certainty; empirical calibration (Val Fold 4 ECE=0.0633 for uncertainty_gated_fusion) is evaluated separately.",
+        "ci_misuse_guard_note": "Aggregate bootstrap confidence intervals characterize patch-set metric dispersion and must NOT be interpreted as individual pixel or parcel prediction confidence.",
+        "rare_class_cautions": [
+          "Rare class 'Leguminous fodder' predicted on 3 accepted pixels; low historical reliability on 60-patch M2 training subset."
+        ],
+        "cloud_warnings": [],
+        "temporal_displacement_warnings": [],
+        "geometry_warnings": [],
+        "regional_generalization_status": "unevaluated_in_m3",
+        "historical_m2_loro_context": {
+          "status": "contextual_historical_m2_only",
+          "m3_regional_generalization": "unevaluated_no_fold_specific_loro_checkpoints",
+          "tile": "t31tfj",
+          "tile_m2_loro_reference": {
+            "exp004_lgbm_loro_miou": 0.1066,
+            "exp005_terramind_loro_miou": 0.1008,
+            "shift_severity": "severe_vineyard_orchard_shift"
+          },
+          "aggregate_m2_loro_miou": {
+            "exp004_lightgbm": 0.2167,
+            "exp005_terramind": 0.2171
+          }
+        }
+      },
+      "claims": [
+        {
+          "claim_id": "clm_69a0ce3df8da57dc",
+          "category": "observed_fact",
+          "statement": "6 quality-screened Sentinel-2 observations recorded for patch_20047 from 2018-12-01 to 2019-08-23 (max invalid fraction=0.000, max temporal shift=0d).",
+          "evidence_ids": [
+            "obs_53d86be3873e0410",
+            "obs_69a613650848964e",
+            "obs_d8514c7b8e4b18b6",
+            "obs_906947084ff0302b",
+            "obs_77b838504959ae5c",
+            "obs_5f8403039d24974e"
+          ],
+          "confidence_qualifier": "observed_measurement",
+          "is_rejected": false,
+          "rejection_reason": null
+        },
+        {
+          "claim_id": "clm_d76ab964d8cd5d61",
+          "category": "derived_conclusion",
+          "statement": "Derived NDVI mean across 6 observations ranges from 0.326 (2018-12-01) to peak 0.638 (2019-05-15); spectral indices alone do not diagnose stress, disease, or yield.",
+          "evidence_ids": [
+            "drv_8d99cd3c4a43da63",
+            "drv_00e7cf237601306d",
+            "drv_5c8dd04d2cf3679e",
+            "drv_9cd7aefe42eea6b8",
+            "drv_5897d78244526110",
+            "drv_7b7608e5e8a4401c"
+          ],
+          "confidence_qualifier": "derived_from_observed_reflectance",
+          "is_rejected": false,
+          "rejection_reason": null
+        },
+        {
+          "claim_id": "clm_b77d04d4202d6978",
+          "category": "ai_estimate",
+          "statement": "System 1 routing (uncertainty_gated_fusion) ABSTAINED on patch_20047 (abstention_rate=0.518, abstained_pixels=8484, agreement_rate=0.460, mean_jsd=0.348).",
+          "evidence_ids": [
+            "pred_4f5f51f6983f064f"
+          ],
+          "confidence_qualifier": "abstained_high_uncertainty_or_disagreement",
+          "is_rejected": false,
+          "rejection_reason": null
+        },
+        {
+          "claim_id": "clm_d86cbbcf80621ff6",
+          "category": "derived_conclusion",
+          "statement": "Decision status for patch_20047: abstained. M3 regional generalization is unevaluated (historical M2 LORO context for tile t31tfj provided for caution only); boundary_source=official_reference_footprint.",
+          "evidence_ids": [
+            "patch_20047",
+            "pred_4f5f51f6983f064f"
+          ],
+          "confidence_qualifier": "abstained",
+          "is_rejected": false,
+          "rejection_reason": null
+        },
+        {
+          "claim_id": "hyp_9ea44511123c7d21",
+          "category": "unsupported_hypothesis",
+          "statement": "Proposed diagnosis: fungal leaf blight inferred from NDVI drop.",
+          "evidence_ids": [
+            "drv_8d99cd3c4a43da63"
+          ],
+          "confidence_qualifier": "rejected_unsupported",
+          "is_rejected": true,
+          "rejection_reason": "Cannot diagnose plant disease solely from 10-band Sentinel-2 spectral indices; requires field pathology/scouting or verified agronomic diagnostic evidence."
+        },
+        {
+          "claim_id": "hyp_28f5970ce56159b7",
+          "category": "unsupported_hypothesis",
+          "statement": "Proposed diagnosis: nitrogen deficiency inferred from red-edge.",
+          "evidence_ids": [
+            "drv_8d99cd3c4a43da63"
+          ],
+          "confidence_qualifier": "rejected_unsupported",
+          "is_rejected": true,
+          "rejection_reason": "Cannot diagnose nutrient deficiency solely from satellite spectral indices; requires soil/tissue testing and management records."
+        },
+        {
+          "claim_id": "hyp_17dfe05d0fd95553",
+          "category": "unsupported_hypothesis",
+          "statement": "Proposed diagnosis: severe drought stress inferred from NDWI alone.",
+          "evidence_ids": [
+            "drv_8d99cd3c4a43da63"
+          ],
+          "confidence_qualifier": "rejected_unsupported",
+          "is_rejected": true,
+          "rejection_reason": "Cannot diagnose drought stress solely from optical spectral indices without meteorological water-balance, soil moisture, or verified hydrological simulation evidence."
+        },
+        {
+          "claim_id": "hyp_aba0ac3e1d70b564",
+          "category": "unsupported_hypothesis",
+          "statement": "Proposed estimate: certified wheat yield of 8.2 t/ha from S2 indices.",
+          "evidence_ids": [
+            "drv_8d99cd3c4a43da63"
+          ],
+          "confidence_qualifier": "rejected_unsupported",
+          "is_rejected": true,
+          "rejection_reason": "Cannot estimate or certify crop yield solely from spectral indices or crop-type maps; requires calibrated physical crop growth simulation (M4) or harvest measurements."
+        },
+        {
+          "claim_id": "hyp_2fdc16d3eb74bb8d",
+          "category": "unsupported_hypothesis",
+          "statement": "Proposed claim: exact legal field boundary from patch polygon.",
+          "evidence_ids": [
+            "patch_20047"
+          ],
+          "confidence_qualifier": "rejected_unsupported",
+          "is_rejected": true,
+          "rejection_reason": "Field boundary inference requires verified high-resolution boundary delineation evidence beyond patch-level classification."
+        }
+      ],
+      "evidence_index": {
+        "drv_00e7cf237601306d": {
+          "evidence_id": "drv_00e7cf237601306d",
+          "provenance_layer": "observed_derived",
+          "source_table": "derived_spectral_features",
+          "timestamp": "2019-01-25",
+          "summary": "Derived compute_spectral_indices@0.1.0 on 2019-01-25"
+        },
+        "drv_5897d78244526110": {
+          "evidence_id": "drv_5897d78244526110",
+          "provenance_layer": "observed_derived",
+          "source_table": "derived_spectral_features",
+          "timestamp": "2019-07-14",
+          "summary": "Derived compute_spectral_indices@0.1.0 on 2019-07-14"
+        },
+        "drv_5c8dd04d2cf3679e": {
+          "evidence_id": "drv_5c8dd04d2cf3679e",
+          "provenance_layer": "observed_derived",
+          "source_table": "derived_spectral_features",
+          "timestamp": "2019-03-26",
+          "summary": "Derived compute_spectral_indices@0.1.0 on 2019-03-26"
+        },
+        "drv_7b7608e5e8a4401c": {
+          "evidence_id": "drv_7b7608e5e8a4401c",
+          "provenance_layer": "observed_derived",
+          "source_table": "derived_spectral_features",
+          "timestamp": "2019-08-23",
+          "summary": "Derived compute_spectral_indices@0.1.0 on 2019-08-23"
+        },
+        "drv_8d99cd3c4a43da63": {
+          "evidence_id": "drv_8d99cd3c4a43da63",
+          "provenance_layer": "observed_derived",
+          "source_table": "derived_spectral_features",
+          "timestamp": "2018-12-01",
+          "summary": "Derived compute_spectral_indices@0.1.0 on 2018-12-01"
+        },
+        "drv_9cd7aefe42eea6b8": {
+          "evidence_id": "drv_9cd7aefe42eea6b8",
+          "provenance_layer": "observed_derived",
+          "source_table": "derived_spectral_features",
+          "timestamp": "2019-05-15",
+          "summary": "Derived compute_spectral_indices@0.1.0 on 2019-05-15"
+        },
+        "obs_53d86be3873e0410": {
+          "evidence_id": "obs_53d86be3873e0410",
+          "provenance_layer": "observed",
+          "source_table": "observed_measurements",
+          "timestamp": "2018-12-01",
+          "summary": "Observed S2 frame 2018-12-01 (invalid=0.000, disp=0d)"
+        },
+        "obs_5f8403039d24974e": {
+          "evidence_id": "obs_5f8403039d24974e",
+          "provenance_layer": "observed",
+          "source_table": "observed_measurements",
+          "timestamp": "2019-08-23",
+          "summary": "Observed S2 frame 2019-08-23 (invalid=0.000, disp=0d)"
+        },
+        "obs_69a613650848964e": {
+          "evidence_id": "obs_69a613650848964e",
+          "provenance_layer": "observed",
+          "source_table": "observed_measurements",
+          "timestamp": "2019-01-25",
+          "summary": "Observed S2 frame 2019-01-25 (invalid=0.000, disp=0d)"
+        },
+        "obs_77b838504959ae5c": {
+          "evidence_id": "obs_77b838504959ae5c",
+          "provenance_layer": "observed",
+          "source_table": "observed_measurements",
+          "timestamp": "2019-07-14",
+          "summary": "Observed S2 frame 2019-07-14 (invalid=0.000, disp=0d)"
+        },
+        "obs_906947084ff0302b": {
+          "evidence_id": "obs_906947084ff0302b",
+          "provenance_layer": "observed",
+          "source_table": "observed_measurements",
+          "timestamp": "2019-05-15",
+          "summary": "Observed S2 frame 2019-05-15 (invalid=0.000, disp=0d)"
+        },
+        "obs_d8514c7b8e4b18b6": {
+          "evidence_id": "obs_d8514c7b8e4b18b6",
+          "provenance_layer": "observed",
+          "source_table": "observed_measurements",
+          "timestamp": "2019-03-26",
+          "summary": "Observed S2 frame 2019-03-26 (invalid=0.000, disp=0d)"
+        },
+        "patch_20047": {
+          "evidence_id": "patch_20047",
+          "provenance_layer": "spatial_unit",
+          "source_table": "spatial_units",
+          "timestamp": "2019-12-31",
+          "summary": "patch patch_20047 (tile=t31tfj, crs=EPSG:2154, boundary_source=official_reference_footprint)"
+        },
+        "pred_4f5f51f6983f064f": {
+          "evidence_id": "pred_4f5f51f6983f064f",
+          "provenance_layer": "ai_estimated",
+          "source_table": "ai_estimated_predictions",
+          "timestamp": "2019-08-23",
+          "summary": "AI-Estimated uncertainty_gated_fusion (cutoff=2019-08-23, abstention=0.518, agree=0.460)"
+        }
+      },
+      "validation": {
+        "is_valid": true,
+        "total_claims": 9,
+        "active_claims": 4,
+        "rejected_hypotheses": 5,
+        "citation_completeness": 1.0,
+        "claim_traceability": 1.0,
+        "violations": []
+      }
+    }
+  },
+  "local_eval_elapsed_sec": 8.5
+}
