@@ -25,6 +25,9 @@ dev = [
   "pytest-cov>=5.0.0",
   "ruff>=0.6.0",
 ]
+sim = [
+  "pcse==6.1.1",
+]
 remote = [
   "terratorch>=1.2.5,<2.0",
   "diffusers>=0.32.0",
@@ -47,6 +50,9 @@ select = ["E", "F", "I", "UP", "B"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+filterwarnings = [
+  "ignore::DeprecationWarning:pcse.*",
+]
 
 [tool.mypy]
 python_version = "3.11"
@@ -56,5 +62,5 @@ disallow_untyped_defs = true
 files = ["src/agri_terramind"]
 
 [[tool.mypy.overrides]]
-module = ["pyarrow", "pyarrow.*"]
+module = ["pyarrow", "pyarrow.*", "pcse", "pcse.*"]
 ignore_missing_imports = true

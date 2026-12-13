@@ -31,3 +31,15 @@ redistributed in this repository):
    - Note: Raw Sentinel-2 arrays and COGs are excluded from Git. Derived lineage
      manifests, quality reports, STAC samples, and scientific visualizations in
      experiments/exp003-pastis-data-foundation/ are attributed under CC-BY-4.0.
+
+5. PCSE (Python Crop Simulation Environment) & WOFOST 7.2 Crop Parameters
+   - Source: https://github.com/ajwdewit/pcse and https://github.com/ajwdewit/WOFOST_crop_parameters
+   - Verified version: pcse==6.1.1 (consumed strictly as an optional external dependency
+     via `[project.optional-dependencies] sim`; no PCSE source code is vendored).
+   - License: European Union Public License (EUPL-1.2) / Wageningen Environmental Research.
+
+6. NASA POWER Agroclimatology Daily Weather Data
+   - Source: https://power.larc.nasa.gov/ (NASA Langley Research Center POWER Project)
+   - Spatial resolution: 0.5 deg x 0.5 deg gridded reanalysis/satellite estimates.
+   - License: Public Domain (US Government work). Cached locally outside Git with SHA-256
+     manifests; not redistributed as raw bulk weather archives in Git.
