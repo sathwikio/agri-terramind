@@ -63,7 +63,12 @@ def _lineage(family: str = "lightgbm") -> ModelLineage:
     )
 
 
-def _unit(unit_id: str = "patch_10124", patch_id: int = 10124, fold: int = 4) -> SpatialUnitRecord:
+def _unit(
+    unit_id: str = "patch_10124",
+    patch_id: int = 10124,
+    fold: int = 4,
+    boundary_source: str = "official_reference_footprint",
+) -> SpatialUnitRecord:
     return SpatialUnitRecord(
         unit_id=unit_id,
         unit_type="patch",
@@ -79,7 +84,7 @@ def _unit(unit_id: str = "patch_10124", patch_id: int = 10124, fold: int = 4) ->
             fold=fold,
         ),
         geometry_wkt=SAMPLE_WKT,
-        boundary_source="pastis_reference_annotation",
+        boundary_source=boundary_source,  # type: ignore[arg-type]
     )
 
 
@@ -141,14 +146,23 @@ def _ai_pred(
     pred_id: str = "pred_01",
     unit_id: str = "patch_10124",
     lineage_id: str = "lin_lgbm",
+    secondary_lineage_id: str | None = "lin_tm",
     cutoff: str = "2019-08-30",
     artifact_id: str | None = "art_ai_estimated_01",
+    available_at: str | None = None,
 ) -> AIEstimatedPredictionRecord:
     return AIEstimatedPredictionRecord(
         prediction_id=pred_id,
         unit_id=unit_id,
         lineage_id=lineage_id,
+        secondary_lineage_id=secondary_lineage_id,
         artifact_id=artifact_id,
+        routing_config_sha256="9" * 64,
+        capability_profile_sha256s={
+            "lightgbm_profile_sha256": "7" * 64,
+            "terramind_profile_sha256": "8" * 64,
+        },
+        available_at=available_at,
         acquisition_dates=("2019-04-15", "2019-07-20"),
         observation_cutoff_date=cutoff,
         date_provenance="pastis_s2_quality_screened",
@@ -173,6 +187,7 @@ def test_cross_layer_contamination_and_invalid_metadata_rejected(tmp_path: Path)
         store.register_artifact(_artifact("observed"))
         store.register_artifact(_artifact("ai_estimated"))
         store.register_model_lineage(ModelLineageReference("lin_lgbm", _lineage("lightgbm")))
+        store.register_model_lineage(ModelLineageReference("lin_tm", _lineage("terramind")))
 
         # Wrong record type passed to ingestion method
         with pytest.raises(TypeError, match="Cross-layer ingestion blocked"):
@@ -204,6 +219,12 @@ def test_cross_layer_contamination_and_invalid_metadata_rejected(tmp_path: Path)
             prediction_id="bad_abs",
             unit_id="patch_10124",
             lineage_id="lin_lgbm",
+            secondary_lineage_id="lin_tm",
+            routing_config_sha256="9" * 64,
+            capability_profile_sha256s={
+                "lightgbm_profile_sha256": "7" * 64,
+                "terramind_profile_sha256": "8" * 64,
+            },
             acquisition_dates=("2019-04-15",),
             observation_cutoff_date="2019-04-30",
             date_provenance="pastis_s2_quality_screened",
@@ -236,6 +257,7 @@ def test_missing_lineage_and_prohibited_folds_rejected(tmp_path: Path) -> None:
         store.register_spatial_unit(_unit("patch_val", patch_id=10004, fold=4))
         store.register_artifact(_artifact("ai_estimated"))
         store.register_model_lineage(ModelLineageReference("lin_lgbm", _lineage("lightgbm")))
+        store.register_model_lineage(ModelLineageReference("lin_tm", _lineage("terramind")))
 
         # Unregistered lineage rejected
         with pytest.raises(ValueError, match="Missing model lineage_id"):
@@ -256,6 +278,7 @@ def test_future_data_leakage_prevention_and_as_of_queries(tmp_path: Path) -> Non
         store.register_artifact(_artifact("observed"))
         store.register_artifact(_artifact("ai_estimated"))
         store.register_model_lineage(ModelLineageReference("lin_lgbm", _lineage("lightgbm")))
+        store.register_model_lineage(ModelLineageReference("lin_tm", _lineage("terramind")))
 
         store.ingest_observed(_observed("obs_early", acq_date="2019-03-15", cutoff="2019-03-31"))
         store.ingest_observed(_observed("obs_late", acq_date="2019-07-15", cutoff="2019-07-31"))
@@ -325,7 +348,7 @@ def test_idempotency_conflict_detection_and_transaction_rollback(tmp_path: Path)
             unit_type="patch",
             spatial=u.spatial,
             geometry_wkt=SAMPLE_WKT,
-            boundary_source="inferred_deployment",
+            boundary_source="ai_inferred_geometry",
         )
         with pytest.raises(ValueError, match="Conflicting duplicate"):
             store.register_spatial_unit(u_conflict)
@@ -473,6 +496,7 @@ def test_spatial_temporal_query_filters_idempotency_and_as_of_geoparquet(tmp_pat
         art_obs = _artifact("observed")
         art_ai = _artifact("ai_estimated")
         lin = ModelLineageReference("lin_lgbm", _lineage("lightgbm"))
+        lin_tm = ModelLineageReference("lin_tm", _lineage("terramind"))
         obs = _observed("obs_q1", acq_date="2019-04-15", cutoff="2019-04-30")
         drv = _derived("drv_q1", "obs_q1", acq_date="2019-04-15", cutoff="2019-04-30")
         ai = _ai_pred("pred_q1", cutoff="2019-08-30")
@@ -496,6 +520,7 @@ def test_spatial_temporal_query_filters_idempotency_and_as_of_geoparquet(tmp_pat
             assert store.register_artifact(art_ai) == "inserted"
             assert store.register_model_lineage(lin) == "inserted"
             assert store.register_model_lineage(lin) == "duplicate_identical"
+            assert store.register_model_lineage(lin_tm) == "inserted"
             assert store.ingest_observed(obs) == "inserted"
             assert store.ingest_observed(obs) == "duplicate_identical"
             assert store.ingest_derived_spectral(drv) == "inserted"
@@ -510,7 +535,7 @@ def test_spatial_temporal_query_filters_idempotency_and_as_of_geoparquet(tmp_pat
             tile="t30uxv",
             fold=4,
             bbox=(500100.0, 6000100.0, 500500.0, 6000500.0),
-            boundary_source="pastis_reference_annotation",
+            boundary_source="official_reference_footprint",
         )
         assert len(units) == 1
         assert len(
@@ -563,4 +588,80 @@ def test_spatial_temporal_query_filters_idempotency_and_as_of_geoparquet(tmp_pat
     with SpatiotemporalMemoryStore(":memory:") as mem_store:
         with pytest.raises(ValueError, match="in-memory"):
             create_memory_snapshot(mem_store, tmp_path / "mem_snap", snapshot_id="m1")
+
+
+def test_synthetic_geometry_isolation_availability_time_and_external_artifact_deps(
+    tmp_path: Path,
+) -> None:
+    art_root = tmp_path / "artifacts"
+    (art_root / "checkpoints").mkdir(parents=True)
+    obs_file = art_root / "checkpoints" / "observed.npz"
+    obs_file.write_bytes(b"real-raster-bytes")
+    from agri_terramind.data.pastis import compute_sha256
+
+    obs_art = ArtifactReference(
+        artifact_id="art_obs_real",
+        provenance_layer="observed",
+        artifact_type="npz",
+        relative_path="checkpoints/observed.npz",
+        sha256=compute_sha256(obs_file),
+        size_bytes=obs_file.stat().st_size,
+    )
+
+    db_path = tmp_path / "hardened.duckdb"
+    with SpatiotemporalMemoryStore(db_path) as store:
+        store.register_artifact(obs_art)
+        store.register_model_lineage(ModelLineageReference("lin_lgbm", _lineage("lightgbm")))
+        store.register_model_lineage(ModelLineageReference("lin_tm", _lineage("terramind")))
+
+        # Register one real reference unit and one synthetic test unit
+        store.register_spatial_unit(
+            _unit("patch_real", patch_id=10124, boundary_source="official_reference_footprint")
+        )
+        store.register_spatial_unit(
+            _unit("patch_synth", patch_id=99999, boundary_source="synthetic_test_geometry")
+        )
+
+        # Real-world queries MUST exclude synthetic_test_geometry by default
+        assert [r["unit_id"] for r in store.query_spatial_units()] == ["patch_real"]
+        assert len(store.query_spatial_units(include_synthetic_geometry=True)) == 2
+
+        # Record acquired early (2019-04-15) but only became available later (2019-10-01)
+        store.ingest_observed(
+            ObservedMeasurementRecord(
+                observation_id="obs_delayed",
+                unit_id="patch_real",
+                acquisition_date="2019-04-15",
+                observation_cutoff_date="2019-04-30",
+                available_at="2019-10-01T00:00:00Z",
+                date_provenance="pastis_s2_quality_screened",
+                band_summary_stats={"B02": {"mean": 0.05}},
+                invalid_pixel_fraction=0.0,
+                artifact_id=obs_art.artifact_id,
+            )
+        )
+        # Historical as-of query on 2019-06-01 must NOT see a record that became available in Oct
+        assert store.query_observed(as_of_date="2019-06-01") == []
+        assert len(store.query_observed(as_of_date="2019-10-01")) == 1
+
+        # Routed prediction missing secondary_lineage_id or capability profiles is rejected
+        with pytest.raises(ValueError, match="requires secondary_lineage_id"):
+            _ai_pred(secondary_lineage_id=None)
+
+        # Snapshot marks self_contained=False and records external artifact dependencies
+        snap_dir = tmp_path / "snap_deps"
+        manifest = create_memory_snapshot(store, snap_dir, snapshot_id="deps_v1")
+        assert manifest["self_contained"] is False
+        assert len(manifest["external_artifact_dependencies"]) == 1
+
+    # Valid external artifact root passes verification
+    verify_and_restore_memory_snapshot(snap_dir, tmp_path / "ok.duckdb", artifact_root=art_root)
+
+    # Corrupt external artifact fails verification
+    obs_file.write_bytes(b"tampered-raster!")
+    with pytest.raises(ValueError, match="External artifact SHA-256 mismatch"):
+        verify_and_restore_memory_snapshot(
+            snap_dir, tmp_path / "fail.duckdb", artifact_root=art_root
+        )
+
 

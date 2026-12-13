@@ -251,10 +251,10 @@ class SpatiotemporalMemoryStore:
             """
             INSERT INTO observed_measurements (
                 observation_id, unit_id, provenance_layer, acquisition_date,
-                observation_cutoff_date, displacement_days, date_provenance,
+                observation_cutoff_date, available_at, displacement_days, date_provenance,
                 band_summary_stats_json, invalid_pixel_fraction, cloud_fraction,
                 shadow_fraction, artifact_id, payload_sha256
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             [
                 record.observation_id,
@@ -262,6 +262,7 @@ class SpatiotemporalMemoryStore:
                 record.provenance_layer,
                 record.acquisition_date,
                 record.observation_cutoff_date,
+                record.effective_available_at,
                 record.displacement_days,
                 record.date_provenance,
                 json.dumps(record.band_summary_stats, sort_keys=True),
@@ -307,10 +308,10 @@ class SpatiotemporalMemoryStore:
             """
             INSERT INTO derived_spectral_features (
                 derived_id, source_observation_id, unit_id, provenance_layer,
-                acquisition_date, observation_cutoff_date, transform_name,
-                transform_version, transform_params_json, index_summary_stats_json,
-                artifact_id, payload_sha256
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                acquisition_date, observation_cutoff_date, generated_at, available_at,
+                transform_name, transform_version, transform_params_json,
+                index_summary_stats_json, artifact_id, payload_sha256
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             [
                 record.derived_id,
@@ -319,6 +320,8 @@ class SpatiotemporalMemoryStore:
                 record.provenance_layer,
                 record.acquisition_date,
                 record.observation_cutoff_date,
+                record.effective_generated_at,
+                record.effective_available_at,
                 record.transform_name,
                 record.transform_version,
                 json.dumps(record.transform_params, sort_keys=True),
@@ -388,12 +391,13 @@ class SpatiotemporalMemoryStore:
             INSERT INTO ai_estimated_predictions (
                 prediction_id, unit_id, lineage_id, secondary_lineage_id, artifact_id,
                 provenance_layer, abstained_sentinel_id, acquisition_dates_json,
-                observation_cutoff_date, date_provenance, routing_strategy,
+                observation_cutoff_date, generated_at, available_at, date_provenance,
+                routing_strategy, routing_config_sha256, capability_profile_sha256s_json,
                 accepted_class_pixel_counts_json, abstained_pixel_count, abstention_rate,
                 agreement_rate, disagreement_rate, mean_js_divergence,
                 mean_predictive_entropy, mean_max_probability,
                 rare_class_caution_fraction, provenance_json, payload_sha256
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             [
                 record.prediction_id,
@@ -405,8 +409,12 @@ class SpatiotemporalMemoryStore:
                 record.abstained_sentinel_id,
                 json.dumps(list(record.acquisition_dates)),
                 record.observation_cutoff_date,
+                record.effective_generated_at,
+                record.effective_available_at,
                 record.date_provenance,
                 record.routing_strategy,
+                record.routing_config_sha256,
+                json.dumps(record.capability_profile_sha256s, sort_keys=True),
                 json.dumps(record.accepted_class_pixel_counts, sort_keys=True),
                 record.abstained_pixel_count,
                 record.abstention_rate,
@@ -467,10 +475,10 @@ class SpatiotemporalMemoryStore:
             INSERT INTO simulated_outputs (
                 simulation_id, unit_id, provenance_layer, simulator_name,
                 simulator_version, forcing_observation_cutoff_date,
-                parameter_set_sha256, input_observed_ids_json,
-                input_ai_estimated_ids_json, output_variables_json,
-                artifact_id, payload_sha256
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                generated_at, available_at, parameter_set_sha256,
+                input_observed_ids_json, input_ai_estimated_ids_json,
+                output_variables_json, artifact_id, payload_sha256
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             [
                 record.simulation_id,
@@ -479,6 +487,8 @@ class SpatiotemporalMemoryStore:
                 record.simulator_name,
                 record.simulator_version,
                 record.forcing_observation_cutoff_date,
+                record.effective_generated_at,
+                record.effective_available_at,
                 record.parameter_set_sha256,
                 json.dumps(list(record.input_observed_ids)),
                 json.dumps(list(record.input_ai_estimated_ids)),
@@ -501,10 +511,13 @@ class SpatiotemporalMemoryStore:
         fold: int | None = None,
         bbox: tuple[float, float, float, float] | None = None,
         boundary_source: str | None = None,
+        include_synthetic_geometry: bool = False,
     ) -> list[dict[str, Any]]:
-        """Deterministic spatial query over registered patches/parcels."""
+        """Deterministic spatial query (excludes synthetic_test_geometry by default)."""
         clauses = ["1=1"]
         params: list[Any] = []
+        if not include_synthetic_geometry and boundary_source != "synthetic_test_geometry":
+            clauses.append("boundary_source != 'synthetic_test_geometry'")
         if tile is not None:
             clauses.append("tile = ?")
             params.append(tile)
@@ -529,10 +542,13 @@ class SpatiotemporalMemoryStore:
         start_date: str | None = None,
         end_date: str | None = None,
         as_of_date: str | None = None,
+        include_synthetic_geometry: bool = False,
     ) -> list[dict[str, Any]]:
         """Deterministic temporal & strict as-of query over raw Observed measurements."""
         clauses = ["1=1"]
         params: list[Any] = []
+        if not include_synthetic_geometry:
+            clauses.append("s.boundary_source != 'synthetic_test_geometry'")
         if unit_id is not None:
             clauses.append("o.unit_id = ?")
             params.append(unit_id)
@@ -546,10 +562,13 @@ class SpatiotemporalMemoryStore:
             clauses.append("o.acquisition_date <= ?")
             params.append(end_date)
         if as_of_date is not None:
-            clauses.append("o.acquisition_date <= ? AND o.observation_cutoff_date <= ?")
-            params.extend([as_of_date, as_of_date])
+            clauses.append(
+                "o.acquisition_date <= ? AND o.observation_cutoff_date <= ? "
+                "AND substr(o.available_at, 1, 10) <= ?"
+            )
+            params.extend([as_of_date, as_of_date, as_of_date])
         sql = (
-            "SELECT o.*, s.tile, s.patch_id, s.fold, s.native_crs "
+            "SELECT o.*, s.tile, s.patch_id, s.fold, s.native_crs, s.boundary_source "
             "FROM observed_measurements o "
             "JOIN spatial_units s ON o.unit_id = s.unit_id "
             f"WHERE {' AND '.join(clauses)} "
@@ -564,26 +583,34 @@ class SpatiotemporalMemoryStore:
         source_observation_id: str | None = None,
         transform_name: str | None = None,
         as_of_date: str | None = None,
+        include_synthetic_geometry: bool = False,
     ) -> list[dict[str, Any]]:
         """Deterministic query over derived spectral indices with strict as-of cutoff."""
         clauses = ["1=1"]
         params: list[Any] = []
+        if not include_synthetic_geometry:
+            clauses.append("s.boundary_source != 'synthetic_test_geometry'")
         if unit_id is not None:
-            clauses.append("unit_id = ?")
+            clauses.append("d.unit_id = ?")
             params.append(unit_id)
         if source_observation_id is not None:
-            clauses.append("source_observation_id = ?")
+            clauses.append("d.source_observation_id = ?")
             params.append(source_observation_id)
         if transform_name is not None:
-            clauses.append("transform_name = ?")
+            clauses.append("d.transform_name = ?")
             params.append(transform_name)
         if as_of_date is not None:
-            clauses.append("acquisition_date <= ? AND observation_cutoff_date <= ?")
-            params.extend([as_of_date, as_of_date])
+            clauses.append(
+                "d.acquisition_date <= ? AND d.observation_cutoff_date <= ? "
+                "AND substr(d.available_at, 1, 10) <= ?"
+            )
+            params.extend([as_of_date, as_of_date, as_of_date])
         sql = (
-            "SELECT * FROM derived_spectral_features "
+            "SELECT d.*, s.tile, s.boundary_source "
+            "FROM derived_spectral_features d "
+            "JOIN spatial_units s ON d.unit_id = s.unit_id "
             f"WHERE {' AND '.join(clauses)} "
-            "ORDER BY acquisition_date ASC, derived_id ASC"
+            "ORDER BY d.acquisition_date ASC, d.derived_id ASC"
         )
         return self._rows_to_dicts(sql, params)
 
@@ -594,10 +621,13 @@ class SpatiotemporalMemoryStore:
         tile: str | None = None,
         routing_strategy: str | None = None,
         as_of_date: str | None = None,
+        include_synthetic_geometry: bool = False,
     ) -> list[dict[str, Any]]:
-        """Deterministic query over AI-Estimated outputs with strict as-of observation cutoff."""
+        """Deterministic query over AI-Estimated outputs with strict as-of cutoff."""
         clauses = ["1=1"]
         params: list[Any] = []
+        if not include_synthetic_geometry:
+            clauses.append("s.boundary_source != 'synthetic_test_geometry'")
         if unit_id is not None:
             clauses.append("p.unit_id = ?")
             params.append(unit_id)
@@ -608,8 +638,10 @@ class SpatiotemporalMemoryStore:
             clauses.append("p.routing_strategy = ?")
             params.append(routing_strategy)
         if as_of_date is not None:
-            clauses.append("p.observation_cutoff_date <= ?")
-            params.append(as_of_date)
+            clauses.append(
+                "p.observation_cutoff_date <= ? AND substr(p.available_at, 1, 10) <= ?"
+            )
+            params.extend([as_of_date, as_of_date])
         sql = (
             "SELECT p.*, s.tile, s.patch_id, s.fold, s.native_crs, s.boundary_source "
             "FROM ai_estimated_predictions p "
@@ -625,23 +657,31 @@ class SpatiotemporalMemoryStore:
         unit_id: str | None = None,
         simulator_name: str | None = None,
         as_of_date: str | None = None,
+        include_synthetic_geometry: bool = False,
     ) -> list[dict[str, Any]]:
         """Deterministic query over schema-ready Simulated outputs with strict as-of cutoff."""
         clauses = ["1=1"]
         params: list[Any] = []
+        if not include_synthetic_geometry:
+            clauses.append("s.boundary_source != 'synthetic_test_geometry'")
         if unit_id is not None:
-            clauses.append("unit_id = ?")
+            clauses.append("sim.unit_id = ?")
             params.append(unit_id)
         if simulator_name is not None:
-            clauses.append("simulator_name = ?")
+            clauses.append("sim.simulator_name = ?")
             params.append(simulator_name)
         if as_of_date is not None:
-            clauses.append("forcing_observation_cutoff_date <= ?")
-            params.append(as_of_date)
+            clauses.append(
+                "sim.forcing_observation_cutoff_date <= ? "
+                "AND substr(sim.available_at, 1, 10) <= ?"
+            )
+            params.extend([as_of_date, as_of_date])
         sql = (
-            "SELECT * FROM simulated_outputs "
+            "SELECT sim.*, s.tile, s.boundary_source "
+            "FROM simulated_outputs sim "
+            "JOIN spatial_units s ON sim.unit_id = s.unit_id "
             f"WHERE {' AND '.join(clauses)} "
-            "ORDER BY forcing_observation_cutoff_date ASC, simulation_id ASC"
+            "ORDER BY sim.forcing_observation_cutoff_date ASC, sim.simulation_id ASC"
         )
         return self._rows_to_dicts(sql, params)
 

@@ -31,6 +31,7 @@ def export_layer_geoparquet(
     output_path: Path,
     *,
     as_of_date: str | None = None,
+    include_synthetic_geometry: bool = False,
 ) -> dict[str, Any]:
     """Export a single provenance layer joined with spatial_units to GeoParquet 1.1.0."""
     if layer not in LAYER_TO_TABLE:
@@ -39,16 +40,25 @@ def export_layer_geoparquet(
 
     clauses = ["1=1"]
     params: list[Any] = []
+    if not include_synthetic_geometry:
+        clauses.append("s.boundary_source != 'synthetic_test_geometry'")
     if as_of_date is not None:
         if layer in ("observed", "observed_derived"):
-            clauses.append("t.acquisition_date <= ? AND t.observation_cutoff_date <= ?")
-            params.extend([as_of_date, as_of_date])
+            clauses.append(
+                "t.acquisition_date <= ? AND t.observation_cutoff_date <= ? "
+                "AND substr(t.available_at, 1, 10) <= ?"
+            )
+            params.extend([as_of_date, as_of_date, as_of_date])
         elif layer == "ai_estimated":
-            clauses.append("t.observation_cutoff_date <= ?")
-            params.append(as_of_date)
+            clauses.append(
+                "t.observation_cutoff_date <= ? AND substr(t.available_at, 1, 10) <= ?"
+            )
+            params.extend([as_of_date, as_of_date])
         else:
-            clauses.append("t.forcing_observation_cutoff_date <= ?")
-            params.append(as_of_date)
+            clauses.append(
+                "t.forcing_observation_cutoff_date <= ? AND substr(t.available_at, 1, 10) <= ?"
+            )
+            params.extend([as_of_date, as_of_date])
 
     order_col = {
         "observed": "t.observation_id",
@@ -163,15 +173,38 @@ def create_memory_snapshot(
     shutil.copy2(store.db_path, tmp_db)
     os.replace(tmp_db, dst_db)
 
+    ext_rows = store.conn.execute(
+        "SELECT artifact_id, provenance_layer, relative_path, sha256, size_bytes "
+        "FROM artifact_registry ORDER BY artifact_id ASC"
+    ).fetchall()
+    external_deps = [
+        {
+            "artifact_id": str(r[0]),
+            "provenance_layer": str(r[1]),
+            "relative_path": str(r[2]),
+            "sha256": str(r[3]),
+            "size_bytes": int(r[4]),
+        }
+        for r in ext_rows
+    ]
+
     manifest = {
         "schema_version": store.schema_version,
         "snapshot_id": snapshot_id,
         "created_utc": datetime.now(UTC).isoformat(),
+        "self_contained": len(external_deps) == 0,
+        "recovery_scope_note": (
+            "Database-only snapshot; full recovery requires the external SHA-256-indexed "
+            "raster/bundle artifacts listed in external_artifact_dependencies."
+            if external_deps
+            else "No external artifact dependencies registered."
+        ),
         "db_file": db_filename,
         "size_bytes": dst_db.stat().st_size,
         "sha256": compute_sha256(dst_db),
         "row_counts": store.layer_row_counts(),
         "table_digests": store.compute_table_digests(),
+        "external_artifact_dependencies": external_deps,
     }
     manifest_path = snapshot_dir / "snapshot_manifest.json"
     tmp_manifest = snapshot_dir / "snapshot_manifest.json.tmp"
@@ -183,8 +216,10 @@ def create_memory_snapshot(
 def verify_and_restore_memory_snapshot(
     snapshot_dir: Path,
     restore_db_path: Path,
+    *,
+    artifact_root: Path | None = None,
 ) -> dict[str, Any]:
-    """Verify snapshot SHA-256, restore atomically, and confirm exact table digests."""
+    """Verify snapshot SHA-256, restore atomically, and validate external artifact dependencies."""
     manifest_path = snapshot_dir / "snapshot_manifest.json"
     if not manifest_path.exists():
         raise FileNotFoundError(f"Missing snapshot_manifest.json in {snapshot_dir}")
@@ -203,6 +238,20 @@ def verify_and_restore_memory_snapshot(
         raise ValueError(
             f"Snapshot SHA-256 mismatch: expected {manifest['sha256']}, got {actual_sha}"
         )
+
+    if artifact_root is not None:
+        for dep in manifest.get("external_artifact_dependencies", []):
+            dep_path = artifact_root / str(dep["relative_path"])
+            if not dep_path.exists():
+                raise FileNotFoundError(
+                    f"Missing external artifact dependency '{dep['artifact_id']}': {dep_path}"
+                )
+            dep_sha = compute_sha256(dep_path)
+            if dep_sha != str(dep["sha256"]):
+                raise ValueError(
+                    f"External artifact SHA-256 mismatch for '{dep['artifact_id']}': "
+                    f"expected {dep['sha256']}, got {dep_sha}"
+                )
 
     restore_db_path.parent.mkdir(parents=True, exist_ok=True)
     tmp_restore = restore_db_path.with_suffix(restore_db_path.suffix + ".tmp")

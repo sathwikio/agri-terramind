@@ -222,9 +222,11 @@ def main() -> None:
             ),
             provenance_layer="ai_estimated",
             artifact_type="system1_val_fold4_probability_bundle",
-            relative_path="checkpoints/v0.5.0-m3/m3.1_val_fold4_inference/bundle_manifest.json",
+            relative_path=(
+                "checkpoints/v0.5.0-m3/m3.1_val_fold4_inference/val_fold4_inference_evidence.json"
+            ),
             sha256=val_infer_integrity.verified_files["val_fold4_inference_evidence.json"],
-            size_bytes=sum(val_infer_integrity.file_sizes.values()),
+            size_bytes=val_infer_integrity.file_sizes["val_fold4_inference_evidence.json"],
             metadata={"run_id": val_infer_integrity.run_id},
         )
         lgbm_lin_ref = ModelLineageReference(
@@ -256,7 +258,7 @@ def main() -> None:
                         unit_type="patch",
                         spatial=sp,
                         geometry_wkt=wkt,
-                        boundary_source="pastis_reference_annotation",
+                        boundary_source="synthetic_test_geometry",
                     )
                 )
 
@@ -339,29 +341,42 @@ def main() -> None:
         dup_status = store.register_artifact(obs_art)
         assert dup_status == "duplicate_identical"
 
-        # 4. Measure actual query latencies (spatial, temporal, strict as-of)
+        # Verify synthetic geometry is excluded by default from real-world queries
+        assert len(store.query_spatial_units()) == 0
+        assert len(store.query_observed()) == 0
+        assert len(store.query_ai_estimated()) == 0
+
+        # 4. Measure actual query latencies (explicit synthetic-fixture opt-in)
         t0 = time.perf_counter()
-        spatial_rows = store.query_spatial_units(tile="t31tfm", fold=4)
+        spatial_rows = store.query_spatial_units(
+            tile="t31tfm", fold=4, include_synthetic_geometry=True
+        )
         q_spatial_ms = round((time.perf_counter() - t0) * 1000.0, 3)
 
         t0 = time.perf_counter()
-        obs_as_of_mid = store.query_observed(as_of_date="2019-04-30")
+        obs_as_of_mid = store.query_observed(
+            as_of_date="2019-04-30", include_synthetic_geometry=True
+        )
         q_obs_as_of_ms = round((time.perf_counter() - t0) * 1000.0, 3)
         assert all(r["acquisition_date"] <= "2019-04-30" for r in obs_as_of_mid)
 
         t0 = time.perf_counter()
-        ai_all = store.query_ai_estimated(routing_strategy="uncertainty_gated_fusion")
+        ai_all = store.query_ai_estimated(
+            routing_strategy="uncertainty_gated_fusion", include_synthetic_geometry=True
+        )
         q_ai_ms = round((time.perf_counter() - t0) * 1000.0, 3)
         assert len(ai_all) == 20
         assert all(int(r["abstained_sentinel_id"]) == ABSTAINED_CLASS_ID for r in ai_all)
 
-        # 5. GeoParquet export & round-trip verification
+        # 5. GeoParquet export & round-trip verification (explicit synthetic-fixture opt-in)
         export_dir = M3_2_RUNTIME_DIR / "geoparquet"
         geoparquet_reports: dict[str, Any] = {}
         for layer in ("observed", "observed_derived", "ai_estimated"):
             t0 = time.perf_counter()
             out_pq = export_dir / f"{layer}_val_fold4.parquet"
-            rep = export_layer_geoparquet(store, layer, out_pq)  # type: ignore[arg-type]
+            rep = export_layer_geoparquet(
+                store, layer, out_pq, include_synthetic_geometry=True  # type: ignore[arg-type]
+            )
             tbl, geo_m, prov_m = read_geoparquet_with_metadata(out_pq)
             assert tbl.num_rows == rep["row_count"]
             assert geo_m["version"] == "1.1.0"
@@ -385,7 +400,7 @@ def main() -> None:
 
     t0 = time.perf_counter()
     restored_path = M3_2_RUNTIME_DIR / "restored_verify.duckdb"
-    verify_and_restore_memory_snapshot(snap_dir, restored_path)
+    verify_and_restore_memory_snapshot(snap_dir, restored_path, artifact_root=REPO_ROOT)
     restore_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
     db_size_bytes = db_path.stat().st_size
@@ -393,6 +408,7 @@ def main() -> None:
         ds_integrity.file_sizes["pastis_100_t6_screened.npz"]
         + sum(val_infer_integrity.file_sizes.values())
     )
+    combined_bytes = db_size_bytes + external_raster_bytes
 
     STAGED_OUT_DIR.mkdir(parents=True, exist_ok=True)
     eval_record = {
@@ -407,22 +423,27 @@ def main() -> None:
             "numpy": np.__version__,
         },
         "schema_version": SCHEMA_VERSION,
+        "geometry_provenance_note": (
+            "Local Val Fold 4 benchmark uses explicitly tagged synthetic_test_geometry patch "
+            "polygons because PASTIS metadata.geojson is not stored locally. Real-world queries "
+            "exclude synthetic_test_geometry by default."
+        ),
         "test_fold5_accessed": False,
         "retraining_performed": False,
         "remote_compute_used": False,
         "row_counts": row_counts,
         "table_digests": table_digests,
-        "storage_efficiency": {
+        "storage_footprint": {
             "duckdb_file_bytes": db_size_bytes,
             "duckdb_file_mib": round(db_size_bytes / (1024 * 1024), 4),
             "external_raster_artifacts_bytes": external_raster_bytes,
             "external_raster_artifacts_mib": round(external_raster_bytes / (1024 * 1024), 2),
-            "compression_avoidance_ratio": round(
-                external_raster_bytes / max(1, db_size_bytes), 2
-            ),
+            "combined_storage_bytes": combined_bytes,
+            "combined_storage_mib": round(combined_bytes / (1024 * 1024), 2),
             "design_rationale": (
-                "Dense raster arrays stay in SHA-256-indexed external artifacts; DuckDB stores "
-                "relational patch/parcel summaries, provenance, uncertainty, and abstention."
+                "Database size, external SHA-256-indexed raster artifact size, and combined "
+                "storage are reported separately. Keeping dense rasters external avoids "
+                "duplicating pixels inside DuckDB, but the database snapshot is not self-contained."
             ),
         },
         "measured_performance_ms": {
@@ -449,9 +470,9 @@ def main() -> None:
     print("=== M3.2 Spatiotemporal Memory Benchmark (Val Fold 4, Local DuckDB) ===")
     print(f"Row counts : {row_counts}")
     print(
-        f"Storage    : DuckDB={eval_record['storage_efficiency']['duckdb_file_mib']} MiB "
-        f"vs external rasters={eval_record['storage_efficiency']['external_raster_artifacts_mib']} MiB "
-        f"({eval_record['storage_efficiency']['compression_avoidance_ratio']}x avoided duplication)"
+        f"Storage    : DuckDB={eval_record['storage_footprint']['duckdb_file_mib']} MiB, "
+        f"external rasters={eval_record['storage_footprint']['external_raster_artifacts_mib']} MiB, "
+        f"combined={eval_record['storage_footprint']['combined_storage_mib']} MiB"
     )
     print(f"Latency ms : {eval_record['measured_performance_ms']}")
     print(f"GeoParquet : { {k: v['size_bytes'] for k, v in geoparquet_reports.items()} }")

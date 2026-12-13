@@ -80,7 +80,12 @@ MIGRATION_V1 = SchemaMigration(
             maxy DOUBLE,
             geometry_wkt VARCHAR NOT NULL,
             boundary_source VARCHAR NOT NULL CHECK (
-                boundary_source IN ('pastis_reference_annotation', 'inferred_deployment')
+                boundary_source IN (
+                    'official_reference_footprint',
+                    'reference_parcel_annotation',
+                    'ai_inferred_geometry',
+                    'synthetic_test_geometry'
+                )
             ),
             payload_sha256 VARCHAR NOT NULL
         )
@@ -111,6 +116,7 @@ MIGRATION_V1 = SchemaMigration(
             provenance_layer VARCHAR NOT NULL CHECK (provenance_layer = 'observed'),
             acquisition_date VARCHAR NOT NULL,
             observation_cutoff_date VARCHAR NOT NULL,
+            available_at VARCHAR NOT NULL,
             displacement_days INTEGER NOT NULL CHECK (displacement_days >= 0),
             date_provenance VARCHAR NOT NULL,
             band_summary_stats_json VARCHAR NOT NULL,
@@ -136,6 +142,8 @@ MIGRATION_V1 = SchemaMigration(
             provenance_layer VARCHAR NOT NULL CHECK (provenance_layer = 'observed_derived'),
             acquisition_date VARCHAR NOT NULL,
             observation_cutoff_date VARCHAR NOT NULL,
+            generated_at VARCHAR NOT NULL,
+            available_at VARCHAR NOT NULL,
             transform_name VARCHAR NOT NULL,
             transform_version VARCHAR NOT NULL,
             transform_params_json VARCHAR NOT NULL,
@@ -156,8 +164,12 @@ MIGRATION_V1 = SchemaMigration(
             abstained_sentinel_id INTEGER NOT NULL CHECK (abstained_sentinel_id = 255),
             acquisition_dates_json VARCHAR NOT NULL,
             observation_cutoff_date VARCHAR NOT NULL,
+            generated_at VARCHAR NOT NULL,
+            available_at VARCHAR NOT NULL,
             date_provenance VARCHAR NOT NULL,
             routing_strategy VARCHAR NOT NULL,
+            routing_config_sha256 VARCHAR,
+            capability_profile_sha256s_json VARCHAR NOT NULL,
             accepted_class_pixel_counts_json VARCHAR NOT NULL,
             abstained_pixel_count BIGINT NOT NULL CHECK (abstained_pixel_count >= 0),
             abstention_rate DOUBLE NOT NULL CHECK (
@@ -193,6 +205,8 @@ MIGRATION_V1 = SchemaMigration(
             simulator_name VARCHAR NOT NULL,
             simulator_version VARCHAR NOT NULL,
             forcing_observation_cutoff_date VARCHAR NOT NULL,
+            generated_at VARCHAR NOT NULL,
+            available_at VARCHAR NOT NULL,
             parameter_set_sha256 VARCHAR NOT NULL CHECK (length(parameter_set_sha256) = 64),
             input_observed_ids_json VARCHAR NOT NULL,
             input_ai_estimated_ids_json VARCHAR NOT NULL,

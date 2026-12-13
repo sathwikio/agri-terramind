@@ -15,7 +15,12 @@ from agri_terramind.perception.router import ABSTAINED_CLASS_ID, RoutedPredictio
 
 MemoryProvenanceLayer = Literal["observed", "observed_derived", "ai_estimated", "simulated"]
 SpatialUnitType = Literal["patch", "parcel"]
-BoundarySource = Literal["pastis_reference_annotation", "inferred_deployment"]
+BoundarySource = Literal[
+    "official_reference_footprint",
+    "reference_parcel_annotation",
+    "ai_inferred_geometry",
+    "synthetic_test_geometry",
+]
 
 VALID_PROVENANCE_LAYERS: tuple[str, ...] = (
     "observed",
@@ -24,8 +29,10 @@ VALID_PROVENANCE_LAYERS: tuple[str, ...] = (
     "simulated",
 )
 VALID_BOUNDARY_SOURCES: tuple[str, ...] = (
-    "pastis_reference_annotation",
-    "inferred_deployment",
+    "official_reference_footprint",
+    "reference_parcel_annotation",
+    "ai_inferred_geometry",
+    "synthetic_test_geometry",
 )
 
 
@@ -47,6 +54,13 @@ def compute_payload_sha256(payload: dict[str, Any]) -> str:
 def _validate_iso_date(value: str, field_name: str) -> None:
     if len(value) != 10 or value[4] != "-" or value[7] != "-":
         raise ValueError(f"{field_name} must be ISO YYYY-MM-DD, got '{value}'")
+
+
+def _validate_iso_timestamp_or_date(value: str, field_name: str) -> str:
+    """Validate ISO YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS... and return YYYY-MM-DD prefix."""
+    if len(value) < 10 or value[4] != "-" or value[7] != "-":
+        raise ValueError(f"{field_name} must start with ISO YYYY-MM-DD, got '{value}'")
+    return value[:10]
 
 
 def _validate_unit_interval(value: float, field_name: str) -> None:
@@ -155,6 +169,7 @@ class ObservedMeasurementRecord:
     shadow_fraction: float = 0.0
     displacement_days: int = 0
     artifact_id: str | None = None
+    available_at: str | None = None
     provenance_layer: Literal["observed"] = "observed"
 
     def __post_init__(self) -> None:
@@ -167,6 +182,13 @@ class ObservedMeasurementRecord:
                 f"Future observation leakage: acquisition_date={self.acquisition_date} "
                 f"> observation_cutoff_date={self.observation_cutoff_date}"
             )
+        if self.available_at is not None:
+            avail_day = _validate_iso_timestamp_or_date(self.available_at, "available_at")
+            if avail_day < self.acquisition_date:
+                raise ValueError(
+                    f"Temporal inconsistency: available_at={self.available_at} "
+                    f"precedes acquisition_date={self.acquisition_date}"
+                )
         if not self.date_provenance or not self.date_provenance.strip():
             raise ValueError("date_provenance must be non-empty")
         if not self.band_summary_stats:
@@ -177,6 +199,10 @@ class ObservedMeasurementRecord:
         if self.displacement_days < 0:
             raise ValueError(f"displacement_days must be >= 0, got {self.displacement_days}")
 
+    @property
+    def effective_available_at(self) -> str:
+        return self.available_at or self.observation_cutoff_date
+
     def canonical_dict(self) -> dict[str, Any]:
         return {
             "observation_id": self.observation_id,
@@ -184,6 +210,7 @@ class ObservedMeasurementRecord:
             "provenance_layer": self.provenance_layer,
             "acquisition_date": self.acquisition_date,
             "observation_cutoff_date": self.observation_cutoff_date,
+            "available_at": self.effective_available_at,
             "displacement_days": self.displacement_days,
             "date_provenance": self.date_provenance,
             "band_summary_stats": self.band_summary_stats,
@@ -208,6 +235,8 @@ class DerivedSpectralFeatureRecord:
     transform_params: dict[str, Any]
     index_summary_stats: dict[str, dict[str, float]]
     artifact_id: str | None = None
+    generated_at: str | None = None
+    available_at: str | None = None
     provenance_layer: Literal["observed_derived"] = "observed_derived"
 
     def __post_init__(self) -> None:
@@ -222,10 +251,27 @@ class DerivedSpectralFeatureRecord:
                 f"Future derived feature leakage: acquisition_date={self.acquisition_date} "
                 f"> observation_cutoff_date={self.observation_cutoff_date}"
             )
+        if self.generated_at is not None:
+            _validate_iso_timestamp_or_date(self.generated_at, "generated_at")
+        if self.available_at is not None:
+            avail_day = _validate_iso_timestamp_or_date(self.available_at, "available_at")
+            if avail_day < self.acquisition_date:
+                raise ValueError(
+                    f"Temporal inconsistency: available_at={self.available_at} "
+                    f"< acquisition_date={self.acquisition_date}"
+                )
         if not self.transform_name or not self.transform_version:
             raise ValueError("transform_name and transform_version must be non-empty")
         if not self.index_summary_stats:
             raise ValueError("index_summary_stats must not be empty")
+
+    @property
+    def effective_generated_at(self) -> str:
+        return self.generated_at or self.observation_cutoff_date
+
+    @property
+    def effective_available_at(self) -> str:
+        return self.available_at or self.effective_generated_at
 
     def canonical_dict(self) -> dict[str, Any]:
         return {
@@ -235,6 +281,8 @@ class DerivedSpectralFeatureRecord:
             "provenance_layer": self.provenance_layer,
             "acquisition_date": self.acquisition_date,
             "observation_cutoff_date": self.observation_cutoff_date,
+            "generated_at": self.effective_generated_at,
+            "available_at": self.effective_available_at,
             "transform_name": self.transform_name,
             "transform_version": self.transform_version,
             "transform_params": self.transform_params,
@@ -266,6 +314,10 @@ class AIEstimatedPredictionRecord:
     provenance: dict[str, Any]
     secondary_lineage_id: str | None = None
     artifact_id: str | None = None
+    routing_config_sha256: str | None = None
+    capability_profile_sha256s: dict[str, str] = field(default_factory=dict)
+    generated_at: str | None = None
+    available_at: str | None = None
     abstained_sentinel_id: Literal[255] = 255
     provenance_layer: Literal["ai_estimated"] = "ai_estimated"
 
@@ -290,6 +342,20 @@ class AIEstimatedPredictionRecord:
                 raise ValueError(
                     f"Future date leakage: {d} > cutoff {self.observation_cutoff_date}"
                 )
+        if self.generated_at is not None:
+            gen_day = _validate_iso_timestamp_or_date(self.generated_at, "generated_at")
+            if gen_day < self.observation_cutoff_date:
+                raise ValueError(
+                    f"Temporal inconsistency: generated_at={self.generated_at} "
+                    f"precedes observation_cutoff_date={self.observation_cutoff_date}"
+                )
+        if self.available_at is not None:
+            avail_day = _validate_iso_timestamp_or_date(self.available_at, "available_at")
+            if avail_day < self.observation_cutoff_date:
+                raise ValueError(
+                    f"Temporal inconsistency: available_at={self.available_at} "
+                    f"precedes observation_cutoff_date={self.observation_cutoff_date}"
+                )
         if self.abstained_pixel_count < 0:
             raise ValueError("abstained_pixel_count must be >= 0")
         _validate_unit_interval(self.abstention_rate, "abstention_rate")
@@ -299,7 +365,29 @@ class AIEstimatedPredictionRecord:
         _validate_unit_interval(self.mean_predictive_entropy, "mean_predictive_entropy")
         _validate_unit_interval(self.mean_max_probability, "mean_max_probability")
         _validate_unit_interval(self.rare_class_caution_fraction, "rare_class_caution_fraction")
-        # Ensure abstained pixels are explicitly counted under sentinel '255' if present
+        # Routed multi-model predictions must retain both model lineages, profiles & routing config
+        if self.routing_strategy in (
+            "capability_weighted_prob",
+            "uncertainty_gated_fusion",
+            "class_specialist_switch",
+        ):
+            if not self.secondary_lineage_id:
+                raise ValueError(
+                    f"Routed strategy '{self.routing_strategy}' requires secondary_lineage_id"
+                )
+            if not self.routing_config_sha256 or len(self.routing_config_sha256) != 64:
+                raise ValueError(
+                    f"Routed strategy '{self.routing_strategy}' requires 64-char "
+                    f"routing_config_sha256"
+                )
+            if (
+                "lightgbm_profile_sha256" not in self.capability_profile_sha256s
+                or "terramind_profile_sha256" not in self.capability_profile_sha256s
+            ):
+                raise ValueError(
+                    f"Routed strategy '{self.routing_strategy}' requires both "
+                    f"lightgbm_profile_sha256 and terramind_profile_sha256"
+                )
         sentinel_key = str(ABSTAINED_CLASS_ID)
         if self.abstained_pixel_count > 0:
             if self.accepted_class_pixel_counts.get(sentinel_key) != self.abstained_pixel_count:
@@ -308,6 +396,14 @@ class AIEstimatedPredictionRecord:
                     f"equal abstained_pixel_count ({self.abstained_pixel_count})"
                 )
 
+    @property
+    def effective_generated_at(self) -> str:
+        return self.generated_at or self.observation_cutoff_date
+
+    @property
+    def effective_available_at(self) -> str:
+        return self.available_at or self.effective_generated_at
+
     @classmethod
     def from_routed_record(
         cls,
@@ -315,8 +411,10 @@ class AIEstimatedPredictionRecord:
         *,
         unit_id: str,
         primary_lineage_id: str,
-        secondary_lineage_id: str | None = None,
+        secondary_lineage_id: str,
         artifact_id: str | None = None,
+        generated_at: str | None = None,
+        available_at: str | None = None,
     ) -> AIEstimatedPredictionRecord:
         """Build an AI-Estimated memory record directly from a validated M3.1 routed record."""
         vals, cnts = np.unique(routed.accepted_class, return_counts=True)
@@ -325,6 +423,11 @@ class AIEstimatedPredictionRecord:
         cutoff = routed.temporal.max_date or routed.temporal.acquisition_dates[-1]
         strategy = str(routed.evidence_provenance["routing_strategy"])
         cfg_sha = str(routed.evidence_provenance["routing_config_sha256"])
+        cap_profs = routed.evidence_provenance["capability_profiles"]
+        cap_shas = {
+            "lightgbm_profile_sha256": str(cap_profs["lightgbm_profile_sha256"]),
+            "terramind_profile_sha256": str(cap_profs["terramind_profile_sha256"]),
+        }
         pred_id = compute_evidence_id(
             "pred",
             {
@@ -344,6 +447,10 @@ class AIEstimatedPredictionRecord:
             lineage_id=primary_lineage_id,
             secondary_lineage_id=secondary_lineage_id,
             artifact_id=artifact_id,
+            routing_config_sha256=cfg_sha,
+            capability_profile_sha256s=cap_shas,
+            generated_at=generated_at,
+            available_at=available_at,
             acquisition_dates=routed.temporal.acquisition_dates,
             observation_cutoff_date=cutoff,
             date_provenance=routed.temporal.date_provenance,
@@ -367,10 +474,14 @@ class AIEstimatedPredictionRecord:
             "lineage_id": self.lineage_id,
             "secondary_lineage_id": self.secondary_lineage_id,
             "artifact_id": self.artifact_id,
+            "routing_config_sha256": self.routing_config_sha256,
+            "capability_profile_sha256s": self.capability_profile_sha256s,
             "provenance_layer": self.provenance_layer,
             "abstained_sentinel_id": self.abstained_sentinel_id,
             "acquisition_dates": list(self.acquisition_dates),
             "observation_cutoff_date": self.observation_cutoff_date,
+            "generated_at": self.effective_generated_at,
+            "available_at": self.effective_available_at,
             "date_provenance": self.date_provenance,
             "routing_strategy": self.routing_strategy,
             "accepted_class_pixel_counts": self.accepted_class_pixel_counts,
@@ -400,6 +511,8 @@ class SimulatedOutputRecord:
     input_ai_estimated_ids: tuple[str, ...]
     output_variables: dict[str, float]
     artifact_id: str | None = None
+    generated_at: str | None = None
+    available_at: str | None = None
     provenance_layer: Literal["simulated"] = "simulated"
 
     def __post_init__(self) -> None:
@@ -408,10 +521,27 @@ class SimulatedOutputRecord:
         _validate_iso_date(
             self.forcing_observation_cutoff_date, "forcing_observation_cutoff_date"
         )
+        if self.generated_at is not None:
+            _validate_iso_timestamp_or_date(self.generated_at, "generated_at")
+        if self.available_at is not None:
+            avail_day = _validate_iso_timestamp_or_date(self.available_at, "available_at")
+            if avail_day < self.forcing_observation_cutoff_date:
+                raise ValueError(
+                    f"Temporal inconsistency: available_at={self.available_at} "
+                    f"< forcing_observation_cutoff_date={self.forcing_observation_cutoff_date}"
+                )
         if not self.simulator_name or not self.simulator_version:
             raise ValueError("simulator_name and simulator_version must be non-empty")
         if len(self.parameter_set_sha256) != 64:
             raise ValueError("parameter_set_sha256 must be 64 hex chars")
+
+    @property
+    def effective_generated_at(self) -> str:
+        return self.generated_at or self.forcing_observation_cutoff_date
+
+    @property
+    def effective_available_at(self) -> str:
+        return self.available_at or self.effective_generated_at
 
     def canonical_dict(self) -> dict[str, Any]:
         return {
@@ -421,6 +551,8 @@ class SimulatedOutputRecord:
             "simulator_name": self.simulator_name,
             "simulator_version": self.simulator_version,
             "forcing_observation_cutoff_date": self.forcing_observation_cutoff_date,
+            "generated_at": self.effective_generated_at,
+            "available_at": self.effective_available_at,
             "parameter_set_sha256": self.parameter_set_sha256,
             "input_observed_ids": list(self.input_observed_ids),
             "input_ai_estimated_ids": list(self.input_ai_estimated_ids),
