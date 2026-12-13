@@ -170,8 +170,25 @@
 
 ---
 
-## 3. Automated Test Suite & Coverage Status (`feat/m4-system2-sim-integration-eval`)
-- **Test count:** `69` passing tests (`65` M0–M3 tests + `4` offline M4 WOFOST/PCSE & System 2 simulation tests in `tests/test_wofost_simulation.py`, executed in GitHub Actions CI with `--extra dev --extra sim`) at **93% coverage** of `src/agri_terramind/`, `0` warnings, `ruff` & `mypy` green.
+### Milestone M5 — Interactive 3D Agricultural Digital Twin Design & Browser Evaluation (`feat/m5-interactive-3d-digital-twin`)
+- **Architecture:** Deterministic static bundle exporter (`src/agri_terramind/twin/exporter.py`, `scripts/export_m5_twin_bundle.py`) generating `385` SHA-256-verified static assets (`9.62 MiB`, `20` Test Fold 5 units, `ground_truth_excluded=True`) consumed by a lightweight `Vite + React 19 + TypeScript + MapLibre GL JS 5` scientific workstation (`web/`). Zero new backend servers, databases, AI models, simulators, or paid resources.
+- **Design Baseline & References:** [DESIGN.md](DESIGN.md) informed by [NASA Worldview](docs/design/references/ref01_nasa_worldview.png), [Copernicus Browser](docs/design/references/ref02_copernicus_docs.png), and CesiumJS 3D terrain principles (URL/notes preserved without restricted screenshot redistribution in [docs/design/references/README.md](docs/design/references/README.md)).
+- **Three Focused Browser Review Cycles (`1440×900` desktop viewport on local MacBook):**
+  1. **Cycle 1 — Geographic & Scientific Correctness ([cycle1_geo_scientific.png](docs/design/reviews/cycle1_geo_scientific.png)):**
+     - *Findings:* WebGL canvas needed `preserveDrawingBuffer: true` + `StrictMode` cleanup reset; `.map-attribution-bar` overlapped the bottom of the left `LayerPanel`; WOFOST SVG charts lacked explicit axis tick labels and `SMFCF`/`SMW` reference lines.
+     - *Corrections:* Enabled `preserveDrawingBuffer`, reset `mapReady` on cleanup, centered `.map-attribution-bar`, and added explicit axis ticks (`6.0`/`3.0`, `24k`/`12k`, `Apr`/`Jun`/`Sep`) and `EC3 SMFCF 0.36` / `SMW 0.15` lines.
+  2. **Cycle 2 — Visual Quality vs. Design References ([cycle2_visual_quality.png](docs/design/reviews/cycle2_visual_quality.png)):**
+     - *Findings:* Carto `@2x.png` returned `"API KEY REQUIRED"` watermarked tiles; MapLibre GL JS v5 `image`/`canvas` sources rendered black under active 3D `setTerrain` drapery (`maplibre-gl-js#3865`).
+     - *Corrections:* Switched basemap to clean watermark-free **Esri World Topographic** (`World_Topo_Map`), and implemented a custom `patch-tile://` `type: "raster"` Web Mercator tile protocol with exact affine 4-corner `EPSG:2154 → WGS84` inverse mapping. Verified full-color 3D terrain draping and sub-pixel alignment of the **A35 motorway** and **Sainte-Croix-en-Plaine** across both Routed Crop Map (`ABSTAINED [255]` diagonal hatch) and Sentinel-2 RGB.
+  3. **Cycle 3 — Interaction Quality & Measured MacBook Performance ([cycle3_interaction_rgb_citation.png](docs/design/reviews/cycle3_interaction_rgb_citation.png)):**
+     - *Verified Interactions:* Instant switching across Observed RGB, Derived NDVI, Routed/LightGBM/TerraMind Crop Maps, Entropy, and JSD; clickable System 2 citation pills (`obs_*`, `drv_*`, `pred_*`, `sim_*`) inspecting DuckDB source records; **`As-Of 2019-06-30`** causal cutoff hiding future S2 dates (`6 → 4`) and all `2019-12-31` WOFOST simulations; explicit non-simulation notice when selecting any of the other 19 patches (tested on Brittany `patch_10018`).
+     - *Measured MacBook Performance:* DOMContentLoaded **`36 ms`**, full page load **`36 ms`**, WebGL 3D terrain frame time **`15.93 ms` (`63 FPS`)**, Vite production build **`1.14 s`** (`364.58 kB` gzipped JS, `12.29 kB` gzipped CSS).
+
+---
+
+## 3. Automated Test Suite & Coverage Status (`feat/m5-interactive-3d-digital-twin`)
+- **Python Test Suite:** `71` passing tests (`69` M0–M4 tests + `2` offline M5 static exporter & zero-GT-leakage tests in `tests/test_m5_twin_exporter.py`, executed in CI with `--extra dev --extra sim`) at **93% coverage** of `src/agri_terramind/`, `0` warnings, `ruff` & `mypy` green.
+- **Frontend Test Suite (`web/`):** `3` passing `vitest` scientific-guard tests (`web/src/guards.test.ts`), `tsc --noEmit` PASS, `vite build` PASS.
 - **Live remote release verification (Colab free CPU):** Confirmed 202-file Bronze reuse (`17.76 s`), zero-warning cloud screening with partial-band `-10000` nodata handling, 10-stage atomic checkpoint execution (`3,825.77 s`) and full verified SHA-256 resume (`33.21 s`).
 - **M2 Attempt 2 Scientific Continuity Requirements (Mandatory):**
   1. Compare TerraMind against `lightgbm_balanced` on the **identical 100-patch dataset** (`per_fold_tile=5`, `seed=42`, `dataset_fp = ddd61c983805`) first.

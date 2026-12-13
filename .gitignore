@@ -25,6 +25,9 @@ coverage.xml
 /data/
 /raw/
 /checkpoints/
+/web/node_modules/
+/web/dist/
+/web/public/data/
 lightning_logs/
 
 # Secrets and local environment configs
