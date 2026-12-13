@@ -24,3 +24,10 @@ redistributed in this repository):
    - Note: Raw GeoTIFF tiles are not redistributed in this repository. Derived
      metrics and visual comparisons in experiments/exp002-multitemporal-crop-baseline/
      are attributed under CC-BY-4.0.
+
+4. PASTIS (Panoptic Agricultural Satellite Time Series)
+   - Source: https://doi.org/10.5281/zenodo.5012942 (https://github.com/VSainteuf/pastis-benchmark)
+   - License: Creative Commons Attribution 4.0 International (CC-BY-4.0)
+   - Note: Raw Sentinel-2 arrays and COGs are excluded from Git. Derived lineage
+     manifests, quality reports, STAC samples, and scientific visualizations in
+     experiments/exp003-pastis-data-foundation/ are attributed under CC-BY-4.0.

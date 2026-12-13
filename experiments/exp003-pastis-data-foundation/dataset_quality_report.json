@@ -1,0 +1,110 @@
+{
+  "pipeline": "pastis-bronze-silver-gold-m1",
+  "generated_utc": "2026-12-13T06:01:42.460015+00:00",
+  "environment": {
+    "hostname": "5310441c548c",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "python": "3.13.18",
+    "cpu_count": 2,
+    "process_ram_rss_mb": 377.39,
+    "system_ram_used_mb": 1138.06,
+    "system_ram_total_mb": 12975.52
+  },
+  "dataset_provenance": {
+    "name": "PASTIS",
+    "doi": "10.5281/zenodo.5012942",
+    "license": "CC-BY-4.0",
+    "archive_md5": "cfc441bf18137ff0bbf4fad58828fb98",
+    "native_crs": "EPSG:2154",
+    "total_patches_in_catalog": 2433,
+    "subset_patches_ingested": 20,
+    "temporal_coverage_all_patches": [
+      "2018-09-17",
+      "2019-10-27"
+    ],
+    "temporal_holdout_supported": false,
+    "temporal_holdout_reason": "PASTIS covers a single agricultural year (Sept 2018 - Nov 2019); cross-year temporal holdout is not supported."
+  },
+  "splits_all_2433_patches": {
+    "train": 1455,
+    "test": 496,
+    "val": 482
+  },
+  "splits_subset": {
+    "train": 12,
+    "val": 4,
+    "test": 4
+  },
+  "tiles_all_2433_patches": {
+    "t31tfm": 723,
+    "t31tfj": 623,
+    "t32ulu": 556,
+    "t30uxv": 531
+  },
+  "data_quality": {
+    "invalid_geometries": 0,
+    "native_crs_verified": "EPSG:2154",
+    "subset_array_checks_passed": 20,
+    "cogs_written": 80,
+    "cogs_validated_ok": 80,
+    "cog_pixel_resolution_range_m": [
+      10.0,
+      10.0
+    ],
+    "stac_validated_objects": 20,
+    "geoparquet_rows": 2433
+  },
+  "native_crs_spatial_leakage_audit_all_2433": {
+    "train_vs_val": {
+      "duplicate_patch_ids": 0,
+      "native_crs_bbox_strict_overlaps": 0,
+      "native_crs_polygon_strict_overlaps": 0,
+      "native_crs_polygon_touching_or_overlapping": 0,
+      "min_centroid_distance_m": 2557.23
+    },
+    "train_vs_test": {
+      "duplicate_patch_ids": 0,
+      "native_crs_bbox_strict_overlaps": 0,
+      "native_crs_polygon_strict_overlaps": 0,
+      "native_crs_polygon_touching_or_overlapping": 0,
+      "min_centroid_distance_m": 2557.37
+    },
+    "val_vs_test": {
+      "duplicate_patch_ids": 0,
+      "native_crs_bbox_strict_overlaps": 0,
+      "native_crs_polygon_strict_overlaps": 0,
+      "native_crs_polygon_touching_or_overlapping": 0,
+      "min_centroid_distance_m": 2557.66
+    }
+  },
+  "subset_class_distribution_pct": {
+    "Background": 4.88,
+    "Meadow": 13.02,
+    "Soft winter wheat": 14.03,
+    "Corn": 6.45,
+    "Winter barley": 5.57,
+    "Winter rapeseed": 6.36,
+    "Spring barley": 2.56,
+    "Sunflower": 6.49,
+    "Beet": 1.13,
+    "Winter triticale": 0.68,
+    "Winter durum wheat": 4.22,
+    "Fruits, vegetables, flowers": 1.83,
+    "Potatoes": 1.24,
+    "Leguminous fodder": 1.08,
+    "Soybeans": 3.79,
+    "Orchard": 0.48,
+    "Mixed cereal": 0.17,
+    "Sorghum": 0.68,
+    "Void label": 25.34
+  },
+  "timings_and_storage": {
+    "bronze_sec": 1.92,
+    "silver_sec": 6.05,
+    "gold_sec": 10.85,
+    "total_sec": 22.6,
+    "bronze_total_mb": 301.73,
+    "files_downloaded": 0,
+    "files_reused_idempotent": 41
+  }
+}

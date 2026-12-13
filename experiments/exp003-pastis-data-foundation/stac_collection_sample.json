@@ -1,0 +1,139 @@
+{
+  "type": "Collection",
+  "id": "pastis-france-s2l2a-subset",
+  "stac_version": "1.1.0",
+  "description": "PASTIS Sentinel-2 L2A 3-timestep phenological COGs and 19-class crop masks across 4 French regions.",
+  "links": [
+    {
+      "rel": "root",
+      "href": "../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "item",
+      "href": "./pastis_10392/pastis_10392.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "item",
+      "href": "./pastis_20085/pastis_20085.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "item",
+      "href": "./pastis_30013/pastis_30013.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "item",
+      "href": "./pastis_40366/pastis_40366.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "item",
+      "href": "./pastis_10461/pastis_10461.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "item",
+      "href": "./pastis_20364/pastis_20364.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "item",
+      "href": "./pastis_30173/pastis_30173.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "item",
+      "href": "./pastis_40279/pastis_40279.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "item",
+      "href": "./pastis_10063/pastis_10063.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "item",
+      "href": "./pastis_20025/pastis_20025.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "item",
+      "href": "./pastis_30466/pastis_30466.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "item",
+      "href": "./pastis_40416/pastis_40416.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "item",
+      "href": "./pastis_10038/pastis_10038.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "item",
+      "href": "./pastis_20501/pastis_20501.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "item",
+      "href": "./pastis_30347/pastis_30347.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "item",
+      "href": "./pastis_40306/pastis_40306.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "item",
+      "href": "./pastis_10047/pastis_10047.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "item",
+      "href": "./pastis_20392/pastis_20392.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "item",
+      "href": "./pastis_30531/pastis_30531.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "item",
+      "href": "./pastis_40305/pastis_40305.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json"
+    }
+  ],
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -0.5589771484270034,
+          43.42378840651382,
+          7.442418553380675,
+          49.3351197673833
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2018-09-17T00:00:00Z",
+          "2019-10-27T23:59:59Z"
+        ]
+      ]
+    }
+  },
+  "license": "CC-BY-4.0"
+}
