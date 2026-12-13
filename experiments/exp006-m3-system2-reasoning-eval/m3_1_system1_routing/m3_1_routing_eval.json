@@ -1,0 +1,1680 @@
+{
+  "stage_id": "m3.1-system1-routing",
+  "parent_experiment_id": "exp006-m3-system2-reasoning-eval",
+  "status": "staged_for_m3_4_consolidation",
+  "generated_utc": "2026-12-13T17:52:35.178634+00:00",
+  "environment": {
+    "python": "3.14.6",
+    "numpy": "2.5.5"
+  },
+  "scientific_preflight": {
+    "retraining_performed": false,
+    "test_fold5_evaluated": false,
+    "val_fold4_eligible": true,
+    "terramind_val_early_stopping_caveat": "tm_small_ft4_doy_attn_wce did NOT train gradients or norm stats on Val Fold 4, but used Val Fold 4 for best-epoch selection (patience=9); lightgbm_balanced used zero Val Fold 4 feedback during fitting.",
+    "m2_original_vs_preserved_reconciliation": {
+      "lightgbm_balanced": {
+        "original_exp004": {
+          "val_fold4_miou": 0.3478,
+          "test_fold5_miou": 0.3712,
+          "test_classes_averaged": 18
+        },
+        "preserved_v0_4_0": {
+          "val_fold4_miou": 0.3523,
+          "test_fold5_miou": 0.3503,
+          "test_classes_averaged": 19
+        },
+        "measured_causes": [
+          "Sparse false-positive Potatoes predictions on Test Fold 5 (where Potatoes has 0 GT pixels) changed Potatoes IoU from None (excluded) to 0.0000 (included), shifting the macro denominator from 18 to 19 classes (18-class equivalent: 0.3503 * 19/18 = 0.3698, accounting for -0.0195 of the -0.0209 delta).",
+          "Exact SEED + i_local sampling, lightgbm 4.6.0, and bit-identical train-fold norm stats were verified."
+        ],
+        "plausible_unisolated_explanations": [
+          "Residual Val Fold 4 (+0.0045) and 18-class Test Fold 5 (-0.0014) differences are plausibly attributable to multithreaded histogram-binning non-determinism under n_jobs=-1 across Colab 2-vCPU vs. T4-host CPU hardware (not isolated via a single-threaded n_jobs=1 ablation)."
+        ]
+      },
+      "tm_small_ft4_doy_attn_wce": {
+        "original_exp005": {
+          "val_fold4_miou": 0.3283,
+          "test_fold5_miou": 0.3249
+        },
+        "preserved_v0_4_0": {
+          "val_fold4_miou": 0.331,
+          "test_fold5_miou": 0.3013
+        },
+        "measured_causes": [
+          "Identical dataset cache, train-only normalization, architecture, hyperparameters, and SEED=42 were verified across both runs."
+        ],
+        "plausible_unisolated_explanations": [
+          "Run-to-run difference (Val +0.0027, Test -0.0236) is plausibly attributable to small-sample (N=60 train patches) GPU/cuDNN/DataLoader non-determinism across independent training runs (not isolated by deterministic cuDNN-locked multi-seed ablations)."
+        ]
+      }
+    },
+    "dataset_fingerprint_reconciliation": {
+      "exp004_bronze_manifest_sha256": "ddd61c983805025fc58e481b9b0b6fc4b1d8ffc0d2de94c27c57ebc732a360a6",
+      "cache_bronze_inventory_sha256": "ef31669cac0df8f69d4898988abf46dc0d2862322647e7a159d539fd00bc106e",
+      "patch_ids_identical": true,
+      "n_patches": 100,
+      "norm_stats_identical": true,
+      "max_norm_abs_diff": 0.0,
+      "reconciliation_note": "exp004 hashed the JSON-serialized bronze_manifest.json (ddd61c98...), whereas prepare_kaggle_cache_job.py hashed sorted 'member:sha256' lines over the same 202 PASTIS Bronze files (ef31669c...). Both produce identical patch IDs and train-fold normalization statistics."
+    },
+    "loro_checkpoint_audit": {
+      "loro_evaluation_status": "unavailable",
+      "loro_evaluation_eligible": false,
+      "regions": {
+        "t30uxv": {
+          "loro_eligible": false,
+          "eligible_models": [],
+          "blocked_models_trained_on_region": [
+            "lightgbm_balanced",
+            "tm_small_ft4_doy_attn_wce"
+          ]
+        },
+        "t31tfj": {
+          "loro_eligible": false,
+          "eligible_models": [],
+          "blocked_models_trained_on_region": [
+            "lightgbm_balanced",
+            "tm_small_ft4_doy_attn_wce"
+          ]
+        },
+        "t31tfm": {
+          "loro_eligible": false,
+          "eligible_models": [],
+          "blocked_models_trained_on_region": [
+            "lightgbm_balanced",
+            "tm_small_ft4_doy_attn_wce"
+          ]
+        },
+        "t32ulu": {
+          "loro_eligible": false,
+          "eligible_models": [],
+          "blocked_models_trained_on_region": [
+            "lightgbm_balanced",
+            "tm_small_ft4_doy_attn_wce"
+          ]
+        }
+      },
+      "blocking_reason": "M3 LORO evaluation is UNAVAILABLE: preserved v0.4.0-m2 checkpoints trained on all 4 French regions (Folds 1-3), and zero fold-specific regional holdout checkpoints exist. Never evaluate an in-region model on a LORO regional holdout."
+    }
+  },
+  "verified_input_bundles": {
+    "lightgbm": {
+      "run_id": "v0.4.0-lightgbm-balanced",
+      "sha256": {
+        "lightgbm_balanced.joblib": "c54ffe3fe388454b22d7caed472949d807e9a247cef55eda62a8f048fdbe4cd3",
+        "lgbm_exact_test_fold5_preds.npz": "5291eb9a2a2f28eaa3bd77805c8843636a145ef88a778042167c4e4b6a0a58e2",
+        "model_config_and_eval.json": "6dda01f0dee45459fa33d391bd6991012f54736f34912d0305b30744a48b8ded"
+      }
+    },
+    "terramind": {
+      "run_id": "v0.4.0-terramind-small-ft4-doy",
+      "sha256": {
+        "tm_small_ft4_doy_attn_wce_weights.pt": "a1cc983f8524d493856c68361d19c44833682fcfe272b7d8ad272e94d7c640a3",
+        "tm_test_fold5_preds.npz": "b5f3975bfdb6f329cd794572e302e268add9469a25ae097dcbd8444f48fff132",
+        "model_config_and_eval.json": "0d3837eb320d5988286474cb4a09d5dbf04e6f20af7edf4c7ccc1baac0f30934"
+      }
+    },
+    "dataset": {
+      "run_id": "v0.4.0-pastis-100-t6-screened-dataset",
+      "sha256": {
+        "pastis_100_t6_screened.npz": "f6dfd4c3e8f8705cf2b329fef3d49fd3be726ea949d36e8ffdff152f11fce2c3",
+        "pastis_100_cache_manifest.json": "02cb70341274023c642592fff8edfd6987b85c6497647d096dede9b27ac255ae"
+      },
+      "metadata": {
+        "exp004_bronze_manifest_sha256": "ddd61c983805025fc58e481b9b0b6fc4b1d8ffc0d2de94c27c57ebc732a360a6",
+        "cache_bronze_inventory_sha256": "ef31669cac0df8f69d4898988abf46dc0d2862322647e7a159d539fd00bc106e",
+        "prior_recorded_npz_sha256_prefix": "f6dfd4c3e8f8705c",
+        "historical_verification_limitation": "Generated post-hoc during M3.1 scientific preflight. Matches the 16-char SHA-256 prefix (f6dfd4c3e8f8705c) recorded in exp005/manifest.json and identical train-fold norm stats (n_pixels_fitted=5,898,240), but a post-hoc full hash does not retroactively prove historical artifact identity beyond that prefix."
+      }
+    },
+    "val_fold4_inference_cache": {
+      "run_id": "m3.1-val-fold4-readonly-inference",
+      "sha256": {
+        "lgbm_val_fold4_probs.npz": "d080340ce1f2c210e17b8e6adb29142f73bb4097d850375b4a17c107eb32de77",
+        "tm_val_fold4_probs.npz": "58e2c1de3939ad3bf2ca3e04970cd0f6cfed1793d030951b7b91abdcc726138d",
+        "val_fold4_inference_evidence.json": "59f7e24717fcf832f6a5517cb842b48c57362803bd9712ae241f472cfe97ed74"
+      },
+      "remote_compute_evidence": {
+        "generated_utc": "2026-12-13T17:33:39.107319+00:00",
+        "mode": "read_only_inference_val_fold4_only",
+        "test_fold5_accessed": false,
+        "retraining_performed": false,
+        "eligible_folds": [
+          4
+        ],
+        "n_patches": 20,
+        "patch_ids": [
+          10124,
+          10228,
+          10287,
+          10400,
+          10427,
+          20051,
+          20057,
+          20132,
+          20267,
+          20431,
+          30078,
+          30415,
+          30463,
+          30541,
+          30729,
+          40015,
+          40128,
+          40176,
+          40224,
+          40317
+        ],
+        "tiles": [
+          "t30uxv",
+          "t30uxv",
+          "t30uxv",
+          "t30uxv",
+          "t30uxv",
+          "t31tfj",
+          "t31tfj",
+          "t31tfj",
+          "t31tfj",
+          "t31tfj",
+          "t31tfm",
+          "t31tfm",
+          "t31tfm",
+          "t31tfm",
+          "t31tfm",
+          "t32ulu",
+          "t32ulu",
+          "t32ulu",
+          "t32ulu",
+          "t32ulu"
+        ],
+        "hardware": {
+          "backend": "Google Colab Free Tier T4 (0.00 compute units)",
+          "gpu_name": "Tesla T4",
+          "peak_vram_mib": 489.23
+        },
+        "dependencies": {
+          "python": "3.13.18",
+          "numpy": "2.4.6",
+          "torch": "2.14.1+cu130",
+          "lightgbm": "4.6.0",
+          "terratorch": "unknown"
+        },
+        "runtime_sec": {
+          "lightgbm_val_fold4_infer_sec": 60.333,
+          "terramind_val_fold4_infer_sec": 2.115,
+          "total_script_sec": 112.692
+        },
+        "parity_verification": {
+          "lightgbm_val_fold4_miou": 0.3523,
+          "lightgbm_expected_miou": 0.3523,
+          "lightgbm_abs_diff": 0.0,
+          "terramind_val_fold4_miou": 0.331,
+          "terramind_expected_miou": 0.331,
+          "terramind_abs_diff": 0.0
+        },
+        "input_bundle_run_ids": {
+          "lightgbm": "v0.4.0-lightgbm-balanced",
+          "terramind": "v0.4.0-terramind-small-ft4-doy",
+          "dataset": "v0.4.0-pastis-100-t6-screened-dataset"
+        }
+      }
+    }
+  },
+  "individual_model_val_fold4_profiles": {
+    "lightgbm_balanced": {
+      "model_id": "lightgbm_balanced",
+      "model_family": "lightgbm",
+      "source_split": "val",
+      "eligible_folds": [
+        4
+      ],
+      "verified_record_folds": [
+        4
+      ],
+      "lineage": {
+        "model_id": "lightgbm_balanced",
+        "model_family": "lightgbm",
+        "run_id": "v0.4.0-lightgbm-balanced",
+        "bundle_sha256": {
+          "lightgbm_balanced.joblib": "c54ffe3fe388454b22d7caed472949d807e9a247cef55eda62a8f048fdbe4cd3",
+          "lgbm_exact_test_fold5_preds.npz": "5291eb9a2a2f28eaa3bd77805c8843636a145ef88a778042167c4e4b6a0a58e2",
+          "model_config_and_eval.json": "6dda01f0dee45459fa33d391bd6991012f54736f34912d0305b30744a48b8ded"
+        },
+        "training_folds": [
+          1,
+          2,
+          3
+        ],
+        "validation_folds": [
+          4
+        ],
+        "held_out_test_folds": [
+          5
+        ],
+        "training_regions": [
+          "t30uxv",
+          "t31tfj",
+          "t31tfm",
+          "t32ulu"
+        ],
+        "dataset_fingerprints": {
+          "exp004_bronze_manifest_sha256": "ddd61c983805025fc58e481b9b0b6fc4b1d8ffc0d2de94c27c57ebc732a360a6",
+          "cache_bronze_inventory_sha256": "ef31669cac0df8f69d4898988abf46dc0d2862322647e7a159d539fd00bc106e"
+        },
+        "validation_used_for_early_stopping": false,
+        "seed_convention": "SEED + i_local (exact exp004)",
+        "notes": "Preserved M2 LightGBM checkpoint trained strictly on Official Folds 1-3 (60 patches, 180k pixels, n_jobs=-1, zero Val Fold 4 usage during fitting)."
+      },
+      "class_names": [
+        "Background",
+        "Meadow",
+        "Soft winter wheat",
+        "Corn",
+        "Winter barley",
+        "Winter rapeseed",
+        "Spring barley",
+        "Sunflower",
+        "Grapevine",
+        "Beet",
+        "Winter triticale",
+        "Winter durum wheat",
+        "Fruits, vegetables, flowers",
+        "Potatoes",
+        "Leguminous fodder",
+        "Soybeans",
+        "Orchard",
+        "Mixed cereal",
+        "Sorghum"
+      ],
+      "pooled_pixel_metrics": {
+        "pooled_macro_miou": 0.3523,
+        "pooled_macro_f1": 0.4593,
+        "pooled_overall_pixel_accuracy": 0.7248
+      },
+      "macro_miou": 0.3523,
+      "macro_f1": 0.4593,
+      "overall_pixel_accuracy": 0.7248,
+      "per_class_iou": {
+        "Background": 0.6489,
+        "Meadow": 0.4638,
+        "Soft winter wheat": 0.6852,
+        "Corn": 0.7485,
+        "Winter barley": 0.4314,
+        "Winter rapeseed": 0.7986,
+        "Spring barley": 0.0635,
+        "Sunflower": 0.1795,
+        "Grapevine": 0.4576,
+        "Beet": 0.7779,
+        "Winter triticale": 0.0285,
+        "Winter durum wheat": 0.224,
+        "Fruits, vegetables, flowers": 0.2283,
+        "Potatoes": 0.3382,
+        "Leguminous fodder": 0.0106,
+        "Soybeans": 0.4701,
+        "Orchard": 0.0643,
+        "Mixed cereal": 0.0753,
+        "Sorghum": 0.0
+      },
+      "per_class_f1": {
+        "Background": 0.787,
+        "Meadow": 0.6337,
+        "Soft winter wheat": 0.8132,
+        "Corn": 0.8562,
+        "Winter barley": 0.6028,
+        "Winter rapeseed": 0.888,
+        "Spring barley": 0.1193,
+        "Sunflower": 0.3043,
+        "Grapevine": 0.6279,
+        "Beet": 0.8751,
+        "Winter triticale": 0.0554,
+        "Winter durum wheat": 0.366,
+        "Fruits, vegetables, flowers": 0.3717,
+        "Potatoes": 0.5055,
+        "Leguminous fodder": 0.021,
+        "Soybeans": 0.6396,
+        "Orchard": 0.1209,
+        "Mixed cereal": 0.14,
+        "Sorghum": 0.0
+      },
+      "per_class_precision": {
+        "Background": 0.7802,
+        "Meadow": 0.6154,
+        "Soft winter wheat": 0.7298,
+        "Corn": 0.8262,
+        "Winter barley": 0.6246,
+        "Winter rapeseed": 0.8671,
+        "Spring barley": 0.8276,
+        "Sunflower": 0.3047,
+        "Grapevine": 0.676,
+        "Beet": 0.8868,
+        "Winter triticale": 0.1628,
+        "Winter durum wheat": 0.8371,
+        "Fruits, vegetables, flowers": 0.3448,
+        "Potatoes": 0.7667,
+        "Leguminous fodder": 0.016,
+        "Soybeans": 0.9243,
+        "Orchard": 0.4181,
+        "Mixed cereal": 0.1178,
+        "Sorghum": 0.0
+      },
+      "per_class_recall": {
+        "Background": 0.794,
+        "Meadow": 0.653,
+        "Soft winter wheat": 0.9182,
+        "Corn": 0.8883,
+        "Winter barley": 0.5825,
+        "Winter rapeseed": 0.91,
+        "Spring barley": 0.0643,
+        "Sunflower": 0.3039,
+        "Grapevine": 0.5862,
+        "Beet": 0.8637,
+        "Winter triticale": 0.0334,
+        "Winter durum wheat": 0.2342,
+        "Fruits, vegetables, flowers": 0.4031,
+        "Potatoes": 0.377,
+        "Leguminous fodder": 0.0304,
+        "Soybeans": 0.489,
+        "Orchard": 0.0706,
+        "Mixed cereal": 0.1726,
+        "Sorghum": 0.0
+      },
+      "boundary_tol1_10m": {
+        "boundary_precision": 0.5476,
+        "boundary_recall": 0.8082,
+        "boundary_f1": 0.6528,
+        "boundary_iou": 0.4742,
+        "boundary_density_ratio": 1.7207,
+        "gt_boundary_pixels": 50141,
+        "pred_boundary_pixels": 86277,
+        "tolerance_px": 1
+      },
+      "empirical_calibration": {
+        "is_available": true,
+        "unavailable_reason": null,
+        "ece": 0.0862,
+        "mce": 0.3093,
+        "brier_score": 0.409,
+        "n_valid_pixels": 297019,
+        "n_bins": 10,
+        "bins": [
+          {
+            "bin_lower": 0.0,
+            "bin_upper": 0.1,
+            "count": 0,
+            "mean_confidence": 0.0,
+            "empirical_accuracy": 0.0,
+            "abs_gap": 0.0
+          },
+          {
+            "bin_lower": 0.1,
+            "bin_upper": 0.2,
+            "count": 2,
+            "mean_confidence": 0.1907,
+            "empirical_accuracy": 0.5,
+            "abs_gap": 0.3093
+          },
+          {
+            "bin_lower": 0.2,
+            "bin_upper": 0.3,
+            "count": 1032,
+            "mean_confidence": 0.2749,
+            "empirical_accuracy": 0.2103,
+            "abs_gap": 0.0646
+          },
+          {
+            "bin_lower": 0.3,
+            "bin_upper": 0.4,
+            "count": 7982,
+            "mean_confidence": 0.3606,
+            "empirical_accuracy": 0.3062,
+            "abs_gap": 0.0544
+          },
+          {
+            "bin_lower": 0.4,
+            "bin_upper": 0.5,
+            "count": 18956,
+            "mean_confidence": 0.4562,
+            "empirical_accuracy": 0.4123,
+            "abs_gap": 0.0439
+          },
+          {
+            "bin_lower": 0.5,
+            "bin_upper": 0.6,
+            "count": 27921,
+            "mean_confidence": 0.5499,
+            "empirical_accuracy": 0.505,
+            "abs_gap": 0.0449
+          },
+          {
+            "bin_lower": 0.6,
+            "bin_upper": 0.7,
+            "count": 28658,
+            "mean_confidence": 0.6503,
+            "empirical_accuracy": 0.5884,
+            "abs_gap": 0.0619
+          },
+          {
+            "bin_lower": 0.7,
+            "bin_upper": 0.8,
+            "count": 31205,
+            "mean_confidence": 0.7511,
+            "empirical_accuracy": 0.6461,
+            "abs_gap": 0.1049
+          },
+          {
+            "bin_lower": 0.8,
+            "bin_upper": 0.9,
+            "count": 39610,
+            "mean_confidence": 0.8533,
+            "empirical_accuracy": 0.7186,
+            "abs_gap": 0.1348
+          },
+          {
+            "bin_lower": 0.9,
+            "bin_upper": 1.0,
+            "count": 141653,
+            "mean_confidence": 0.9729,
+            "empirical_accuracy": 0.8839,
+            "abs_gap": 0.0891
+          }
+        ]
+      },
+      "predictive_uncertainty": {
+        "mean_max_probability": 0.808,
+        "mean_normalized_entropy": 0.1822,
+        "p95_normalized_entropy": 0.4708,
+        "mean_top2_margin": 0.6793,
+        "low_margin_fraction": 0.0937
+      },
+      "patch_level_bootstrap_cis": {
+        "mean_patch_miou_ci": {
+          "mean": 0.2067,
+          "std": 0.0821,
+          "median": 0.2045,
+          "ci_low": 0.17,
+          "ci_high": 0.2398,
+          "n_samples": 20,
+          "ci_level": 0.95
+        },
+        "mean_patch_acc_ci": {
+          "mean": 0.7201,
+          "std": 0.143,
+          "median": 0.7397,
+          "ci_low": 0.6555,
+          "ci_high": 0.7756,
+          "n_samples": 20,
+          "ci_level": 0.95
+        },
+        "mean_patch_bf1_tol1_ci": {
+          "mean": 0.6306,
+          "std": 0.1823,
+          "median": 0.6946,
+          "ci_low": 0.5511,
+          "ci_high": 0.7041,
+          "n_samples": 20,
+          "ci_level": 0.95
+        }
+      },
+      "metric_definition_note": "pooled_macro_miou is computed from the single pixel-level confusion matrix pooled across all patches; mean_patch_miou_ci is the mean and 95% bootstrap CI of per-patch macro mIoUs (different denominator per patch because not all 19 classes appear in every patch).",
+      "n_patches": 20,
+      "total_valid_pixels": 297019
+    },
+    "tm_small_ft4_doy_attn_wce": {
+      "model_id": "tm_small_ft4_doy_attn_wce",
+      "model_family": "terramind",
+      "source_split": "val",
+      "eligible_folds": [
+        4
+      ],
+      "verified_record_folds": [
+        4
+      ],
+      "lineage": {
+        "model_id": "tm_small_ft4_doy_attn_wce",
+        "model_family": "terramind",
+        "run_id": "v0.4.0-terramind-small-ft4-doy",
+        "bundle_sha256": {
+          "tm_small_ft4_doy_attn_wce_weights.pt": "a1cc983f8524d493856c68361d19c44833682fcfe272b7d8ad272e94d7c640a3",
+          "tm_test_fold5_preds.npz": "b5f3975bfdb6f329cd794572e302e268add9469a25ae097dcbd8444f48fff132",
+          "model_config_and_eval.json": "0d3837eb320d5988286474cb4a09d5dbf04e6f20af7edf4c7ccc1baac0f30934"
+        },
+        "training_folds": [
+          1,
+          2,
+          3
+        ],
+        "validation_folds": [
+          4
+        ],
+        "held_out_test_folds": [
+          5
+        ],
+        "training_regions": [
+          "t30uxv",
+          "t31tfj",
+          "t31tfm",
+          "t32ulu"
+        ],
+        "dataset_fingerprints": {
+          "exp004_bronze_manifest_sha256": "ddd61c983805025fc58e481b9b0b6fc4b1d8ffc0d2de94c27c57ebc732a360a6",
+          "cache_bronze_inventory_sha256": "ef31669cac0df8f69d4898988abf46dc0d2862322647e7a159d539fd00bc106e"
+        },
+        "validation_used_for_early_stopping": true,
+        "seed_convention": "SEED=42 (PyTorch/CUDA DataLoader)",
+        "notes": "Preserved M2 TerraMind checkpoint trained strictly on Official Folds 1-3 (60 patches); Val Fold 4 was used ONLY for best-epoch selection and early stopping (zero gradient updates or normalization fitting on Fold 4)."
+      },
+      "class_names": [
+        "Background",
+        "Meadow",
+        "Soft winter wheat",
+        "Corn",
+        "Winter barley",
+        "Winter rapeseed",
+        "Spring barley",
+        "Sunflower",
+        "Grapevine",
+        "Beet",
+        "Winter triticale",
+        "Winter durum wheat",
+        "Fruits, vegetables, flowers",
+        "Potatoes",
+        "Leguminous fodder",
+        "Soybeans",
+        "Orchard",
+        "Mixed cereal",
+        "Sorghum"
+      ],
+      "pooled_pixel_metrics": {
+        "pooled_macro_miou": 0.331,
+        "pooled_macro_f1": 0.4374,
+        "pooled_overall_pixel_accuracy": 0.6977
+      },
+      "macro_miou": 0.331,
+      "macro_f1": 0.4374,
+      "overall_pixel_accuracy": 0.6977,
+      "per_class_iou": {
+        "Background": 0.6097,
+        "Meadow": 0.4941,
+        "Soft winter wheat": 0.6282,
+        "Corn": 0.6898,
+        "Winter barley": 0.4801,
+        "Winter rapeseed": 0.7839,
+        "Spring barley": 0.206,
+        "Sunflower": 0.25,
+        "Grapevine": 0.3167,
+        "Beet": 0.7176,
+        "Winter triticale": 0.1215,
+        "Winter durum wheat": 0.4356,
+        "Fruits, vegetables, flowers": 0.1626,
+        "Potatoes": 0.0,
+        "Leguminous fodder": 0.0412,
+        "Soybeans": 0.3359,
+        "Orchard": 0.0161,
+        "Mixed cereal": 0.0,
+        "Sorghum": 0.0
+      },
+      "per_class_f1": {
+        "Background": 0.7575,
+        "Meadow": 0.6614,
+        "Soft winter wheat": 0.7716,
+        "Corn": 0.8164,
+        "Winter barley": 0.6488,
+        "Winter rapeseed": 0.8789,
+        "Spring barley": 0.3417,
+        "Sunflower": 0.4,
+        "Grapevine": 0.481,
+        "Beet": 0.8356,
+        "Winter triticale": 0.2166,
+        "Winter durum wheat": 0.6069,
+        "Fruits, vegetables, flowers": 0.2798,
+        "Potatoes": 0.0,
+        "Leguminous fodder": 0.0791,
+        "Soybeans": 0.5029,
+        "Orchard": 0.0316,
+        "Mixed cereal": 0.0,
+        "Sorghum": 0.0
+      },
+      "per_class_precision": {
+        "Background": 0.8134,
+        "Meadow": 0.6763,
+        "Soft winter wheat": 0.6741,
+        "Corn": 0.7529,
+        "Winter barley": 0.7566,
+        "Winter rapeseed": 0.8171,
+        "Spring barley": 0.3784,
+        "Sunflower": 0.3005,
+        "Grapevine": 0.3761,
+        "Beet": 0.7789,
+        "Winter triticale": 0.4296,
+        "Winter durum wheat": 0.795,
+        "Fruits, vegetables, flowers": 0.2278,
+        "Potatoes": null,
+        "Leguminous fodder": 0.0586,
+        "Soybeans": 0.6894,
+        "Orchard": 0.1016,
+        "Mixed cereal": 0.0,
+        "Sorghum": 0.0
+      },
+      "per_class_recall": {
+        "Background": 0.7088,
+        "Meadow": 0.6472,
+        "Soft winter wheat": 0.9021,
+        "Corn": 0.8917,
+        "Winter barley": 0.5678,
+        "Winter rapeseed": 0.9508,
+        "Spring barley": 0.3115,
+        "Sunflower": 0.5981,
+        "Grapevine": 0.6671,
+        "Beet": 0.9011,
+        "Winter triticale": 0.1448,
+        "Winter durum wheat": 0.4908,
+        "Fruits, vegetables, flowers": 0.3625,
+        "Potatoes": 0.0,
+        "Leguminous fodder": 0.1217,
+        "Soybeans": 0.3958,
+        "Orchard": 0.0187,
+        "Mixed cereal": 0.0,
+        "Sorghum": 0.0
+      },
+      "boundary_tol1_10m": {
+        "boundary_precision": 0.5718,
+        "boundary_recall": 0.4734,
+        "boundary_f1": 0.518,
+        "boundary_iou": 0.3488,
+        "boundary_density_ratio": 0.8008,
+        "gt_boundary_pixels": 50141,
+        "pred_boundary_pixels": 40155,
+        "tolerance_px": 1
+      },
+      "empirical_calibration": {
+        "is_available": true,
+        "unavailable_reason": null,
+        "ece": 0.119,
+        "mce": 0.1406,
+        "brier_score": 0.4398,
+        "n_valid_pixels": 297019,
+        "n_bins": 10,
+        "bins": [
+          {
+            "bin_lower": 0.0,
+            "bin_upper": 0.1,
+            "count": 69,
+            "mean_confidence": 0.0946,
+            "empirical_accuracy": 0.1159,
+            "abs_gap": 0.0213
+          },
+          {
+            "bin_lower": 0.1,
+            "bin_upper": 0.2,
+            "count": 12786,
+            "mean_confidence": 0.1645,
+            "empirical_accuracy": 0.305,
+            "abs_gap": 0.1406
+          },
+          {
+            "bin_lower": 0.2,
+            "bin_upper": 0.3,
+            "count": 30335,
+            "mean_confidence": 0.2545,
+            "empirical_accuracy": 0.3934,
+            "abs_gap": 0.1389
+          },
+          {
+            "bin_lower": 0.3,
+            "bin_upper": 0.4,
+            "count": 37375,
+            "mean_confidence": 0.3487,
+            "empirical_accuracy": 0.4749,
+            "abs_gap": 0.1261
+          },
+          {
+            "bin_lower": 0.4,
+            "bin_upper": 0.5,
+            "count": 33601,
+            "mean_confidence": 0.4496,
+            "empirical_accuracy": 0.5476,
+            "abs_gap": 0.098
+          },
+          {
+            "bin_lower": 0.5,
+            "bin_upper": 0.6,
+            "count": 32480,
+            "mean_confidence": 0.5497,
+            "empirical_accuracy": 0.6686,
+            "abs_gap": 0.1189
+          },
+          {
+            "bin_lower": 0.6,
+            "bin_upper": 0.7,
+            "count": 34549,
+            "mean_confidence": 0.6515,
+            "empirical_accuracy": 0.7782,
+            "abs_gap": 0.1267
+          },
+          {
+            "bin_lower": 0.7,
+            "bin_upper": 0.8,
+            "count": 54298,
+            "mean_confidence": 0.7551,
+            "empirical_accuracy": 0.8928,
+            "abs_gap": 0.1377
+          },
+          {
+            "bin_lower": 0.8,
+            "bin_upper": 0.9,
+            "count": 53401,
+            "mean_confidence": 0.8425,
+            "empirical_accuracy": 0.9409,
+            "abs_gap": 0.0984
+          },
+          {
+            "bin_lower": 0.9,
+            "bin_upper": 1.0,
+            "count": 8125,
+            "mean_confidence": 0.93,
+            "empirical_accuracy": 0.9742,
+            "abs_gap": 0.0441
+          }
+        ]
+      },
+      "predictive_uncertainty": {
+        "mean_max_probability": 0.5709,
+        "mean_normalized_entropy": 0.5275,
+        "p95_normalized_entropy": 0.8617,
+        "mean_top2_margin": 0.4401,
+        "low_margin_fraction": 0.2374
+      },
+      "patch_level_bootstrap_cis": {
+        "mean_patch_miou_ci": {
+          "mean": 0.2973,
+          "std": 0.154,
+          "median": 0.2795,
+          "ci_low": 0.2321,
+          "ci_high": 0.3618,
+          "n_samples": 20,
+          "ci_level": 0.95
+        },
+        "mean_patch_acc_ci": {
+          "mean": 0.6934,
+          "std": 0.1713,
+          "median": 0.732,
+          "ci_low": 0.6134,
+          "ci_high": 0.7598,
+          "n_samples": 20,
+          "ci_level": 0.95
+        },
+        "mean_patch_bf1_tol1_ci": {
+          "mean": 0.4956,
+          "std": 0.1383,
+          "median": 0.5435,
+          "ci_low": 0.4357,
+          "ci_high": 0.5513,
+          "n_samples": 20,
+          "ci_level": 0.95
+        }
+      },
+      "metric_definition_note": "pooled_macro_miou is computed from the single pixel-level confusion matrix pooled across all patches; mean_patch_miou_ci is the mean and 95% bootstrap CI of per-patch macro mIoUs (different denominator per patch because not all 19 classes appear in every patch).",
+      "n_patches": 20,
+      "total_valid_pixels": 297019
+    }
+  },
+  "routing_class_weights_val_fold4": {
+    "Background": {
+      "lightgbm_weight": 0.5096,
+      "terramind_weight": 0.4904
+    },
+    "Meadow": {
+      "lightgbm_weight": 0.4893,
+      "terramind_weight": 0.5107
+    },
+    "Soft winter wheat": {
+      "lightgbm_weight": 0.5131,
+      "terramind_weight": 0.4869
+    },
+    "Corn": {
+      "lightgbm_weight": 0.5119,
+      "terramind_weight": 0.4881
+    },
+    "Winter barley": {
+      "lightgbm_weight": 0.4816,
+      "terramind_weight": 0.5184
+    },
+    "Winter rapeseed": {
+      "lightgbm_weight": 0.5026,
+      "terramind_weight": 0.4974
+    },
+    "Spring barley": {
+      "lightgbm_weight": 0.2588,
+      "terramind_weight": 0.7412
+    },
+    "Sunflower": {
+      "lightgbm_weight": 0.4321,
+      "terramind_weight": 0.5679
+    },
+    "Grapevine": {
+      "lightgbm_weight": 0.5662,
+      "terramind_weight": 0.4338
+    },
+    "Beet": {
+      "lightgbm_weight": 0.5115,
+      "terramind_weight": 0.4885
+    },
+    "Winter triticale": {
+      "lightgbm_weight": 0.2037,
+      "terramind_weight": 0.7963
+    },
+    "Winter durum wheat": {
+      "lightgbm_weight": 0.3762,
+      "terramind_weight": 0.6238
+    },
+    "Fruits, vegetables, flowers": {
+      "lightgbm_weight": 0.5705,
+      "terramind_weight": 0.4295
+    },
+    "Potatoes": {
+      "lightgbm_weight": 0.91,
+      "terramind_weight": 0.09
+    },
+    "Leguminous fodder": {
+      "lightgbm_weight": 0.3873,
+      "terramind_weight": 0.6127
+    },
+    "Soybeans": {
+      "lightgbm_weight": 0.5598,
+      "terramind_weight": 0.4402
+    },
+    "Orchard": {
+      "lightgbm_weight": 0.7074,
+      "terramind_weight": 0.2926
+    },
+    "Mixed cereal": {
+      "lightgbm_weight": 0.7368,
+      "terramind_weight": 0.2632
+    },
+    "Sorghum": {
+      "lightgbm_weight": 0.5,
+      "terramind_weight": 0.5
+    }
+  },
+  "rare_class_caution_classes_val_fold4": [
+    "Leguminous fodder",
+    "Sorghum"
+  ],
+  "routing_strategy_comparison_val_fold4": {
+    "capability_weighted_prob": {
+      "routing_config": {
+        "strategy": "capability_weighted_prob",
+        "capability_metric": "f1",
+        "capability_floor": 0.05,
+        "entropy_penalty_alpha": 0.5,
+        "disagreement_jsd_threshold": 0.25,
+        "abstention_entropy_threshold": 0.72,
+        "abstention_min_prob_threshold": 0.35,
+        "abstain_on_high_disagreement": true,
+        "rare_class_val_iou_floor": 0.05
+      },
+      "routing_config_sha256": "7a05fd78f54fd2f5ccd5c0a86c85844f6a05b0e7adf200fb87b21799c9365ff5",
+      "evaluation": {
+        "full_coverage_diagnostic": {
+          "pooled_macro_miou": 0.3684,
+          "pooled_macro_f1": 0.4714,
+          "pooled_overall_pixel_accuracy": 0.7541,
+          "per_class_iou": {
+            "Background": 0.6773,
+            "Meadow": 0.5296,
+            "Soft winter wheat": 0.6955,
+            "Corn": 0.7726,
+            "Winter barley": 0.46,
+            "Winter rapeseed": 0.8214,
+            "Spring barley": 0.0159,
+            "Sunflower": 0.2485,
+            "Grapevine": 0.5063,
+            "Beet": 0.8186,
+            "Winter triticale": 0.0493,
+            "Winter durum wheat": 0.252,
+            "Fruits, vegetables, flowers": 0.2519,
+            "Potatoes": 0.3258,
+            "Leguminous fodder": 0.0152,
+            "Soybeans": 0.4696,
+            "Orchard": 0.0479,
+            "Mixed cereal": 0.0414,
+            "Sorghum": 0.0
+          },
+          "per_class_f1": {
+            "Background": 0.8076,
+            "Meadow": 0.6925,
+            "Soft winter wheat": 0.8204,
+            "Corn": 0.8717,
+            "Winter barley": 0.6301,
+            "Winter rapeseed": 0.902,
+            "Spring barley": 0.0313,
+            "Sunflower": 0.3981,
+            "Grapevine": 0.6723,
+            "Beet": 0.9002,
+            "Winter triticale": 0.0939,
+            "Winter durum wheat": 0.4026,
+            "Fruits, vegetables, flowers": 0.4024,
+            "Potatoes": 0.4915,
+            "Leguminous fodder": 0.0299,
+            "Soybeans": 0.6391,
+            "Orchard": 0.0914,
+            "Mixed cereal": 0.0795,
+            "Sorghum": 0.0
+          },
+          "boundary_tol1_10m": {
+            "boundary_precision": 0.6011,
+            "boundary_recall": 0.7378,
+            "boundary_f1": 0.6625,
+            "boundary_iou": 0.4918,
+            "boundary_density_ratio": 1.3484
+          },
+          "empirical_calibration": {
+            "is_available": true,
+            "unavailable_reason": null,
+            "ece": 0.0869,
+            "mce": 0.1467,
+            "brier_score": 0.3636,
+            "n_valid_pixels": 297019,
+            "n_bins": 10,
+            "bins": [
+              {
+                "bin_lower": 0.0,
+                "bin_upper": 0.1,
+                "count": 0,
+                "mean_confidence": 0.0,
+                "empirical_accuracy": 0.0,
+                "abs_gap": 0.0
+              },
+              {
+                "bin_lower": 0.1,
+                "bin_upper": 0.2,
+                "count": 448,
+                "mean_confidence": 0.1859,
+                "empirical_accuracy": 0.2277,
+                "abs_gap": 0.0418
+              },
+              {
+                "bin_lower": 0.2,
+                "bin_upper": 0.3,
+                "count": 8971,
+                "mean_confidence": 0.2634,
+                "empirical_accuracy": 0.319,
+                "abs_gap": 0.0557
+              },
+              {
+                "bin_lower": 0.3,
+                "bin_upper": 0.4,
+                "count": 24028,
+                "mean_confidence": 0.355,
+                "empirical_accuracy": 0.4211,
+                "abs_gap": 0.0661
+              },
+              {
+                "bin_lower": 0.4,
+                "bin_upper": 0.5,
+                "count": 39588,
+                "mean_confidence": 0.4534,
+                "empirical_accuracy": 0.5252,
+                "abs_gap": 0.0718
+              },
+              {
+                "bin_lower": 0.5,
+                "bin_upper": 0.6,
+                "count": 44649,
+                "mean_confidence": 0.5492,
+                "empirical_accuracy": 0.6664,
+                "abs_gap": 0.1172
+              },
+              {
+                "bin_lower": 0.6,
+                "bin_upper": 0.7,
+                "count": 38905,
+                "mean_confidence": 0.6482,
+                "empirical_accuracy": 0.7949,
+                "abs_gap": 0.1467
+              },
+              {
+                "bin_lower": 0.7,
+                "bin_upper": 0.8,
+                "count": 36588,
+                "mean_confidence": 0.7511,
+                "empirical_accuracy": 0.8675,
+                "abs_gap": 0.1164
+              },
+              {
+                "bin_lower": 0.8,
+                "bin_upper": 0.9,
+                "count": 62430,
+                "mean_confidence": 0.8585,
+                "empirical_accuracy": 0.9289,
+                "abs_gap": 0.0705
+              },
+              {
+                "bin_lower": 0.9,
+                "bin_upper": 1.0,
+                "count": 41412,
+                "mean_confidence": 0.9279,
+                "empirical_accuracy": 0.9582,
+                "abs_gap": 0.0302
+              }
+            ]
+          },
+          "patch_level_bootstrap_cis": {
+            "mean_patch_miou_ci": {
+              "mean": 0.2539,
+              "std": 0.0964,
+              "median": 0.279,
+              "ci_low": 0.2126,
+              "ci_high": 0.2929,
+              "min_val": 0.069,
+              "max_val": 0.4281,
+              "n_samples": 20,
+              "ci_level": 0.95
+            },
+            "mean_patch_acc_ci": {
+              "mean": 0.7491,
+              "std": 0.1385,
+              "median": 0.7637,
+              "ci_low": 0.6861,
+              "ci_high": 0.8021,
+              "min_val": 0.4257,
+              "max_val": 0.9343,
+              "n_samples": 20,
+              "ci_level": 0.95
+            },
+            "mean_patch_bf1_tol1_ci": {
+              "mean": 0.6406,
+              "std": 0.1711,
+              "median": 0.7074,
+              "ci_low": 0.5636,
+              "ci_high": 0.7111,
+              "min_val": 0.2757,
+              "max_val": 0.835,
+              "n_samples": 20,
+              "ci_level": 0.95
+            }
+          },
+          "metric_definition_note": "pooled_macro_miou is computed from the pooled pixel-level confusion matrix; mean_patch_miou_ci is the mean and 95% bootstrap CI across per-patch macro mIoUs."
+        },
+        "selective_accepted_only": {
+          "abstained_sentinel_id": 255,
+          "coverage_fraction": 0.72,
+          "abstention_fraction": 0.28,
+          "pooled_macro_miou": 0.4148,
+          "pooled_macro_f1": 0.4882,
+          "pooled_overall_pixel_accuracy": 0.8411,
+          "total_retained_pixels": 213844
+        },
+        "disagreement_analysis": {
+          "valid_pixel_agreement_rate": 0.694,
+          "valid_pixel_disagreement_rate": 0.306,
+          "accuracy_when_models_agree": 0.8514,
+          "accuracy_when_models_disagree": 0.5334,
+          "mean_js_divergence": 0.2495,
+          "mean_predictive_entropy": 0.4059
+        }
+      }
+    },
+    "uncertainty_gated_fusion": {
+      "routing_config": {
+        "strategy": "uncertainty_gated_fusion",
+        "capability_metric": "f1",
+        "capability_floor": 0.05,
+        "entropy_penalty_alpha": 0.5,
+        "disagreement_jsd_threshold": 0.25,
+        "abstention_entropy_threshold": 0.72,
+        "abstention_min_prob_threshold": 0.35,
+        "abstain_on_high_disagreement": true,
+        "rare_class_val_iou_floor": 0.05
+      },
+      "routing_config_sha256": "b2ab5fa028d0d5604a469d597b137c03be361a121cdb7440630af30492049acd",
+      "evaluation": {
+        "full_coverage_diagnostic": {
+          "pooled_macro_miou": 0.3675,
+          "pooled_macro_f1": 0.4709,
+          "pooled_overall_pixel_accuracy": 0.7519,
+          "per_class_iou": {
+            "Background": 0.6749,
+            "Meadow": 0.5252,
+            "Soft winter wheat": 0.6945,
+            "Corn": 0.7726,
+            "Winter barley": 0.4594,
+            "Winter rapeseed": 0.821,
+            "Spring barley": 0.0222,
+            "Sunflower": 0.2415,
+            "Grapevine": 0.503,
+            "Beet": 0.8168,
+            "Winter triticale": 0.0404,
+            "Winter durum wheat": 0.2448,
+            "Fruits, vegetables, flowers": 0.2503,
+            "Potatoes": 0.3317,
+            "Leguminous fodder": 0.0142,
+            "Soybeans": 0.47,
+            "Orchard": 0.0511,
+            "Mixed cereal": 0.0496,
+            "Sorghum": 0.0
+          },
+          "per_class_f1": {
+            "Background": 0.8059,
+            "Meadow": 0.6887,
+            "Soft winter wheat": 0.8197,
+            "Corn": 0.8717,
+            "Winter barley": 0.6296,
+            "Winter rapeseed": 0.9017,
+            "Spring barley": 0.0434,
+            "Sunflower": 0.389,
+            "Grapevine": 0.6693,
+            "Beet": 0.8992,
+            "Winter triticale": 0.0776,
+            "Winter durum wheat": 0.3933,
+            "Fruits, vegetables, flowers": 0.4004,
+            "Potatoes": 0.4982,
+            "Leguminous fodder": 0.0279,
+            "Soybeans": 0.6395,
+            "Orchard": 0.0973,
+            "Mixed cereal": 0.0945,
+            "Sorghum": 0.0
+          },
+          "boundary_tol1_10m": {
+            "boundary_precision": 0.5966,
+            "boundary_recall": 0.747,
+            "boundary_f1": 0.6633,
+            "boundary_iou": 0.4921,
+            "boundary_density_ratio": 1.3864
+          },
+          "empirical_calibration": {
+            "is_available": true,
+            "unavailable_reason": null,
+            "ece": 0.0633,
+            "mce": 0.0976,
+            "brier_score": 0.3612,
+            "n_valid_pixels": 297019,
+            "n_bins": 10,
+            "bins": [
+              {
+                "bin_lower": 0.0,
+                "bin_upper": 0.1,
+                "count": 0,
+                "mean_confidence": 0.0,
+                "empirical_accuracy": 0.0,
+                "abs_gap": 0.0
+              },
+              {
+                "bin_lower": 0.1,
+                "bin_upper": 0.2,
+                "count": 266,
+                "mean_confidence": 0.1852,
+                "empirical_accuracy": 0.218,
+                "abs_gap": 0.0329
+              },
+              {
+                "bin_lower": 0.2,
+                "bin_upper": 0.3,
+                "count": 6836,
+                "mean_confidence": 0.2647,
+                "empirical_accuracy": 0.2972,
+                "abs_gap": 0.0325
+              },
+              {
+                "bin_lower": 0.3,
+                "bin_upper": 0.4,
+                "count": 20001,
+                "mean_confidence": 0.3556,
+                "empirical_accuracy": 0.4015,
+                "abs_gap": 0.0459
+              },
+              {
+                "bin_lower": 0.4,
+                "bin_upper": 0.5,
+                "count": 33554,
+                "mean_confidence": 0.453,
+                "empirical_accuracy": 0.5124,
+                "abs_gap": 0.0594
+              },
+              {
+                "bin_lower": 0.5,
+                "bin_upper": 0.6,
+                "count": 39414,
+                "mean_confidence": 0.5508,
+                "empirical_accuracy": 0.6016,
+                "abs_gap": 0.0507
+              },
+              {
+                "bin_lower": 0.6,
+                "bin_upper": 0.7,
+                "count": 44721,
+                "mean_confidence": 0.6508,
+                "empirical_accuracy": 0.7464,
+                "abs_gap": 0.0957
+              },
+              {
+                "bin_lower": 0.7,
+                "bin_upper": 0.8,
+                "count": 41281,
+                "mean_confidence": 0.7492,
+                "empirical_accuracy": 0.8468,
+                "abs_gap": 0.0976
+              },
+              {
+                "bin_lower": 0.8,
+                "bin_upper": 0.9,
+                "count": 62723,
+                "mean_confidence": 0.8589,
+                "empirical_accuracy": 0.9212,
+                "abs_gap": 0.0623
+              },
+              {
+                "bin_lower": 0.9,
+                "bin_upper": 1.0,
+                "count": 48223,
+                "mean_confidence": 0.9279,
+                "empirical_accuracy": 0.9579,
+                "abs_gap": 0.03
+              }
+            ]
+          },
+          "patch_level_bootstrap_cis": {
+            "mean_patch_miou_ci": {
+              "mean": 0.25,
+              "std": 0.0955,
+              "median": 0.2772,
+              "ci_low": 0.2084,
+              "ci_high": 0.2884,
+              "min_val": 0.0678,
+              "max_val": 0.4288,
+              "n_samples": 20,
+              "ci_level": 0.95
+            },
+            "mean_patch_acc_ci": {
+              "mean": 0.7469,
+              "std": 0.1391,
+              "median": 0.7609,
+              "ci_low": 0.684,
+              "ci_high": 0.8002,
+              "min_val": 0.4237,
+              "max_val": 0.9339,
+              "n_samples": 20,
+              "ci_level": 0.95
+            },
+            "mean_patch_bf1_tol1_ci": {
+              "mean": 0.6421,
+              "std": 0.1708,
+              "median": 0.7072,
+              "ci_low": 0.5656,
+              "ci_high": 0.7123,
+              "min_val": 0.2766,
+              "max_val": 0.8354,
+              "n_samples": 20,
+              "ci_level": 0.95
+            }
+          },
+          "metric_definition_note": "pooled_macro_miou is computed from the pooled pixel-level confusion matrix; mean_patch_miou_ci is the mean and 95% bootstrap CI across per-patch macro mIoUs."
+        },
+        "selective_accepted_only": {
+          "abstained_sentinel_id": 255,
+          "coverage_fraction": 0.7232,
+          "abstention_fraction": 0.2768,
+          "pooled_macro_miou": 0.4136,
+          "pooled_macro_f1": 0.4875,
+          "pooled_overall_pixel_accuracy": 0.8397,
+          "total_retained_pixels": 214807
+        },
+        "disagreement_analysis": {
+          "valid_pixel_agreement_rate": 0.694,
+          "valid_pixel_disagreement_rate": 0.306,
+          "accuracy_when_models_agree": 0.8513,
+          "accuracy_when_models_disagree": 0.5264,
+          "mean_js_divergence": 0.2495,
+          "mean_predictive_entropy": 0.3822
+        }
+      }
+    },
+    "class_specialist_switch": {
+      "routing_config": {
+        "strategy": "class_specialist_switch",
+        "capability_metric": "f1",
+        "capability_floor": 0.05,
+        "entropy_penalty_alpha": 0.5,
+        "disagreement_jsd_threshold": 0.25,
+        "abstention_entropy_threshold": 0.72,
+        "abstention_min_prob_threshold": 0.35,
+        "abstain_on_high_disagreement": true,
+        "rare_class_val_iou_floor": 0.05
+      },
+      "routing_config_sha256": "624fb71450c8b4f2be4560be435a0c63de733acc1010f28c6613be9d8d9a33d6",
+      "evaluation": {
+        "full_coverage_diagnostic": {
+          "pooled_macro_miou": 0.3629,
+          "pooled_macro_f1": 0.4691,
+          "pooled_overall_pixel_accuracy": 0.741,
+          "per_class_iou": {
+            "Background": 0.6622,
+            "Meadow": 0.5077,
+            "Soft winter wheat": 0.6919,
+            "Corn": 0.7615,
+            "Winter barley": 0.4396,
+            "Winter rapeseed": 0.8089,
+            "Spring barley": 0.0323,
+            "Sunflower": 0.2407,
+            "Grapevine": 0.473,
+            "Beet": 0.8151,
+            "Winter triticale": 0.0415,
+            "Winter durum wheat": 0.2369,
+            "Fruits, vegetables, flowers": 0.2316,
+            "Potatoes": 0.335,
+            "Leguminous fodder": 0.0153,
+            "Soybeans": 0.4635,
+            "Orchard": 0.0627,
+            "Mixed cereal": 0.0763,
+            "Sorghum": 0.0
+          },
+          "per_class_f1": {
+            "Background": 0.7967,
+            "Meadow": 0.6735,
+            "Soft winter wheat": 0.8179,
+            "Corn": 0.8646,
+            "Winter barley": 0.6108,
+            "Winter rapeseed": 0.8944,
+            "Spring barley": 0.0626,
+            "Sunflower": 0.388,
+            "Grapevine": 0.6422,
+            "Beet": 0.8981,
+            "Winter triticale": 0.0796,
+            "Winter durum wheat": 0.3831,
+            "Fruits, vegetables, flowers": 0.376,
+            "Potatoes": 0.5018,
+            "Leguminous fodder": 0.0302,
+            "Soybeans": 0.6335,
+            "Orchard": 0.118,
+            "Mixed cereal": 0.1418,
+            "Sorghum": 0.0
+          },
+          "boundary_tol1_10m": {
+            "boundary_precision": 0.5765,
+            "boundary_recall": 0.7705,
+            "boundary_f1": 0.6596,
+            "boundary_iou": 0.4852,
+            "boundary_density_ratio": 1.524
+          },
+          "empirical_calibration": {
+            "is_available": true,
+            "unavailable_reason": null,
+            "ece": 0.0859,
+            "mce": 0.2011,
+            "brier_score": 0.3931,
+            "n_valid_pixels": 297019,
+            "n_bins": 10,
+            "bins": [
+              {
+                "bin_lower": 0.0,
+                "bin_upper": 0.1,
+                "count": 0,
+                "mean_confidence": 0.0,
+                "empirical_accuracy": 0.0,
+                "abs_gap": 0.0
+              },
+              {
+                "bin_lower": 0.1,
+                "bin_upper": 0.2,
+                "count": 8,
+                "mean_confidence": 0.1739,
+                "empirical_accuracy": 0.375,
+                "abs_gap": 0.2011
+              },
+              {
+                "bin_lower": 0.2,
+                "bin_upper": 0.3,
+                "count": 626,
+                "mean_confidence": 0.2735,
+                "empirical_accuracy": 0.2125,
+                "abs_gap": 0.061
+              },
+              {
+                "bin_lower": 0.3,
+                "bin_upper": 0.4,
+                "count": 5132,
+                "mean_confidence": 0.3612,
+                "empirical_accuracy": 0.2966,
+                "abs_gap": 0.0646
+              },
+              {
+                "bin_lower": 0.4,
+                "bin_upper": 0.5,
+                "count": 13837,
+                "mean_confidence": 0.457,
+                "empirical_accuracy": 0.3884,
+                "abs_gap": 0.0686
+              },
+              {
+                "bin_lower": 0.5,
+                "bin_upper": 0.6,
+                "count": 22854,
+                "mean_confidence": 0.5515,
+                "empirical_accuracy": 0.4786,
+                "abs_gap": 0.0729
+              },
+              {
+                "bin_lower": 0.6,
+                "bin_upper": 0.7,
+                "count": 28156,
+                "mean_confidence": 0.6519,
+                "empirical_accuracy": 0.5712,
+                "abs_gap": 0.0807
+              },
+              {
+                "bin_lower": 0.7,
+                "bin_upper": 0.8,
+                "count": 38015,
+                "mean_confidence": 0.753,
+                "empirical_accuracy": 0.6782,
+                "abs_gap": 0.0748
+              },
+              {
+                "bin_lower": 0.8,
+                "bin_upper": 0.9,
+                "count": 46177,
+                "mean_confidence": 0.8515,
+                "empirical_accuracy": 0.7481,
+                "abs_gap": 0.1034
+              },
+              {
+                "bin_lower": 0.9,
+                "bin_upper": 1.0,
+                "count": 142214,
+                "mean_confidence": 0.9728,
+                "empirical_accuracy": 0.884,
+                "abs_gap": 0.0888
+              }
+            ]
+          },
+          "patch_level_bootstrap_cis": {
+            "mean_patch_miou_ci": {
+              "mean": 0.2287,
+              "std": 0.0847,
+              "median": 0.2452,
+              "ci_low": 0.1907,
+              "ci_high": 0.2633,
+              "min_val": 0.0653,
+              "max_val": 0.3442,
+              "n_samples": 20,
+              "ci_level": 0.95
+            },
+            "mean_patch_acc_ci": {
+              "mean": 0.7361,
+              "std": 0.1422,
+              "median": 0.746,
+              "ci_low": 0.6716,
+              "ci_high": 0.7915,
+              "min_val": 0.4084,
+              "max_val": 0.9232,
+              "n_samples": 20,
+              "ci_level": 0.95
+            },
+            "mean_patch_bf1_tol1_ci": {
+              "mean": 0.6382,
+              "std": 0.1749,
+              "median": 0.7027,
+              "ci_low": 0.5591,
+              "ci_high": 0.71,
+              "min_val": 0.2729,
+              "max_val": 0.8245,
+              "n_samples": 20,
+              "ci_level": 0.95
+            }
+          },
+          "metric_definition_note": "pooled_macro_miou is computed from the pooled pixel-level confusion matrix; mean_patch_miou_ci is the mean and 95% bootstrap CI across per-patch macro mIoUs."
+        },
+        "selective_accepted_only": {
+          "abstained_sentinel_id": 255,
+          "coverage_fraction": 0.7299,
+          "abstention_fraction": 0.2701,
+          "pooled_macro_miou": 0.4075,
+          "pooled_macro_f1": 0.4828,
+          "pooled_overall_pixel_accuracy": 0.8335,
+          "total_retained_pixels": 216782
+        },
+        "disagreement_analysis": {
+          "valid_pixel_agreement_rate": 0.694,
+          "valid_pixel_disagreement_rate": 0.306,
+          "accuracy_when_models_agree": 0.8513,
+          "accuracy_when_models_disagree": 0.4909,
+          "mean_js_divergence": 0.2495,
+          "mean_predictive_entropy": 0.1859
+        }
+      }
+    }
+  },
+  "sample_patch_provenance": {
+    "provenance_layer": "ai_estimated",
+    "routing_strategy": "uncertainty_gated_fusion",
+    "routing_config_sha256": "b2ab5fa028d0d5604a469d597b137c03be361a121cdb7440630af30492049acd",
+    "routing_config": {
+      "strategy": "uncertainty_gated_fusion",
+      "capability_metric": "f1",
+      "capability_floor": 0.05,
+      "entropy_penalty_alpha": 0.5,
+      "disagreement_jsd_threshold": 0.25,
+      "abstention_entropy_threshold": 0.72,
+      "abstention_min_prob_threshold": 0.35,
+      "abstain_on_high_disagreement": true,
+      "rare_class_val_iou_floor": 0.05
+    },
+    "abstention_semantics": {
+      "abstained_sentinel_id": 255,
+      "accepted_class_uses_sentinel": true,
+      "raw_argmax_diagnostic_only": true
+    },
+    "capability_profiles": {
+      "lightgbm_profile_sha256": "a3e99017126ec25204fb84d8f50af32507ff9a6c50a09cf9695151300c879907",
+      "terramind_profile_sha256": "d2e471ff6219ee570ba618df643f8e2eb6297b8c0785ca95e0dc7a0bc1a46123",
+      "source_split": "val",
+      "verified_record_folds": [
+        4
+      ]
+    },
+    "input_models": {
+      "lightgbm": {
+        "model_id": "lightgbm_balanced",
+        "model_family": "lightgbm",
+        "run_id": "v0.4.0-lightgbm-balanced",
+        "bundle_sha256": {
+          "lightgbm_balanced.joblib": "c54ffe3fe388454b22d7caed472949d807e9a247cef55eda62a8f048fdbe4cd3",
+          "lgbm_exact_test_fold5_preds.npz": "5291eb9a2a2f28eaa3bd77805c8843636a145ef88a778042167c4e4b6a0a58e2",
+          "model_config_and_eval.json": "6dda01f0dee45459fa33d391bd6991012f54736f34912d0305b30744a48b8ded"
+        },
+        "training_folds": [
+          1,
+          2,
+          3
+        ],
+        "validation_folds": [
+          4
+        ],
+        "held_out_test_folds": [
+          5
+        ],
+        "training_regions": [
+          "t30uxv",
+          "t31tfj",
+          "t31tfm",
+          "t32ulu"
+        ],
+        "dataset_fingerprints": {
+          "exp004_bronze_manifest_sha256": "ddd61c983805025fc58e481b9b0b6fc4b1d8ffc0d2de94c27c57ebc732a360a6",
+          "cache_bronze_inventory_sha256": "ef31669cac0df8f69d4898988abf46dc0d2862322647e7a159d539fd00bc106e"
+        },
+        "validation_used_for_early_stopping": false,
+        "seed_convention": "SEED + i_local (exact exp004)",
+        "notes": "Preserved M2 LightGBM checkpoint trained strictly on Official Folds 1-3 (60 patches, 180k pixels, n_jobs=-1, zero Val Fold 4 usage during fitting)."
+      },
+      "terramind": {
+        "model_id": "tm_small_ft4_doy_attn_wce",
+        "model_family": "terramind",
+        "run_id": "v0.4.0-terramind-small-ft4-doy",
+        "bundle_sha256": {
+          "tm_small_ft4_doy_attn_wce_weights.pt": "a1cc983f8524d493856c68361d19c44833682fcfe272b7d8ad272e94d7c640a3",
+          "tm_test_fold5_preds.npz": "b5f3975bfdb6f329cd794572e302e268add9469a25ae097dcbd8444f48fff132",
+          "model_config_and_eval.json": "0d3837eb320d5988286474cb4a09d5dbf04e6f20af7edf4c7ccc1baac0f30934"
+        },
+        "training_folds": [
+          1,
+          2,
+          3
+        ],
+        "validation_folds": [
+          4
+        ],
+        "held_out_test_folds": [
+          5
+        ],
+        "training_regions": [
+          "t30uxv",
+          "t31tfj",
+          "t31tfm",
+          "t32ulu"
+        ],
+        "dataset_fingerprints": {
+          "exp004_bronze_manifest_sha256": "ddd61c983805025fc58e481b9b0b6fc4b1d8ffc0d2de94c27c57ebc732a360a6",
+          "cache_bronze_inventory_sha256": "ef31669cac0df8f69d4898988abf46dc0d2862322647e7a159d539fd00bc106e"
+        },
+        "validation_used_for_early_stopping": true,
+        "seed_convention": "SEED=42 (PyTorch/CUDA DataLoader)",
+        "notes": "Preserved M2 TerraMind checkpoint trained strictly on Official Folds 1-3 (60 patches); Val Fold 4 was used ONLY for best-epoch selection and early stopping (zero gradient updates or normalization fitting on Fold 4)."
+      }
+    },
+    "spatial": {
+      "patch_id": 10124,
+      "tile": "t30uxv",
+      "native_crs": "EPSG:2154",
+      "resolution_m": 10.0,
+      "shape_hw": [
+        128,
+        128
+      ],
+      "utm_epsg": null,
+      "affine_transform": null,
+      "extent": null,
+      "fold": 4
+    },
+    "temporal": {
+      "acquisition_dates": [
+        "2018-10-01",
+        "2019-08-30"
+      ],
+      "n_timesteps": 2,
+      "max_date": "2019-08-30",
+      "max_displacement_days": null,
+      "date_provenance": "pastis_s2_quality_screened"
+    },
+    "patch_summary": {
+      "agreement_rate": 0.7382,
+      "disagreement_rate": 0.2618,
+      "abstention_rate": 0.2485,
+      "mean_js_divergence": 0.2634,
+      "mean_predictive_entropy": 0.3659,
+      "mean_max_probability": 0.7099,
+      "rare_class_caution_fraction": 0.0027
+    }
+  }
+}
