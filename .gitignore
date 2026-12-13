@@ -20,9 +20,9 @@ build/
 *.zip
 *.tif
 *.tiff
-data/
-raw/
-checkpoints/
+/data/
+/raw/
+/checkpoints/
 lightning_logs/
 
 # Secrets and local environment configs
