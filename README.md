@@ -2,18 +2,18 @@
 
 An agricultural geospatial intelligence platform built on IBM and ESA's [TerraMind](https://github.com/IBM/terramind) foundation model and [TerraTorch](https://github.com/torchgeo/terratorch).
 
-## Current Status (`v0.1.0-baseline`)
+## Current Status (`v0.2.0-m1-data-foundation`)
 
-This repository is at the **foundation and baseline reproduction** stage. It is **not** yet a completed agricultural intelligence platform.
+This repository has completed **M0 (Foundation & Baselines)** and **M1 (European Agricultural Data Foundation)**. It is ready for **M2 (Controlled Modeling & Baselines)** and is **not** yet a completed agricultural intelligence platform.
 
 | Capability | Status |
 | --- | --- |
-| Remote GPU/CPU execution workflow (Colab CLI, Kaggle CLI, GCP CLI) | **Validated** |
-| Experiment 1: `terramind_v1_tiny_generate` any-to-any inference (`S2L2A → LULC, DEM, NDVI`) | **Completed & archived** (`experiments/exp001-terramind-tiny-generation/`) |
-| Experiment 2: `terramind_v1_small` 3-epoch multitemporal crop baseline + leakage audit | **Completed & archived** (`experiments/exp002-multitemporal-crop-baseline/`) |
-| Core evaluation & native-CRS leakage auditing package (`src/agri_terramind/`) | **Implemented & unit-tested** |
-| European agricultural data engineering (STAC / COG / GeoParquet) | **Planned (M1)** |
-| Spatially & temporally blocked crop training + non-AI baselines | **Planned (M2)** |
+| Remote GPU/CPU execution workflow (Colab CLI, Kaggle CLI, GCP CLI) | **Validated (`v0.1.0-baseline`)** |
+| Experiment `exp001`: `terramind_v1_tiny_generate` any-to-any inference (`S2L2A → LULC, DEM, NDVI`) | **Completed & archived** (`experiments/exp001-terramind-tiny-generation/`) |
+| Experiment `exp002`: `terramind_v1_small` 3-epoch multitemporal crop baseline + leakage audit | **Completed & archived** (`experiments/exp002-multitemporal-crop-baseline/`) |
+| Core evaluation & native-CRS leakage auditing package (`src/agri_terramind/eval/`) | **Implemented & unit-tested** |
+| **M1 — PASTIS European agricultural Bronze→Silver→Gold pipeline (`exp003`)** (GeoParquet, `80/80` native-UTM 10 m COGs, OGC STAC + `proj`/`sci` extensions, atomic SHA-256 recovery) | **Completed & released (`v0.2.0-m1-data-foundation`)** |
+| Cloud/cloud-shadow screening, non-AI baseline, & TerraMind PASTIS training (5-fold + LORO) | **Planned — Next (M2)** |
 | System 2 scientific agents, spatiotemporal memory, physical simulators, 3D visualization | **Planned (M3–M5)** |
 
 ## Local Development Setup
@@ -24,7 +24,7 @@ Heavy training and inference run remotely (see [AGENTS.md](AGENTS.md)). Local se
 uv sync --extra dev
 uv run ruff check src tests
 uv run mypy src/agri_terramind
-uv run pytest
+uv run pytest --cov=src/agri_terramind --cov-report=term-missing
 ```
 
 ## Reproducing the Baseline Experiments
@@ -32,6 +32,7 @@ uv run pytest
 See the immutable manifests and scripts under:
 - `experiments/exp001-terramind-tiny-generation/manifest.json`
 - `experiments/exp002-multitemporal-crop-baseline/manifest.json`
+- `experiments/exp003-pastis-data-foundation/manifest.json`
 
 ## Documentation
 

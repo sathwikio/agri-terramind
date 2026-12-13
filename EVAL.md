@@ -52,8 +52,9 @@
 - **Spatial Audit & Scientific Limitation:**
   - Across all `2,433` patches in `EPSG:2154`: **`0`** duplicate IDs, **`0`** bbox overlaps, **`0`** polygon overlaps, **`0`** touching polygons, minimum inter-split centroid distance **`2,557.23 m`**.
   - **Important distinction:** Zero geometric overlap does **not** guarantee full statistical spatial independence because folds 1–5 share the same 4 French regions; M2 should evaluate both official 5-fold splits and Leave-One-Region-Out (LORO) splits.
-- **Temporal & Band Compatibility Limitations:**
+- **Temporal, Cloud-Quality & Band Compatibility Limitations:**
   - Single agricultural year (`2018-09-17` to `2019-10-27`): cross-year temporal holdout is not supported; 3-timestep selection is retrospective unless `max_date` is passed.
+  - **Pending cloud & cloud-shadow quality checks:** `select_phenological_timesteps()` currently selects acquisitions by chronological quantile (15%/50%/85%) without Sentinel-2 cloud or cloud-shadow screening. Cloudy or shadowed frames can still be selected into Gold COGs; cloud/shadow filtering must be added and tested in M2 before training.
   - 10-band PASTIS `S2L2A` (`B02..B12`, reflectance × 10,000, pre-PB04.00) is directly compatible with TerraMind encoder backbones (`backbone_bands`), not drop-in compatible with 12-band generative `S2L2A` without `B01`/`B09` adaptation.
 
 ---

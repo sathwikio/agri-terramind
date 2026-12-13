@@ -4,6 +4,29 @@ Tool-neutral operating rules for any coding agent (OpenCode, Codex CLI, OMP, Cla
 
 ---
 
+## 0. Current Project State & M2 Handoff Context
+
+- **Active Private Repo:** `sathwikio/agri-terramind` (`main` branch; release tags: `v0.1.0-baseline` [M0], `v0.2.0-m1-data-foundation` [M1]).
+- **Public Contribution Fork:** `sathwikio/terramind` (separate local clone; open upstream PR `IBM/terramind#54` for multitemporal crop notebook normalization; push guards enabled — do not touch unless explicitly instructed).
+- **Implemented Code & Tests (`92%` coverage, `15` passing tests, CI green on `main`, `feat/*`, `fix/*`):**
+  - `src/agri_terramind/eval/{metrics.py,leakage.py}` — confusion-matrix mIoU/accuracy and native-CRS spatial leakage audit.
+  - `src/agri_terramind/experiments/manifest.py` — immutable experiment manifest validator.
+  - `src/agri_terramind/data/pastis.py` — PASTIS band/class constants, deterministic stratified selection, phenological timestep selection (`max_date` guard), atomic Bronze SHA-256 verification/recovery, array/label validation, north-up UTM affine validation.
+  - `scripts/run_pastis_pipeline.py` — remote Bronze→Silver→Gold PASTIS pipeline (verified end-to-end on Colab CPU: `42` Bronze files, `2,433` GeoParquet rows, `80/80` native-UTM `10.0 m` COGs, `20` STAC Items with `proj` + `sci` extensions).
+- **Archived Baseline Records:** `experiments/exp001-terramind-tiny-generation/`, `experiments/exp002-multitemporal-crop-baseline/`, `experiments/exp003-pastis-data-foundation/`.
+- **Next Milestone (M2 — Start on a New Feature Branch from `main`):**
+  1. Implement and test **cloud and cloud-shadow quality checks** before selecting PASTIS timesteps (currently chronological quantile only).
+  2. Scale PASTIS ingestion for training/eval using train-fold-only `NORM_S2_patch.json` normalization stats.
+  3. Build a **non-AI baseline** (e.g., LightGBM/Random Forest on temporal spectral indices) on identical splits.
+  4. Fine-tune **TerraMind** (`terramind_v1_tiny` / `terramind_v1_small`, 10-band `S2L2A` via `backbone_bands`) on Kaggle T4×2 or Colab T4, evaluating **both** official 5-fold splits and **Leave-One-Region-Out (LORO)** splits across the 4 French tiles.
+- **Known Technical Traps Already Solved:**
+  - Use `diffusers>=0.32.0` (not `==0.30.0`) on Colab with `transformers>=5.x`.
+  - Standalone TerraTorch inference outside Lightning must call `datamodule.aug(batch)` while cloning raw images for RGB plotting.
+  - Always pass `--timeout 300` (or `600`) on `colab exec` for long operations.
+  - Keep `.gitignore` anchored (`/data/`, `/raw/`, `/checkpoints/`) so `src/agri_terramind/data/` remains tracked.
+
+---
+
 ## 1. Governance & Scientific Integrity
 
 Every coding agent MUST:
