@@ -1,0 +1,79 @@
+{
+  "experiment_id": "exp007-m4-wofost-simulation-coupling",
+  "date_utc": "2026-12-13T19:01:20.694472+00:00",
+  "upstream_repo": "https://github.com/IBM/terramind",
+  "upstream_commit": "53d61da09213c2c3629931b6322f94cce617886a",
+  "model": {
+    "type": "m4-wofost72-pcse-duckdb-system2",
+    "simulator": "WOFOST 7.2 (Wofost72_PP + Wofost72_WLP_CWB)",
+    "pcse_version": "6.1.1",
+    "crop_cultivar_assumed": "maize / Grain_maize_201",
+    "scenarios": [
+      "potential_baseline",
+      "water_limited_reference",
+      "sowing_date_sensitivity_late",
+      "soil_sensitivity_sandy_loam"
+    ],
+    "retraining_performed": false,
+    "llm_api_calls": 0
+  },
+  "dataset": {
+    "name": "PASTIS + NASA POWER Agroclimatology 2019",
+    "target_unit": "patch_40393",
+    "tile": "t32ulu",
+    "region": "Alsace / Upper Rhine Plain (NE France)",
+    "native_crs": "EPSG:2154",
+    "wgs84_centroid": [
+      48.005421,
+      7.381242
+    ],
+    "weather_cache_sha256": "08c5275b7cd0bcba7f8fa679ad0a42e15645ae9df136bf7d14b93fcb7628b30a",
+    "weather_variable_spatial_resolutions": {
+      "irrad_j_m2_d": "1.0 deg x 1.0 deg (CERES SYN1deg solar irradiance)",
+      "tmin_c": "0.5 deg x 0.625 deg (MERRA-2 meteorology)",
+      "tmax_c": "0.5 deg x 0.625 deg (MERRA-2 meteorology)",
+      "vap_hpa": "0.5 deg x 0.625 deg (MERRA-2 meteorology)",
+      "wind_m_s": "0.5 deg x 0.625 deg (MERRA-2 meteorology)",
+      "rain_cm_d": "0.5 deg x 0.625 deg (MERRA-2 precipitation)",
+      "e0_cm_d": "derived_by_pcse_penman_from_ceres_1.0deg_and_merra2_0.5x0.625deg",
+      "es0_cm_d": "derived_by_pcse_penman_from_ceres_1.0deg_and_merra2_0.5x0.625deg",
+      "et0_cm_d": "derived_by_pcse_penman_from_ceres_1.0deg_and_merra2_0.5x0.625deg"
+    }
+  },
+  "seed": 42,
+  "hardware": {
+    "local_execution": "macOS CPU (python 3.14.6, pcse 6.1.1, duckdb 2.0.1)",
+    "remote_compute_used": false,
+    "gcp_credits_used": 0.0
+  },
+  "dependencies": {
+    "python": "3.14.6",
+    "pcse": "6.1.1",
+    "duckdb": "2.0.1",
+    "numpy": "2.5.5"
+  },
+  "metrics": {
+    "potential_baseline_twso_kg_ha": 11504.54,
+    "water_limited_reference_twso_kg_ha": 11285.92,
+    "sowing_date_sensitivity_late_twso_kg_ha": 10977.39,
+    "soil_sensitivity_sandy_loam_twso_kg_ha": 8571.37,
+    "max_abs_water_balance_residual_cm": 0.0,
+    "system2_citation_completeness": 1.0,
+    "system2_claim_traceability": 1.0,
+    "system2_unsupported_rejection_rate": 1.0,
+    "system2_deterministic_reproducibility": true,
+    "system2_reasoning_latency_ms": 11.67
+  },
+  "limitations": [
+    "Zero field-measured harvest yield, sowing date, cultivar, irrigation, or soil laboratory ground truth exists in PASTIS; simulated outputs are uncalibrated historical reconstructions, NOT field-validated yields or forecasts.",
+    "NASA POWER weather is gridded reanalysis/satellite data (MERRA-2 0.5x0.625 deg meteorology/precipitation and CERES SYN1deg 1.0x1.0 deg solar irradiance), not a local field weather station.",
+    "The four-scenario TWSO span (8,571.4\u201311,504.5 kg/ha) is a deterministic structural/parameter sensitivity range, NOT a probabilistic confidence interval.",
+    "Soil sensitivity varies a combined EC2 hydraulic + RDMSOL=80cm + WAV=40cm bundle; audit confirmed both WAV=40cm and WAV=60cm saturate EC2 on 2019-04-01.",
+    "Sentinel-2 NDVI vs. simulated WOFOST LAI is a qualitative phenology consistency check only (patch-mean NDVI includes non-maize pixels since AI-estimated Corn is 38.1% of accepted pixels)."
+  ],
+  "reproduction_commands": [
+    "uv sync --extra dev --extra sim",
+    "uv run python scripts/run_m4_1_wofost_eval.py",
+    "uv run python scripts/run_m4_2_integrated_eval.py"
+  ]
+}

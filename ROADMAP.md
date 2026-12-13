@@ -27,8 +27,9 @@
 - **M3.3 Deterministic System 2 Reasoning (`ADR-0009`):** 5-module deterministic evidence engine (`retrieval`, `uncertainty`, `rules`, `validator`, `renderer`) with 100% citation completeness, provenance-layer purity validation, unsupported spectral diagnosis rejection, and a provider-neutral LLM hook (unconnected).
 - **M3.4 Integrated Evaluation (`exp006-m3-system2-reasoning-eval`):** One-shot Test Fold 5 evaluation with official `EPSG:2154` PASTIS patch footprints (`Frozen Router Full mIoU = 0.3531`, `Acc = 75.15%`, `ECE = 0.0616` vs. preserved LightGBM `0.3503`/`73.21%`/`0.0735` and TerraMind `0.3013`/`70.84%`/`0.1155`; Selective `78.4%` cov `mIoU = 0.4358` / `Acc = 82.96%`; `100%` System 2 citation traceability & `100/100` unsupported claim rejection).
 
-## M4 — Physical Simulation Coupling (Next)
-- Couple System 1 perception, DuckDB spatiotemporal memory (`simulated_outputs`), and System 2 reasoning with established crop/hydrology simulation engines (e.g., WOFOST/PCSE, SWAT) — never replacing physics simulators with LLM text generation.
+## M4 — Physical Simulation Coupling (`exp007`, Pending Final M4.2 Merge & `v0.6.0-m4-physical-simulation`) — **Implemented**
+- **M4.1 WOFOST 7.2 / PCSE Coupling (`ADR-0010`):** Pinned optional `sim` dependency (`pcse==6.1.1`), exact IGN `EPSG:2154 → WGS84` projection, SHA-256 verified offline 2019 NASA POWER weather cache (variable-specific `MERRA-2 0.5°×0.625°` / `CERES 1.0°×1.0°` grids), 4 Alsace grain-maize (`patch_40393`) scenarios with verified water-balance closure (`|res| < 1e-6 cm`), DuckDB `simulated_outputs` + daily trajectory JSON persistence for M5, and offline CI execution (`--extra sim`).
+- **M4.2 System 2 Simulation Integration & Evaluation (`exp007-m4-wofost-simulation-coupling`):** Extended System 2 reasoning to cite `simulated_output` claims, potential vs. water-limited & sowing/soil sensitivity comparisons, explicit parameter assumptions/limitations, strict historical cutoffs, and `5/5` unsupported diagnostic rejection (`100%` citation traceability, figures, dossiers, validated manifest).
 
-## M5 — Interactive 3D Agricultural Digital Twin
+## M5 — Interactive 3D Agricultural Digital Twin (Next)
 - Build interactive 3D terrain and weather-style scientific visualization over verified geospatial products, System 1/2 evidence, and simulator outputs.

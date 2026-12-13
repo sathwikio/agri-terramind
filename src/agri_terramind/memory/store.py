@@ -677,9 +677,13 @@ class SpatiotemporalMemoryStore:
             )
             params.extend([as_of_date, as_of_date])
         sql = (
-            "SELECT sim.*, s.tile, s.boundary_source "
+            "SELECT sim.*, s.tile, s.boundary_source, "
+            "a.metadata_json AS artifact_metadata_json, "
+            "a.relative_path AS artifact_relative_path, "
+            "a.sha256 AS artifact_sha256 "
             "FROM simulated_outputs sim "
             "JOIN spatial_units s ON sim.unit_id = s.unit_id "
+            "LEFT JOIN artifact_registry a ON sim.artifact_id = a.artifact_id "
             f"WHERE {' AND '.join(clauses)} "
             "ORDER BY sim.forcing_observation_cutoff_date ASC, sim.simulation_id ASC"
         )

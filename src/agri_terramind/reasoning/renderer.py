@@ -49,16 +49,25 @@ class DeterministicDossierRenderer:
             for w in warnings:
                 lines.append(f"- {w}")
 
+        has_sim = any(c.category == "simulated_output" for c in dossier.claims)
         lines.extend(
             [
                 "",
                 "## Statistical & Governance Guards",
                 f"- {u.calibration_note}",
                 f"- {u.ci_misuse_guard_note}",
-                f"- Validation: `is_valid={dossier.validation.is_valid}`, "
-                f"`citation_completeness={dossier.validation.citation_completeness}`, "
-                f"`claim_traceability={dossier.validation.claim_traceability}`",
             ]
+        )
+        if has_sim:
+            lines.append(
+                "- Simulated WOFOST 7.2 outputs are uncalibrated historical reconstructions under "
+                "documented assumed parameters — NOT measured harvest yields, NOT validated "
+                "forecasts, and scenario ranges are NOT probabilistic confidence intervals."
+            )
+        lines.append(
+            f"- Validation: `is_valid={dossier.validation.is_valid}`, "
+            f"`citation_completeness={dossier.validation.citation_completeness}`, "
+            f"`claim_traceability={dossier.validation.claim_traceability}`"
         )
         return "\n".join(lines) + "\n"
 
