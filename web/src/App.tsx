@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { EvidenceInspector } from "./components/EvidenceInspector";
 import { LayerPanel } from "./components/LayerPanel";
 import { MapCanvas } from "./components/MapCanvas";
 import { TimelineSimDrawer } from "./components/TimelineSimDrawer";
 import { TopNavBar } from "./components/TopNavBar";
-import { filterFramesByCutoff } from "./guards";
+import { filterFramesByCutoff, shouldShowSimulations } from "./guards";
 import type {
   CutoffMode,
   EvidenceDossier,
@@ -25,6 +25,10 @@ export function App() {
   const [terrain3D, setTerrain3D] = useState<boolean>(true);
   const [activeFrameIdx, setActiveFrameIdx] = useState<number>(0);
   const [focusTrigger, setFocusTrigger] = useState<number>(0);
+  const [leftPanelOpen, setLeftPanelOpen] = useState<boolean>(true);
+  const [rightPanelOpen, setRightPanelOpen] = useState<boolean>(true);
+  // Collapse detailed simulation charts by default on first entry so the map dominates
+  const [simDrawerExpanded, setSimDrawerExpanded] = useState<boolean>(false);
   const [dossier, setDossier] = useState<EvidenceDossier | null>(null);
   const [trajectories, setTrajectories] = useState<Record<string, WofostTrajectoryFile>>({});
   const [selectedScenarioId, setSelectedScenarioId] = useState<string>("water_limited_reference");
@@ -77,7 +81,7 @@ export function App() {
 
   // Load daily WOFOST trajectories only when unit has simulations & full_2019 is active
   useEffect(() => {
-    if (!selectedUnit || !selectedUnit.has_simulation || cutoffMode !== "full_2019") {
+    if (!selectedUnit || !shouldShowSimulations(selectedUnit, cutoffMode)) {
       setTrajectories({});
       return;
     }
@@ -115,9 +119,21 @@ export function App() {
   }
 
   const activeFrame = visibleFrames[activeFrameIdx] ?? null;
+  const simAvailable =
+    shouldShowSimulations(selectedUnit, cutoffMode) && Object.keys(trajectories).length > 0;
+  const effectiveBottomHeight = simDrawerExpanded && simAvailable ? 316 : 46;
 
   return (
-    <div className="app-shell">
+    <div
+      className="app-shell"
+      style={
+        {
+          "--bottom-bar-h": `${effectiveBottomHeight}px`,
+          "--right-ctrl-offset": rightPanelOpen ? "356px" : "12px",
+          "--left-ctrl-offset": "12px",
+        } as CSSProperties
+      }
+    >
       <TopNavBar
         viewMode={viewMode}
         onChangeViewMode={setViewMode}
@@ -129,7 +145,6 @@ export function App() {
         terrain3D={terrain3D}
         onToggleTerrain={() => setTerrain3D((t) => !t)}
         onResetView={() => setFocusTrigger((n) => n + 1)}
-        releaseBackend={index.release_backend}
       />
 
       <main className="workspace-stage">
@@ -142,10 +157,15 @@ export function App() {
           opacity={opacity}
           terrain3D={terrain3D}
           focusTrigger={focusTrigger}
+          leftPanelOpen={leftPanelOpen}
+          rightPanelOpen={rightPanelOpen}
+          bottomBarHeight={effectiveBottomHeight}
           onSelectUnit={(uid) => setSelectedUnitId(uid)}
         />
 
         <LayerPanel
+          open={leftPanelOpen}
+          onToggleOpen={() => setLeftPanelOpen((o) => !o)}
           viewMode={viewMode}
           activeLayer={activeLayer}
           onChangeLayer={setActiveLayer}
@@ -157,15 +177,20 @@ export function App() {
         />
 
         <EvidenceInspector
+          open={rightPanelOpen}
+          onToggleOpen={() => setRightPanelOpen((o) => !o)}
           viewMode={viewMode}
           onSwitchToResearch={() => setViewMode("research")}
           index={index}
           unit={selectedUnit}
           dossier={dossier}
           cutoffMode={cutoffMode}
+          releaseBackend={index.release_backend}
         />
 
         <TimelineSimDrawer
+          expanded={simDrawerExpanded}
+          onToggleExpanded={() => setSimDrawerExpanded((e) => !e)}
           viewMode={viewMode}
           unit={selectedUnit}
           visibleFrames={visibleFrames}

@@ -2,48 +2,62 @@ import { useState } from "react";
 import type { CutoffMode, EvidenceDossier, TwinIndex, TwinUnit, ViewMode } from "../types";
 
 interface EvidenceInspectorProps {
+  open: boolean;
+  onToggleOpen: () => void;
   viewMode: ViewMode;
   onSwitchToResearch: () => void;
   index: TwinIndex;
   unit: TwinUnit;
   dossier: EvidenceDossier | null;
   cutoffMode: CutoffMode;
+  releaseBackend: string;
 }
 
 type InspectorTab = "overview" | "dossier" | "limits";
 
 function categoryMeta(cat: string): { dot: string; label: string; rejected?: boolean } {
-  if (cat === "observed_fact") return { dot: "var(--dot-obs)", label: "Observed fact" };
+  if (cat === "observed_fact") return { dot: "var(--dot-obs)", label: "Observed" };
   if (cat === "ai_estimate") return { dot: "var(--dot-ai)", label: "AI-Estimated" };
   if (cat === "simulated_output") return { dot: "var(--dot-sim)", label: "Simulated" };
   if (cat === "unsupported_hypothesis")
     return { dot: "var(--dot-rej)", label: "Rejected claim", rejected: true };
-  return { dot: "var(--dot-drv)", label: "Derived conclusion" };
+  return { dot: "var(--dot-drv)", label: "Derived" };
+}
+
+function humanDecisionStatus(status: string | undefined): string {
+  if (!status) return "Loading";
+  if (status === "accepted_with_caveats") return "Accepted with caveats";
+  if (status === "abstained") return "Abstained (high uncertainty)";
+  if (status === "insufficient_evidence") return "Insufficient evidence";
+  return status;
 }
 
 export function EvidenceInspector({
+  open,
+  onToggleOpen,
   viewMode,
   onSwitchToResearch,
   index,
   unit,
   dossier,
   cutoffMode,
+  releaseBackend,
 }: EvidenceInspectorProps) {
-  const [collapsed, setCollapsed] = useState(false);
-  const [tab, setTab] = useState<InspectorTab>("dossier");
+  // Research mode defaults to Overview (prioritizing findings over internal claim IDs)
+  const [tab, setTab] = useState<InspectorTab>("overview");
   const [selectedEvidenceId, setSelectedEvidenceId] = useState<string | null>(null);
 
   const isResearch = viewMode === "research";
 
-  if (collapsed) {
+  if (!open) {
     return (
       <aside className="inspector-panel collapsed">
         <div className="panel-header">
-          <span>{isResearch ? "Evidence" : "What the evidence shows"}</span>
+          <span>{isResearch ? "Evidence" : "Summary"}</span>
           <button
             type="button"
             className="icon-btn"
-            onClick={() => setCollapsed(false)}
+            onClick={onToggleOpen}
             aria-label="Expand evidence inspector"
           >
             +
@@ -64,16 +78,17 @@ export function EvidenceInspector({
   const peakNdvi = ndviVals.length > 0 ? Math.max(...ndviVals) : null;
   const rejectedCount = dossier?.validation.rejected_hypotheses ?? 0;
 
+  // Extract top AI crop statement for headline finding
+  const aiClaim = dossier?.claims.find((c) => c.category === "ai_estimate");
+
   return (
     <aside className="inspector-panel" aria-label="Evidence Inspector">
       <div className="panel-header">
-        <span>
-          {isResearch ? `Evidence inspector · ${unit.unit_id}` : "What does the evidence tell us?"}
-        </span>
+        <span>{isResearch ? `Evidence · ${unit.unit_id}` : "What does the evidence tell us?"}</span>
         <button
           type="button"
           className="icon-btn"
-          onClick={() => setCollapsed(true)}
+          onClick={onToggleOpen}
           aria-label="Collapse evidence inspector"
         >
           –
@@ -82,77 +97,90 @@ export function EvidenceInspector({
 
       {!isResearch ? (
         <div className="panel-scroll">
-          <div className="story-section">
-            <div className="story-head">
-              <span className="prov-dot" style={{ background: "var(--dot-obs)" }} />
-              <span>What the satellite observed</span>
-            </div>
-            <p className="story-body">
-              <strong>{obsFrames.length}</strong> cloud-screened Sentinel-2 images cover this{" "}
-              1.28 km area in <strong>{unit.region_name}</strong>
-              {peakNdvi != null ? `, reaching peak plant greenness (NDVI ${peakNdvi.toFixed(2)}).` : "."}{" "}
-              These are real spaceborne measurements — no missing dates are filled in.
+          {/* Main finding first */}
+          <div className="finding-block">
+            <h2 className="finding-headline">
+              {unit.has_simulation
+                ? "Alsace maize & village study area (1.28 km)"
+                : `${unit.region_name} (${unit.unit_id})`}
+            </h2>
+            <p className="finding-sub">
+              {obsFrames.length} cloud-screened Sentinel-2 satellite dates observed
+              {peakNdvi != null ? ` (peak greenness NDVI ${peakNdvi.toFixed(2)})` : ""}. Missing
+              dates are never filled in with synthetic imagery.
             </p>
           </div>
 
-          <div className="story-section">
-            <div className="story-head">
-              <span className="prov-dot" style={{ background: "var(--dot-ai)" }} />
-              <span>What the AI crop models estimate</span>
+          {/* Separate statistics: Model Agreement vs. Unclassified/Abstained */}
+          <div className="stat-row">
+            <div className="stat-item">
+              <span className="stat-label">AI model agreement</span>
+              <span className="stat-value">
+                {(unit.ai_layers.agreement_rate * 100).toFixed(1)}%
+              </span>
             </div>
-            <p className="story-body">
-              Two independent AI models agree on{" "}
-              <strong>{(unit.ai_layers.agreement_rate * 100).toFixed(0)}%</strong> of this area. On
-              the remaining <strong>{(unit.ai_layers.abstention_rate * 100).toFixed(0)}%</strong>{" "}
-              where uncertainty or disagreement is high, the system deliberately{" "}
-              <strong>abstains</strong> (shown in hatched gray) instead of guessing.
+            <div className="stat-item">
+              <span className="stat-label">Unclassified (abstained)</span>
+              <span className="stat-value">
+                {(unit.ai_layers.abstention_rate * 100).toFixed(1)}%
+              </span>
+            </div>
+          </div>
+
+          <div className="finding-block">
+            <p className="finding-sub">
+              <span className="prov-dot" style={{ background: "var(--dot-ai)", marginRight: 6 }} />
+              <strong>AI crop estimate:</strong> LightGBM and TerraMind are compared at every 10 m
+              pixel. Hatched gray marks unclassified pixels where the system abstains rather than
+              guessing.
+            </p>
+            <p className="finding-limit">
+              <strong>Limit:</strong> Agreement between two AI models measures consistency, not
+              verified ground accuracy. Ground-truth labels are excluded.
             </p>
           </div>
 
-          <div className="story-section">
-            <div className="story-head">
-              <span className="prov-dot" style={{ background: "var(--dot-sim)" }} />
-              <span>What the crop model explores</span>
-            </div>
-            <p className="story-body">
+          <div className="finding-block">
+            <p className="finding-sub">
+              <span className="prov-dot" style={{ background: "var(--dot-sim)", marginRight: 6 }} />
+              <strong>2019 what-if crop model:</strong>{" "}
               {unit.has_simulation && cutoffMode === "full_2019" ? (
                 <>
-                  Four historical 2019 grain-maize what-if scenarios explore how planting date and
-                  soil type affect simulated dry grain yield (<strong>8.6 to 11.5 t/ha</strong>).
-                  These are uncalibrated model explorations under assumed soil and weather —{" "}
-                  <strong>not actual harvest measurements or forecasts</strong>.
+                  Simulated dry grain yield spans <strong>8.6–11.5 t/ha</strong> across four
+                  planting-date and soil scenarios (expand the bottom bar to compare curves).
                 </>
               ) : cutoffMode === "midseason_2019_06_30" ? (
                 <>
-                  Mid-season view (June 30, 2019) hides full-season 2019 simulations so no future
-                  weather leaks into past analysis. Switch to <strong>Full 2019 season</strong> to
-                  explore all four what-if scenarios.
+                  Hidden under the June 30, 2019 cutoff so no future weather leaks into past
+                  analysis.
                 </>
               ) : (
                 <>
-                  Crop growth simulations were only run for the Alsace grain-maize study area (
-                  <code>patch_40393</code>). This location shows satellite observations, AI crop
-                  estimates, and verified evidence records only.
+                  Simulations were run only for Alsace <code>patch_40393</code>. This location
+                  shows satellite and AI evidence only.
                 </>
               )}
             </p>
+            {unit.has_simulation && cutoffMode === "full_2019" && (
+              <p className="finding-limit">
+                <strong>Limit:</strong> Uncalibrated historical 2019 reconstruction under assumed
+                soil and gridded weather — not measured harvest yield, a forecast, or a confidence
+                interval.
+              </p>
+            )}
           </div>
 
-          <div className="story-callout">
-            <strong>Important limits:</strong> Satellite images alone cannot prove crop disease,
-            nutrient deficiency, drought stress, actual farm harvest yield, or legal field
-            boundaries. All <strong>{rejectedCount}</strong> unsupported claims are automatically
-            rejected. Ground-truth labels are excluded from this view.
+          <div className="finding-block">
+            <p className="finding-limit" style={{ marginTop: 0 }}>
+              <strong>What satellite data cannot prove:</strong> Disease, nutrient deficiency,
+              drought stress, certified harvest yield, or legal field boundaries ({rejectedCount}{" "}
+              unsupported claims automatically rejected).
+            </p>
           </div>
 
           {dossier && (
-            <details className="disclosure-block">
-              <summary>
-                <span>
-                  Inspect all {dossier.claims.length} cited statements &amp; rejected claims
-                </span>
-                <span>▾</span>
-              </summary>
+            <details className="disclosure">
+              <summary>Supporting evidence &amp; {rejectedCount} rejected claims</summary>
               <div style={{ marginTop: 8 }}>
                 {citedItem && (
                   <div className="cite-detail">
@@ -177,7 +205,7 @@ export function EvidenceInspector({
                   return (
                     <div
                       key={claim.claim_id}
-                      className={`claim-card ${claim.is_rejected ? "rejected" : ""}`}
+                      className={`claim-row ${claim.is_rejected ? "rejected" : ""}`}
                     >
                       <div className="claim-head">
                         <span className={`badge ${meta.rejected ? "badge-rej" : ""}`}>
@@ -187,7 +215,7 @@ export function EvidenceInspector({
                       </div>
                       <p className="claim-text">{claim.statement}</p>
                       {claim.rejection_reason && (
-                        <p style={{ fontSize: 11.5, color: "#991b1b", margin: "0 0 5px" }}>
+                        <p className="finding-limit" style={{ color: "#991b1b" }}>
                           Why rejected: {claim.rejection_reason}
                         </p>
                       )}
@@ -212,9 +240,9 @@ export function EvidenceInspector({
             </details>
           )}
 
-          <div style={{ marginTop: 10, textAlign: "right" }}>
+          <div style={{ marginTop: 10 }}>
             <button type="button" className="link-btn" onClick={onSwitchToResearch}>
-              Open full Research workstation →
+              Switch to Research mode for full technical details →
             </button>
           </div>
         </div>
@@ -246,74 +274,84 @@ export function EvidenceInspector({
               className={`tab-btn ${tab === "limits" ? "active" : ""}`}
               onClick={() => setTab("limits")}
             >
-              Limits &amp; Provenance
+              Limits
             </button>
           </div>
 
           <div className="panel-scroll">
             {tab === "overview" && (
               <>
-                <div className="kv-grid">
-                  <div className="kv-card">
-                    <div className="kv-label">Region / Tile</div>
-                    <div className="kv-val">{unit.tile}</div>
+                <div className="finding-block">
+                  <div className="finding-headline">{humanDecisionStatus(dossier?.decision_status)}</div>
+                  <p className="finding-sub">
+                    {aiClaim?.statement ?? "Loading System 1 & System 2 synthesis..."}
+                  </p>
+                  <p className="finding-limit">
+                    Model agreement measures LightGBM/TerraMind consistency, not ground-truth
+                    accuracy. M3 regional generalization (LORO): <strong>Unevaluated</strong>.
+                  </p>
+                </div>
+
+                <div className="stat-row">
+                  <div className="stat-item">
+                    <span className="stat-label">Model agreement</span>
+                    <span className="stat-value">
+                      {(unit.ai_layers.agreement_rate * 100).toFixed(1)}%
+                    </span>
                   </div>
-                  <div className="kv-card">
-                    <div className="kv-label">Decision status</div>
-                    <div className="kv-val">{dossier?.decision_status ?? "loading"}</div>
+                  <div className="stat-item">
+                    <span className="stat-label">Abstained [255]</span>
+                    <span className="stat-value">
+                      {(unit.ai_layers.abstention_rate * 100).toFixed(1)}%
+                    </span>
                   </div>
-                  <div className="kv-card">
-                    <div className="kv-label">Model agreement</div>
-                    <div className="kv-val">{(unit.ai_layers.agreement_rate * 100).toFixed(1)}%</div>
+                  <div className="stat-item">
+                    <span className="stat-label">Mean JSD</span>
+                    <span className="stat-value">
+                      {unit.ai_layers.mean_js_divergence.toFixed(3)} nats
+                    </span>
                   </div>
-                  <div className="kv-card">
-                    <div className="kv-label">Abstained [255]</div>
-                    <div className="kv-val">{(unit.ai_layers.abstention_rate * 100).toFixed(1)}%</div>
-                  </div>
-                  <div className="kv-card">
-                    <div className="kv-label">Mean JSD</div>
-                    <div className="kv-val">{unit.ai_layers.mean_js_divergence.toFixed(3)}</div>
-                  </div>
-                  <div className="kv-card">
-                    <div className="kv-label">Mean entropy</div>
-                    <div className="kv-val">{unit.ai_layers.mean_predictive_entropy.toFixed(3)}</div>
+                  <div className="stat-item">
+                    <span className="stat-label">Mean entropy</span>
+                    <span className="stat-value">
+                      {unit.ai_layers.mean_predictive_entropy.toFixed(3)} nats
+                    </span>
                   </div>
                 </div>
 
-                <div className="guard-note">
-                  <strong>Temporal separation:</strong> S2 obs cutoff{" "}
-                  <code>{unit.ai_layers.observation_cutoff_date}</code> · Evidence available{" "}
-                  <code>{unit.ai_layers.available_at.slice(0, 10)}</code> · Active view:{" "}
-                  <code>{cutoffMode === "full_2019" ? "Full 2019" : "As-Of 2019-06-30"}</code>
-                </div>
-
-                <div className="guard-note">
-                  <strong>M3 LORO status:</strong> <code>unevaluated_in_m3</code> —{" "}
-                  {index.scientific_disclaimers.loro_status}
-                </div>
-
-                <div className="guard-note">
-                  <strong>Footprint ({unit.native_crs}):</strong> centroid{" "}
-                  <code>
-                    ({unit.epsg2154_centroid[0]}, {unit.epsg2154_centroid[1]})
-                  </code>{" "}
-                  → WGS84{" "}
-                  <code>
-                    ({unit.wgs84_centroid[1].toFixed(4)}°N, {unit.wgs84_centroid[0].toFixed(4)}°E)
-                  </code>
-                  . Official 1.28 km patch footprint (not cadastral parcel boundaries).
+                <div className="finding-block">
+                  <p className="finding-sub">
+                    <strong>Temporal provenance:</strong> Obs cutoff{" "}
+                    <code>{unit.ai_layers.observation_cutoff_date}</code> · Available{" "}
+                    <code>{unit.ai_layers.available_at.slice(0, 10)}</code> · Backend{" "}
+                    <code>{releaseBackend}</code>
+                  </p>
+                  <p className="finding-limit">
+                    <strong>Footprint ({unit.native_crs}):</strong> centroid{" "}
+                    <code>
+                      ({unit.epsg2154_centroid[0].toLocaleString()}, {unit.epsg2154_centroid[1].toLocaleString()})
+                    </code>{" "}
+                    → WGS84{" "}
+                    <code>
+                      ({unit.wgs84_centroid[1].toFixed(4)}°N, {unit.wgs84_centroid[0].toFixed(4)}°E)
+                    </code>
+                    . Official 1.28 km patch footprint (not parcel boundaries).
+                  </p>
                 </div>
               </>
             )}
 
             {tab === "dossier" && dossier && (
               <>
-                <div className="guard-note">
-                  <strong>Dossier</strong> <code>{dossier.dossier_id}</code> · Citations:{" "}
-                  <strong>{(dossier.validation.citation_completeness * 100).toFixed(0)}%</strong> ·
-                  Traceability:{" "}
-                  <strong>{(dossier.validation.claim_traceability * 100).toFixed(0)}%</strong> ·
-                  Rejected: <strong>{dossier.validation.rejected_hypotheses}</strong>
+                <div className="finding-block">
+                  <p className="finding-sub">
+                    Citations: <strong>{(dossier.validation.citation_completeness * 100).toFixed(0)}%</strong> ·
+                    Traceability: <strong>{(dossier.validation.claim_traceability * 100).toFixed(0)}%</strong> ·
+                    Rejected hypotheses: <strong>{dossier.validation.rejected_hypotheses}</strong>
+                  </p>
+                  <p className="finding-limit" style={{ fontFamily: "var(--font-mono)" }}>
+                    Dossier ID: {dossier.dossier_id}
+                  </p>
                 </div>
 
                 {citedItem && (
@@ -341,20 +379,20 @@ export function EvidenceInspector({
                   return (
                     <div
                       key={claim.claim_id}
-                      className={`claim-card ${claim.is_rejected ? "rejected" : ""}`}
+                      className={`claim-row ${claim.is_rejected ? "rejected" : ""}`}
                     >
                       <div className="claim-head">
                         <span className={`badge ${meta.rejected ? "badge-rej" : ""}`}>
                           <span className="prov-dot" style={{ background: meta.dot }} />
                           {meta.label}
                         </span>
-                        <span style={{ fontFamily: "var(--font-mono)", fontSize: 10.5, color: "var(--ink-muted)" }}>
+                        <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--ink-muted)" }}>
                           {claim.claim_id}
                         </span>
                       </div>
                       <p className="claim-text">{claim.statement}</p>
                       {claim.rejection_reason && (
-                        <p style={{ fontSize: 11.5, color: "#991b1b", margin: "0 0 5px" }}>
+                        <p className="finding-limit" style={{ color: "#991b1b" }}>
                           Rejection: {claim.rejection_reason}
                         </p>
                       )}
@@ -381,27 +419,35 @@ export function EvidenceInspector({
 
             {tab === "limits" && (
               <>
-                <div className="guard-note">
-                  <strong>Ground-truth exclusion:</strong>{" "}
-                  {index.scientific_disclaimers.ground_truth_policy}
+                <div className="finding-block">
+                  <p className="finding-sub">
+                    <strong>Ground-truth exclusion:</strong>{" "}
+                    {index.scientific_disclaimers.ground_truth_policy}
+                  </p>
                 </div>
-                <div className="guard-note">
-                  <strong>Historical reconstruction vs. forecast:</strong>{" "}
-                  {index.scientific_disclaimers.historical_reconstruction}
+                <div className="finding-block">
+                  <p className="finding-sub">
+                    <strong>Historical reconstruction vs. forecast:</strong>{" "}
+                    {index.scientific_disclaimers.historical_reconstruction}
+                  </p>
                 </div>
-                <div className="guard-note">
-                  <strong>Sensitivity range vs. CI:</strong>{" "}
-                  {index.scientific_disclaimers.sensitivity_not_ci}
+                <div className="finding-block">
+                  <p className="finding-sub">
+                    <strong>Sensitivity range vs. CI:</strong>{" "}
+                    {index.scientific_disclaimers.sensitivity_not_ci}
+                  </p>
                 </div>
-                <div className="guard-note">
-                  <strong>Simulation scope (1/20 units):</strong>{" "}
-                  {index.scientific_disclaimers.simulation_scope}
+                <div className="finding-block">
+                  <p className="finding-sub">
+                    <strong>Simulation scope (1/20 units):</strong>{" "}
+                    {index.scientific_disclaimers.simulation_scope}
+                  </p>
                 </div>
                 {dossier && (
-                  <>
-                    <div className="guard-note">{dossier.uncertainty.calibration_note}</div>
-                    <div className="guard-note">{dossier.uncertainty.ci_misuse_guard_note}</div>
-                  </>
+                  <div className="finding-block">
+                    <p className="finding-limit">{dossier.uncertainty.calibration_note}</p>
+                    <p className="finding-limit">{dossier.uncertainty.ci_misuse_guard_note}</p>
+                  </div>
                 )}
               </>
             )}

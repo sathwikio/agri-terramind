@@ -13,6 +13,9 @@ interface MapCanvasProps {
   opacity: number;
   terrain3D: boolean;
   focusTrigger: number;
+  leftPanelOpen: boolean;
+  rightPanelOpen: boolean;
+  bottomBarHeight: number;
   onSelectUnit: (unitId: string) => void;
 }
 
@@ -146,6 +149,9 @@ export function MapCanvas({
   opacity,
   terrain3D,
   focusTrigger,
+  leftPanelOpen,
+  rightPanelOpen,
+  bottomBarHeight,
   onSelectUnit,
 }: MapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -153,7 +159,14 @@ export function MapCanvas({
   const [mapReady, setMapReady] = useState(false);
   const [terrainFallback, setTerrainFallback] = useState(false);
 
-  // Initialize MapLibre GL JS once
+  const computePadding = () => ({
+    top: 24,
+    bottom: bottomBarHeight + 48,
+    left: leftPanelOpen ? 276 : 24,
+    right: rightPanelOpen ? 352 : 24,
+  });
+
+  // Initialize MapLibre GL JS once with flatter default camera for clear crop interpretation
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
     ensurePatchTileProtocol();
@@ -161,15 +174,15 @@ export function MapCanvas({
       container: containerRef.current,
       style: BASEMAP_STYLE,
       center: selectedUnit.wgs84_centroid,
-      zoom: 13.4,
-      pitch: 46,
-      bearing: -12,
-      maxPitch: 62,
+      zoom: 13.7,
+      pitch: 24,
+      bearing: 0,
+      maxPitch: 60,
       attributionControl: false,
       canvasContextAttributes: { antialias: true, preserveDrawingBuffer: true },
     });
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
-    map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-right");
+    map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
 
     map.on("load", () => {
       // Real open AWS Terrarium DEM source (SRTM / EU-DEM / ALOS)
@@ -274,26 +287,31 @@ export function MapCanvas({
     const map = mapRef.current;
     if (!map || !mapReady) return;
     if (terrain3D && !terrainFallback && map.getSource("terrarium-dem")) {
-      map.setTerrain({ source: "terrarium-dem", exaggeration: 1.25 });
-      if (map.getPitch() < 20) map.easeTo({ pitch: 46, duration: 500 });
+      map.setTerrain({ source: "terrarium-dem", exaggeration: 1.2 });
+      if (map.getPitch() < 12) map.easeTo({ pitch: 24, duration: 420 });
     } else {
       map.setTerrain(null);
-      map.easeTo({ pitch: 0, bearing: 0, duration: 450 });
+      map.easeTo({ pitch: 0, bearing: 0, duration: 400 });
     }
   }, [terrain3D, terrainFallback, mapReady]);
 
-  // Fly camera to selected unit when unit changes or Focus Patch clicked
+  // Frame selected patch cleanly within unobstructed map viewport (accounting for panels & bottom bar)
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
-    map.flyTo({
-      center: selectedUnit.wgs84_centroid,
-      zoom: 13.5,
-      pitch: terrain3D && !terrainFallback ? 46 : 0,
-      bearing: terrain3D && !terrainFallback ? -12 : 0,
-      duration: 850,
+    const [tl, tr, br, bl] = selectedUnit.wgs84_quad;
+    const bounds: [[number, number], [number, number]] = [
+      [Math.min(tl[0], tr[0], br[0], bl[0]), Math.min(tl[1], tr[1], br[1], bl[1])],
+      [Math.max(tl[0], tr[0], br[0], bl[0]), Math.max(tl[1], tr[1], br[1], bl[1])],
+    ];
+    map.fitBounds(bounds, {
+      padding: computePadding(),
+      pitch: terrain3D && !terrainFallback ? 24 : 0,
+      bearing: 0,
+      maxZoom: 14.3,
+      duration: 650,
     });
-  }, [selectedUnit.unit_id, focusTrigger, mapReady]);
+  }, [selectedUnit.unit_id, focusTrigger, mapReady, leftPanelOpen, rightPanelOpen, bottomBarHeight]);
 
   // Update exact 4-corner WGS84 draped raster layer
   useEffect(() => {

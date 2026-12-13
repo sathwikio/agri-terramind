@@ -2,6 +2,8 @@ import { useState } from "react";
 import type { ClassLegendItem, LayerId, ObservedFrame, TwinUnit, ViewMode } from "../types";
 
 interface LayerPanelProps {
+  open: boolean;
+  onToggleOpen: () => void;
   viewMode: ViewMode;
   activeLayer: LayerId;
   onChangeLayer: (layer: LayerId) => void;
@@ -14,7 +16,46 @@ interface LayerPanelProps {
 
 const EXPLORER_KEY_CLASSES = new Set([0, 1, 2, 3, 5, 8, 14, 255]);
 
+const EXPLORER_LAYERS: {
+  id: LayerId;
+  label: string;
+  tag: string;
+  dot: string;
+  desc: string;
+}[] = [
+  {
+    id: "observed_rgb",
+    label: "See the land",
+    tag: "Observed",
+    dot: "var(--dot-obs)",
+    desc: "Actual Sentinel-2 satellite photo on the selected date (10 m pixels).",
+  },
+  {
+    id: "derived_ndvi",
+    label: "Explore vegetation",
+    tag: "Derived",
+    dot: "var(--dot-drv)",
+    desc: "Plant greenness (NDVI) calculated directly from satellite light.",
+  },
+  {
+    id: "ai_routed",
+    label: "Identify crops",
+    tag: "AI-Estimated",
+    dot: "var(--dot-ai)",
+    desc: "Combined AI crop map. Hatched gray shows unclassified pixels where the system abstains rather than guessing.",
+  },
+  {
+    id: "ai_entropy",
+    label: "Prediction uncertainty",
+    tag: "AI-Estimated",
+    dot: "var(--dot-ai)",
+    desc: "Shows where crop classification is less certain (higher = less sure).",
+  },
+];
+
 export function LayerPanel({
+  open,
+  onToggleOpen,
   viewMode,
   activeLayer,
   onChangeLayer,
@@ -24,12 +65,11 @@ export function LayerPanel({
   activeFrame,
   selectedUnit,
 }: LayerPanelProps) {
-  const [collapsed, setCollapsed] = useState(false);
   const [showAllClasses, setShowAllClasses] = useState(false);
 
   const isResearch = viewMode === "research";
 
-  if (collapsed) {
+  if (!open) {
     return (
       <aside className="layer-panel collapsed">
         <div className="panel-header">
@@ -37,7 +77,7 @@ export function LayerPanel({
           <button
             type="button"
             className="icon-btn"
-            onClick={() => setCollapsed(false)}
+            onClick={onToggleOpen}
             aria-label="Expand layers panel"
           >
             +
@@ -57,11 +97,11 @@ export function LayerPanel({
   return (
     <aside className="layer-panel" aria-label="Map Layer Controls">
       <div className="panel-header">
-        <span>{isResearch ? "Data layers & legend" : "Explore the map"}</span>
+        <span>{isResearch ? "Data layers" : "Map views"}</span>
         <button
           type="button"
           className="icon-btn"
-          onClick={() => setCollapsed(true)}
+          onClick={onToggleOpen}
           aria-label="Collapse layers panel"
         >
           –
@@ -70,119 +110,67 @@ export function LayerPanel({
 
       <div className="panel-scroll">
         {!isResearch ? (
-          <>
-            <div className="layer-group">
-              <button
-                type="button"
-                className={`layer-option ${activeLayer === "observed_rgb" ? "active" : ""}`}
-                onClick={() => onChangeLayer("observed_rgb")}
-              >
-                <span className="layer-option-top">
-                  <span>
-                    <span className="prov-dot" style={{ background: "var(--dot-obs)", marginRight: 6 }} />
-                    See the land
-                  </span>
-                  <span style={{ fontSize: 11, color: "var(--ink-muted)" }}>Observed</span>
-                </span>
-                <span className="layer-option-desc">
-                  Actual Sentinel-2 satellite photo taken on the selected date.
-                </span>
-              </button>
-
-              <button
-                type="button"
-                className={`layer-option ${activeLayer === "derived_ndvi" ? "active" : ""}`}
-                onClick={() => onChangeLayer("derived_ndvi")}
-              >
-                <span className="layer-option-top">
-                  <span>
-                    <span className="prov-dot" style={{ background: "var(--dot-drv)", marginRight: 6 }} />
-                    Explore vegetation
-                  </span>
-                  <span style={{ fontSize: 11, color: "var(--ink-muted)" }}>Derived</span>
-                </span>
-                <span className="layer-option-desc">
-                  Plant greenness (NDVI) calculated directly from satellite light.
-                </span>
-              </button>
-
-              <button
-                type="button"
-                className={`layer-option ${activeLayer === "ai_routed" ? "active" : ""}`}
-                onClick={() => onChangeLayer("ai_routed")}
-              >
-                <span className="layer-option-top">
-                  <span>
-                    <span className="prov-dot" style={{ background: "var(--dot-ai)", marginRight: 6 }} />
-                    Identify crops
-                  </span>
-                  <span style={{ fontSize: 11, color: "var(--ink-muted)" }}>AI-Estimated</span>
-                </span>
-                <span className="layer-option-desc">
-                  Combined AI crop map; hatched gray marks where models abstain instead of guessing.
-                </span>
-              </button>
-
-              <button
-                type="button"
-                className={`layer-option ${activeLayer === "ai_entropy" ? "active" : ""}`}
-                onClick={() => onChangeLayer("ai_entropy")}
-              >
-                <span className="layer-option-top">
-                  <span>
-                    <span className="prov-dot" style={{ background: "var(--dot-ai)", marginRight: 6 }} />
-                    Prediction uncertainty
-                  </span>
-                  <span style={{ fontSize: 11, color: "var(--ink-muted)" }}>AI-Estimated</span>
-                </span>
-                <span className="layer-option-desc">
-                  Highlights areas where crop classification is less certain.
-                </span>
-              </button>
-
-              <details className="disclosure-block">
-                <summary>
-                  <span>Compare individual AI models &amp; disagreement</span>
-                  <span>▾</span>
-                </summary>
-                <div style={{ marginTop: 6 }}>
-                  <button
-                    type="button"
-                    className={`layer-option ${activeLayer === "ai_jsd" ? "active" : ""}`}
-                    onClick={() => onChangeLayer("ai_jsd")}
-                  >
-                    <span className="layer-option-top">
-                      <span>Where the two AI models disagree</span>
+          <div className="layer-group">
+            {EXPLORER_LAYERS.map((item) => {
+              const isActive = activeLayer === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`layer-option ${isActive ? "active" : ""}`}
+                  onClick={() => onChangeLayer(item.id)}
+                >
+                  <span className="layer-option-top">
+                    <span>
+                      <span className="prov-dot" style={{ background: item.dot, marginRight: 6 }} />
+                      {item.label}
                     </span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`layer-option ${activeLayer === "ai_lightgbm" ? "active" : ""}`}
-                    onClick={() => onChangeLayer("ai_lightgbm")}
-                  >
-                    <span className="layer-option-top">
-                      <span>LightGBM model only</span>
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`layer-option ${activeLayer === "ai_terramind" ? "active" : ""}`}
-                    onClick={() => onChangeLayer("ai_terramind")}
-                  >
-                    <span className="layer-option-top">
-                      <span>TerraMind satellite model only</span>
-                    </span>
-                  </button>
-                </div>
-              </details>
-            </div>
-          </>
+                    <span style={{ fontSize: 10.5, color: "var(--ink-muted)" }}>{item.tag}</span>
+                  </span>
+                  {isActive && <span className="layer-option-desc">{item.desc}</span>}
+                </button>
+              );
+            })}
+
+            <details className="disclosure">
+              <summary>Compare individual AI models</summary>
+              <div style={{ marginTop: 6 }}>
+                <button
+                  type="button"
+                  className={`layer-option ${activeLayer === "ai_jsd" ? "active" : ""}`}
+                  onClick={() => onChangeLayer("ai_jsd")}
+                >
+                  <span className="layer-option-top">
+                    <span>Where the two AI models disagree</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className={`layer-option ${activeLayer === "ai_lightgbm" ? "active" : ""}`}
+                  onClick={() => onChangeLayer("ai_lightgbm")}
+                >
+                  <span className="layer-option-top">
+                    <span>LightGBM model only</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className={`layer-option ${activeLayer === "ai_terramind" ? "active" : ""}`}
+                  onClick={() => onChangeLayer("ai_terramind")}
+                >
+                  <span className="layer-option-top">
+                    <span>TerraMind model only</span>
+                  </span>
+                </button>
+              </div>
+            </details>
+          </div>
         ) : (
           <>
             <div className="layer-group">
               <div className="layer-group-title">
                 <span className="prov-dot" style={{ background: "var(--dot-obs)" }} />
-                <span>Observed — Satellite measurement</span>
+                <span>Observed</span>
               </div>
               <button
                 type="button"
@@ -190,8 +178,8 @@ export function LayerPanel({
                 onClick={() => onChangeLayer("observed_rgb")}
               >
                 <span className="layer-option-top">
-                  <span>Sentinel-2 True Color (RGB)</span>
-                  <span style={{ fontFamily: "var(--font-mono)", fontSize: 11 }}>10m</span>
+                  <span>Sentinel-2 RGB</span>
+                  <span style={{ fontFamily: "var(--font-mono)", fontSize: 11 }}>10 m</span>
                 </span>
               </button>
             </div>
@@ -199,7 +187,7 @@ export function LayerPanel({
             <div className="layer-group">
               <div className="layer-group-title">
                 <span className="prov-dot" style={{ background: "var(--dot-drv)" }} />
-                <span>Observed-Derived — Spectral index</span>
+                <span>Observed-Derived</span>
               </div>
               <button
                 type="button"
@@ -218,7 +206,7 @@ export function LayerPanel({
             <div className="layer-group">
               <div className="layer-group-title">
                 <span className="prov-dot" style={{ background: "var(--dot-ai)" }} />
-                <span>AI-Estimated — System 1 perception</span>
+                <span>AI-Estimated (System 1)</span>
               </div>
               <button
                 type="button"
@@ -226,9 +214,9 @@ export function LayerPanel({
                 onClick={() => onChangeLayer("ai_routed")}
               >
                 <span className="layer-option-top">
-                  <span>Routed Crop Map (+Abstention)</span>
+                  <span>Routed Crop Map</span>
                   <span style={{ fontFamily: "var(--font-mono)", fontSize: 11 }}>
-                    {(100 * (1 - selectedUnit.ai_layers.abstention_rate)).toFixed(0)}%
+                    {(100 * (1 - selectedUnit.ai_layers.abstention_rate)).toFixed(0)}% cov
                   </span>
                 </span>
               </button>
@@ -238,7 +226,7 @@ export function LayerPanel({
                 onClick={() => onChangeLayer("ai_lightgbm")}
               >
                 <span className="layer-option-top">
-                  <span>LightGBM Balanced (v0.4.0)</span>
+                  <span>LightGBM Balanced</span>
                 </span>
               </button>
               <button
@@ -256,7 +244,7 @@ export function LayerPanel({
                 onClick={() => onChangeLayer("ai_entropy")}
               >
                 <span className="layer-option-top">
-                  <span>Predictive Entropy (Uncertainty)</span>
+                  <span>Predictive Entropy</span>
                 </span>
               </button>
               <button
@@ -273,7 +261,7 @@ export function LayerPanel({
         )}
 
         <div className="opacity-row">
-          <span>Overlay opacity</span>
+          <span>Opacity</span>
           <input
             type="range"
             min={0.15}
@@ -290,14 +278,14 @@ export function LayerPanel({
           {isCategorical && (
             <>
               <div className="legend-title">
-                <span>{isResearch ? "PASTIS classes (GT excluded)" : "Crop map key"}</span>
+                <span>{isResearch ? "PASTIS classes (GT excluded)" : "Crop key"}</span>
                 {!isResearch && (
                   <button
                     type="button"
                     className="link-btn"
                     onClick={() => setShowAllClasses((s) => !s)}
                   >
-                    {showAllClasses ? "Show fewer" : "All 19 classes"}
+                    {showAllClasses ? "Fewer" : "All 19"}
                   </button>
                 )}
               </div>
@@ -312,7 +300,7 @@ export function LayerPanel({
                       {item.hatched
                         ? isResearch
                           ? "Abstained [255]"
-                          : "Uncertain (abstained)"
+                          : "Unclassified"
                         : item.name}
                     </span>
                   </div>
@@ -324,7 +312,7 @@ export function LayerPanel({
           {activeLayer === "derived_ndvi" && (
             <>
               <div className="legend-title">
-                <span>{isResearch ? "NDVI = (B08−B04)/(B08+B04)" : "Vegetation greenness (NDVI)"}</span>
+                <span>{isResearch ? "NDVI (B08−B04)/(B08+B04)" : "Vegetation greenness (NDVI)"}</span>
               </div>
               <div
                 className="ramp-bar"
@@ -333,7 +321,7 @@ export function LayerPanel({
                 }}
               />
               <div className="ramp-labels">
-                <span>{isResearch ? "-0.1" : "Bare / urban"}</span>
+                <span>{isResearch ? "-0.1" : "Bare"}</span>
                 <span>{isResearch ? "0.4" : "Moderate"}</span>
                 <span>{isResearch ? "0.9" : "Dense green"}</span>
               </div>
@@ -343,9 +331,7 @@ export function LayerPanel({
           {activeLayer === "ai_entropy" && (
             <>
               <div className="legend-title">
-                <span>
-                  {isResearch ? "Predictive entropy (nats)" : "AI uncertainty (higher = less sure)"}
-                </span>
+                <span>{isResearch ? "Predictive entropy (nats)" : "Uncertainty (higher = less sure)"}</span>
               </div>
               <div
                 className="ramp-bar"
@@ -354,9 +340,9 @@ export function LayerPanel({
                 }}
               />
               <div className="ramp-labels">
-                <span>{isResearch ? "0.0" : "More sure"}</span>
-                <span>{isResearch ? "0.9" : "Moderate"}</span>
-                <span>{isResearch ? "1.8" : "Uncertain"}</span>
+                <span>{isResearch ? "0.0" : "Lower"}</span>
+                <span>{isResearch ? "0.9" : "Medium"}</span>
+                <span>{isResearch ? "1.8" : "Higher"}</span>
               </div>
             </>
           )}
@@ -364,7 +350,7 @@ export function LayerPanel({
           {activeLayer === "ai_jsd" && (
             <>
               <div className="legend-title">
-                <span>{isResearch ? "JSD disagreement (nats)" : "Model disagreement (LightGBM vs TerraMind)"}</span>
+                <span>{isResearch ? "JSD disagreement (nats)" : "Model disagreement (JSD)"}</span>
               </div>
               <div
                 className="ramp-bar"
@@ -381,12 +367,12 @@ export function LayerPanel({
           )}
 
           {activeLayer === "observed_rgb" && (
-            <div style={{ fontSize: 12, color: "var(--ink-secondary)" }}>
-              {isResearch ? "Cloud-screened S2 L2A (B04/B03/B02, 10 m). Date: " : "Satellite photo captured on "}
+            <div style={{ fontSize: 11.5, color: "var(--ink-secondary)" }}>
+              Observed date:{" "}
               <strong style={{ fontFamily: "var(--font-mono)" }}>
                 {activeFrame?.acquisition_date ?? "None before cutoff"}
               </strong>
-              .
+              . Ground truth excluded.
             </div>
           )}
         </div>

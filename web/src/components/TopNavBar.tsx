@@ -11,7 +11,6 @@ interface TopNavBarProps {
   terrain3D: boolean;
   onToggleTerrain: () => void;
   onResetView: () => void;
-  releaseBackend: string;
 }
 
 export function TopNavBar({
@@ -25,7 +24,6 @@ export function TopNavBar({
   terrain3D,
   onToggleTerrain,
   onResetView,
-  releaseBackend,
 }: TopNavBarProps) {
   const isResearch = viewMode === "research";
 
@@ -40,11 +38,6 @@ export function TopNavBar({
           </span>
           <span>Agri-TerraMind</span>
         </div>
-        {isResearch && (
-          <span className="version-pill" title="Verified scientific backend release">
-            {releaseBackend}
-          </span>
-        )}
       </div>
 
       <div className="nav-center">
@@ -58,20 +51,19 @@ export function TopNavBar({
           {units.map((u) => (
             <option key={u.unit_id} value={u.unit_id}>
               {isResearch
-                ? `${u.unit_id} — ${u.region_name}${u.has_simulation ? " [4 WOFOST Sims]" : " [Obs + AI]"}`
+                ? `${u.unit_id} · ${u.region_name}${u.has_simulation ? " (4 WOFOST)" : ""}`
                 : u.has_simulation
-                  ? `${u.region_name} — Study Area (${u.unit_id}, What-If Model)`
+                  ? `${u.region_name} — Maize Study (${u.unit_id})`
                   : `${u.region_name} (${u.unit_id})`}
             </option>
           ))}
         </select>
 
-        <div className="segmented accent-mode" role="group" aria-label="Presentation mode">
+        <div className="segmented mode-switch" role="group" aria-label="Presentation mode">
           <button
             type="button"
             className={viewMode === "explorer" ? "active" : ""}
             onClick={() => onChangeViewMode("explorer")}
-            title="Plain-language view with guided explanations"
           >
             Explorer
           </button>
@@ -79,7 +71,6 @@ export function TopNavBar({
             type="button"
             className={viewMode === "research" ? "active" : ""}
             onClick={() => onChangeViewMode("research")}
-            title="Full technical controls, scientific metrics, and raw evidence identifiers"
           >
             Research
           </button>
@@ -90,9 +81,9 @@ export function TopNavBar({
             type="button"
             className={cutoffMode === "full_2019" ? "active" : ""}
             onClick={() => onChangeCutoff("full_2019")}
-            title="Full 2019 historical season"
+            title="Show full 2019 historical season"
           >
-            {isResearch ? "Full 2019" : "Full 2019 season"}
+            {isResearch ? "Full 2019" : "Full 2019"}
           </button>
           <button
             type="button"
@@ -100,7 +91,7 @@ export function TopNavBar({
             onClick={() => onChangeCutoff("midseason_2019_06_30")}
             title="Strict historical cutoff: hides observations and simulations after June 30, 2019"
           >
-            {isResearch ? "As-Of 2019-06-30" : "Mid-season (Jun 30)"}
+            {isResearch ? "As-Of 2019-06-30" : "Jun 30 cutoff"}
           </button>
         </div>
       </div>
@@ -110,7 +101,7 @@ export function TopNavBar({
           type="button"
           className={`nav-btn ${terrain3D ? "active" : ""}`}
           onClick={onToggleTerrain}
-          title="Switch between real 3D elevation terrain and flat 2D map"
+          title="Toggle real 3D elevation terrain vs. flat 2D map"
         >
           {terrain3D ? "3D Terrain" : "2D Map"}
         </button>
