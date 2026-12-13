@@ -10,12 +10,14 @@ import type {
   EvidenceDossier,
   LayerId,
   TwinIndex,
+  ViewMode,
   WofostTrajectoryFile,
 } from "./types";
 
 export function App() {
   const [index, setIndex] = useState<TwinIndex | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<ViewMode>("explorer");
   const [selectedUnitId, setSelectedUnitId] = useState<string>("patch_40393");
   const [activeLayer, setActiveLayer] = useState<LayerId>("ai_routed");
   const [opacity, setOpacity] = useState<number>(0.85);
@@ -51,7 +53,7 @@ export function App() {
     return filterFramesByCutoff(selectedUnit.observed_frames, cutoffMode);
   }, [selectedUnit, cutoffMode]);
 
-  // Clamp frame index to latest visible frame when switching unit or cutoff
+  // Clamp frame index to latest visible frame when switching unit or cutoff (NOT on viewMode switch!)
   useEffect(() => {
     if (visibleFrames.length > 0) {
       setActiveFrameIdx(visibleFrames.length - 1);
@@ -106,7 +108,7 @@ export function App() {
 
   if (!index || !selectedUnit) {
     return (
-      <div style={{ padding: 24, fontFamily: "var(--font-mono)", color: "#57606a" }}>
+      <div style={{ padding: 24, fontFamily: "var(--font-mono)", color: "var(--ink-secondary)" }}>
         Loading verified Agri-TerraMind digital twin bundle...
       </div>
     );
@@ -117,6 +119,8 @@ export function App() {
   return (
     <div className="app-shell">
       <TopNavBar
+        viewMode={viewMode}
+        onChangeViewMode={setViewMode}
         units={index.units}
         selectedUnit={selectedUnit}
         onSelectUnit={(uid) => setSelectedUnitId(uid)}
@@ -130,6 +134,7 @@ export function App() {
 
       <main className="workspace-stage">
         <MapCanvas
+          viewMode={viewMode}
           index={index}
           selectedUnit={selectedUnit}
           activeLayer={activeLayer}
@@ -141,6 +146,7 @@ export function App() {
         />
 
         <LayerPanel
+          viewMode={viewMode}
           activeLayer={activeLayer}
           onChangeLayer={setActiveLayer}
           opacity={opacity}
@@ -151,6 +157,8 @@ export function App() {
         />
 
         <EvidenceInspector
+          viewMode={viewMode}
+          onSwitchToResearch={() => setViewMode("research")}
           index={index}
           unit={selectedUnit}
           dossier={dossier}
@@ -158,6 +166,7 @@ export function App() {
         />
 
         <TimelineSimDrawer
+          viewMode={viewMode}
           unit={selectedUnit}
           visibleFrames={visibleFrames}
           activeFrameIndex={activeFrameIdx}

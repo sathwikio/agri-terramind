@@ -4,18 +4,13 @@ Design specification for the **Agri-TerraMind Interactive 3D Agricultural Digita
 
 ---
 
-## 1. Visual & Typographic Identity
-- **Aesthetic:** High-contrast light/neutral scientific cartographic workstation (no dark-neon glassmorphism, no decorative gradient cards, no generic dashboard clutter).
-- **Surface Hierarchy:**
-  - Full-bleed WebGL MapLibre canvas (`#e9eef2` fallback) occupying the entire viewport.
-  - Translucent crisp white instrument panels (`rgba(255, 255, 255, 0.94)`, `1px solid #d0d7de`, subtle elevation shadow) with high-legibility slate ink (`#1f2328` primary, `#57606a` secondary).
-- **Typography:** Clean geometric sans (`Inter` / system UI sans) for labels + monospace (`JetBrains Mono` / `ui-monospace`) for coordinates (`EPSG:2154` / `WGS84`), dates, metrics, `SHA-256` hashes, and evidence citation IDs (`obs_*`, `drv_*`, `pred_*`, `sim_*`).
-- **Epistemic Color Semantics (Strict Layer Separation):**
-  - **Observed (`observed`):** Slate Blue (`#1d4ed8`) — quality-screened Sentinel-2 reflectance & official footprints.
-  - **Observed-Derived (`observed_derived`):** Teal (`#0f766e`) — Sentinel-2 NDVI derived from observed bands.
-  - **AI-Estimated (`ai_estimated`):** Amber/Indigo (`#b45309` / `#4338ca`) + unmistakable hatched neutral gray (`#9ca3af`) for **`ABSTAINED_CLASS_ID = 255`**.
-  - **Simulated (`simulated`):** Violet (`#6d28d9`) with explicit dashed/uncalibrated cues — WOFOST 7.2 historical reconstructions (`patch_40393` only).
-  - **Rejected Hypothesis:** Crimson outline (`#b91c1c`) with explicit `REJECTED` tag and scientific reason.
+## 1. Visual & Typographic Identity (Unslop Warm-Natural Craft)
+- **Attribution:** Visual hierarchy, warm-natural light ramp, quiet chrome, sentence-case typography, and progressive disclosure adapt design guidance from [heydamir/unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (`CC-BY-4.0`, attributed in [NOTICE](NOTICE)).
+- **Aesthetic:** Calm, warm-paper scientific workstation (`#fdfbf7` panels, `#f4f0e8` raised surfaces, `#1f1b16` warm ink, `rgba(31,27,22,0.11)` hairlines) with a single natural agricultural moss accent (`#2d6a4f`) and quiet semantic dots (`observed` blue, `derived` teal, `ai_estimated` amber, `simulated` violet, `rejected` crimson) — zero uppercase tracked labels, zero hue-to-hue gradient chrome, zero rainbow pill clutter.
+- **Two Presentation Modes on One Shared State (`Explorer` default · `Research`):**
+  - **Explorer (Default):** Plain-language navigation (`See the land`, `Explore vegetation`, `Identify crops`, `Prediction uncertainty`, `What does the evidence tell us?`, `Explore what-if scenarios`), concise explanations of what each view means and why it matters, compact key-class legend, and progressive disclosure for individual AI models and full cited claims.
+  - **Research:** Preserves all technical controls (`v0.6.0-m4-physical-simulation`, `As-Of 2019-06-30`, `Sentinel-2 RGB/NDVI`, `Routed`/`LightGBM`/`TerraMind`/`Entropy`/`JSD`, full 19-class + `Abstained [255]` legend, 3-tab System 2 Dossier with clickable `obs_*`/`drv_*`/`pred_*`/`sim_*` DuckDB records, `EPSG:2154` metadata, and `TWSO`/`TAGP`/`SMFCF`/`SMW` labels).
+  - **State Preservation:** Switching `Explorer` ↔ `Research` uses the exact same components and React state, preserving the selected patch, date, map layer, opacity, scenario, causal cutoff, and live MapLibre 3D camera position.
 
 ---
 
@@ -36,7 +31,7 @@ Design specification for the **Agri-TerraMind Interactive 3D Agricultural Digita
      - **Assumptions & Limits:** NASA POWER variable-specific grid metadata (`MERRA-2 0.5°×0.625°`, `CERES 1.0°×1.0°`), assumed `Grain_maize_201` / `EC3` / `EC2` / `WAV` audit, and explicit reconstruction-vs-forecast disclaimer.
 5. **Bottom Historical Timeline & WOFOST Simulation Drawer (`230px` expanded / `48px` collapsed):**
    - **Left/Top Strip:** Exact Sentinel-2 acquisition date selector (`T=6` discrete ticks — never interpolating missing satellite imagery).
-   - **Main Body (`patch_40393`):** Synchronized 2019 WOFOST 7.2 interactive charts (`LAI + Qualitative S2 NDVI`, `TWSO & Above-Ground Dry Biomass (TAGP)`, `Water-Limited Rootzone SM` with potential-mode `SM` explicitly omitted, and 4-scenario comparison table/selector). For the other 19 patches, displays an explicit notice that physical simulation was executed only for Alsace `patch_40393`.
+   - **Main Body (`patch_40393`):** Synchronized 2019 WOFOST 7.2 interactive charts — **dual-axis** `LAI (left 0–6 m²/m²)` & `Qualitative S2 NDVI (right 0–0.9)` with explicit separate scales, `Simulated dry grain yield (TWSO) & Above-Ground Dry Biomass (TAGP)`, `Rainfed rootzone SM` with potential-mode `SM` explicitly omitted, and 4-scenario comparison selector. For the other 19 patches, displays an explicit notice that physical simulation was executed only for Alsace `patch_40393`.
 
 ---
 

@@ -40,6 +40,14 @@ redistributed in this repository):
 
 6. NASA POWER Agroclimatology Daily Weather Data
    - Source: https://power.larc.nasa.gov/ (NASA Langley Research Center POWER Project)
-   - Spatial resolution: 0.5 deg x 0.5 deg gridded reanalysis/satellite estimates.
+   - Spatial resolution: Variable-specific gridded estimates (MERRA-2 0.5 deg x 0.625 deg
+     meteorology/precipitation; CERES SYN1deg 1.0 deg x 1.0 deg solar irradiance).
    - License: Public Domain (US Government work). Cached locally outside Git with SHA-256
      manifests; not redistributed as raw bulk weather archives in Git.
+
+7. Unslop UI Design Methodology
+   - Author: Damir Sokolovsky (@heydamir, https://heydamir.design/unslop)
+   - Repository: https://github.com/heydamir/unslop
+   - License: Creative Commons Attribution 4.0 International (CC-BY-4.0)
+   - Note: M5 frontend visual hierarchy, warm-natural light ramp, quiet chrome, typography,
+     and progressive-disclosure craft adapt design guidance from unslop under CC-BY-4.0.

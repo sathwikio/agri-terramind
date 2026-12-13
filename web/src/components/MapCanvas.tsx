@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { resolveRasterUrl } from "../guards";
-import type { LayerId, ObservedFrame, TwinIndex, TwinUnit } from "../types";
+import type { LayerId, ObservedFrame, TwinIndex, TwinUnit, ViewMode } from "../types";
 
 interface MapCanvasProps {
+  viewMode: ViewMode;
   index: TwinIndex;
   selectedUnit: TwinUnit;
   activeLayer: LayerId;
@@ -137,6 +138,7 @@ function ensurePatchTileProtocol(): void {
 }
 
 export function MapCanvas({
+  viewMode,
   index,
   selectedUnit,
   activeLayer,
@@ -382,8 +384,13 @@ export function MapCanvas({
     <>
       <div ref={containerRef} className="map-container" data-testid="map-canvas" />
       <div className="map-attribution-bar">
-        CRS: {selectedUnit.native_crs} → WGS84 | Footprint: {selectedUnit.boundary_source} |
-        Terrain: {terrain3D && !terrainFallback ? "AWS Terrarium DEM (real)" : "Flat 2D fallback"}
+        {viewMode === "research"
+          ? `CRS: ${selectedUnit.native_crs} → WGS84 | Footprint: ${selectedUnit.boundary_source} | Terrain: ${
+              terrain3D && !terrainFallback ? "AWS Terrarium DEM (real)" : "Flat 2D fallback"
+            }`
+          : `${selectedUnit.region_name} · ${
+              terrain3D && !terrainFallback ? "Real 3D elevation terrain" : "Flat 2D map"
+            } · Official 1.28 km study boundary`}
       </div>
     </>
   );

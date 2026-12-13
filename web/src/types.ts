@@ -1,3 +1,5 @@
+export type ViewMode = "explorer" | "research";
+
 export type LayerId =
   | "observed_rgb"
   | "derived_ndvi"
