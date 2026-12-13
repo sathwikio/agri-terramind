@@ -13,7 +13,9 @@ authors = [
   { name = "Sathwik Golamari" },
 ]
 dependencies = [
+  "duckdb>=1.1.0",
   "numpy>=1.26.0",
+  "pyarrow>=17.0.0",
 ]
 
 [project.optional-dependencies]
@@ -52,3 +54,7 @@ strict = false
 warn_unused_ignores = true
 disallow_untyped_defs = true
 files = ["src/agri_terramind"]
+
+[[tool.mypy.overrides]]
+module = ["pyarrow", "pyarrow.*"]
+ignore_missing_imports = true

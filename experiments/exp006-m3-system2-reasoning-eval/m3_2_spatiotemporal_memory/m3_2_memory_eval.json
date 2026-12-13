@@ -1,0 +1,106 @@
+{
+  "stage_id": "m3.2-spatiotemporal-memory",
+  "parent_experiment_id": "exp006-m3-system2-reasoning-eval",
+  "status": "staged_for_m3_4_consolidation",
+  "generated_utc": "2026-12-13T17:59:19.035770+00:00",
+  "environment": {
+    "python": "3.14.6",
+    "duckdb": "2.0.1",
+    "pyarrow": "26.0.1",
+    "numpy": "2.5.5"
+  },
+  "schema_version": 1,
+  "test_fold5_accessed": false,
+  "retraining_performed": false,
+  "remote_compute_used": false,
+  "row_counts": {
+    "artifact_registry": 2,
+    "spatial_units": 20,
+    "model_lineage_registry": 2,
+    "observed_measurements": 120,
+    "derived_spectral_features": 120,
+    "ai_estimated_predictions": 20,
+    "simulated_outputs": 0
+  },
+  "table_digests": {
+    "artifact_registry": "deb3928cdb704aacb861a0bd13b1daf2dd6c67768d0c3dcbbd2a03fcf989f6ad",
+    "spatial_units": "2f89ac86d07d19e8e87fca873c70d067bbed4cbcd35901c6e6a92a46ed40f203",
+    "model_lineage_registry": "d8b3dd9055ce273bf124f9a00c314c920e6787aec6dad0baffc5fe6db029b76c",
+    "observed_measurements": "f85d1627a9a10c3b177a2a218fe00c0413768b1a39123e3fdc943858a088efb5",
+    "derived_spectral_features": "b6895507f9bd6a419d78532f97f9f36c3498f88d917877592f270603e407bf32",
+    "ai_estimated_predictions": "d7613f5101c7311281477c3d6f9b4c0a0629de8876232d796ab513ea498bb4eb",
+    "simulated_outputs": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "storage_efficiency": {
+    "duckdb_file_bytes": 6041600,
+    "duckdb_file_mib": 5.7617,
+    "external_raster_artifacts_bytes": 165861328,
+    "external_raster_artifacts_mib": 158.18,
+    "compression_avoidance_ratio": 27.45,
+    "design_rationale": "Dense raster arrays stay in SHA-256-indexed external artifacts; DuckDB stores relational patch/parcel summaries, provenance, uncertainty, and abstention."
+  },
+  "measured_performance_ms": {
+    "full_val_fold4_ingestion_ms": 229.22,
+    "spatial_query_tile_fold_ms": 0.529,
+    "observed_as_of_2019_04_30_query_ms": 0.578,
+    "ai_estimated_query_ms": 0.874,
+    "snapshot_create_ms": 8.76,
+    "snapshot_verify_and_restore_ms": 12.72
+  },
+  "query_verification": {
+    "spatial_units_t31tfm_fold4_count": 5,
+    "observed_as_of_2019_04_30_count": 0,
+    "ai_estimated_routed_count": 20,
+    "all_ai_rows_preserve_abstained_sentinel_255": true,
+    "simulated_outputs_count": 0
+  },
+  "geoparquet_exports": {
+    "observed": {
+      "size_bytes": 29258,
+      "sha256": "f90b04f17028409529f2e8e1c6730f8b74d8ee8abb81a81fec40f67ad2243009",
+      "row_count": 120,
+      "crs": "EPSG:2154",
+      "export_and_verify_ms": 37.08
+    },
+    "observed_derived": {
+      "size_bytes": 27000,
+      "sha256": "0d7d9367648e9dd29df29d835648bfb00a0670a8aa5cdaed3973f0645bac963b",
+      "row_count": 120,
+      "crs": "EPSG:2154",
+      "export_and_verify_ms": 3.5
+    },
+    "ai_estimated": {
+      "size_bytes": 37233,
+      "sha256": "2da337611acec173acf6c2b5e645e6cf5f30ad0ea3ed59ea975c7c509d8c3f11",
+      "row_count": 20,
+      "crs": "EPSG:2154",
+      "export_and_verify_ms": 4.19
+    }
+  },
+  "snapshot_manifest": {
+    "schema_version": 1,
+    "snapshot_id": "m3_2_val_fold4",
+    "created_utc": "2026-12-13T17:59:19.016270+00:00",
+    "db_file": "m3_2_val_fold4.duckdb",
+    "size_bytes": 6041600,
+    "sha256": "cdb173022518c6d32278b2e5b0ee00d9b36692ce8cf109dd862c84a2a5e6decb",
+    "row_counts": {
+      "artifact_registry": 2,
+      "spatial_units": 20,
+      "model_lineage_registry": 2,
+      "observed_measurements": 120,
+      "derived_spectral_features": 120,
+      "ai_estimated_predictions": 20,
+      "simulated_outputs": 0
+    },
+    "table_digests": {
+      "artifact_registry": "deb3928cdb704aacb861a0bd13b1daf2dd6c67768d0c3dcbbd2a03fcf989f6ad",
+      "spatial_units": "2f89ac86d07d19e8e87fca873c70d067bbed4cbcd35901c6e6a92a46ed40f203",
+      "model_lineage_registry": "d8b3dd9055ce273bf124f9a00c314c920e6787aec6dad0baffc5fe6db029b76c",
+      "observed_measurements": "f85d1627a9a10c3b177a2a218fe00c0413768b1a39123e3fdc943858a088efb5",
+      "derived_spectral_features": "b6895507f9bd6a419d78532f97f9f36c3498f88d917877592f270603e407bf32",
+      "ai_estimated_predictions": "d7613f5101c7311281477c3d6f9b4c0a0629de8876232d796ab513ea498bb4eb",
+      "simulated_outputs": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}
