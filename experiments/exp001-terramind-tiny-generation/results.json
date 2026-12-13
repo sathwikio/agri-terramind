@@ -1,0 +1,132 @@
+{
+  "environment": {
+    "hostname": "2c0eff70e6d1",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "cpu_count": 2,
+    "nvidia_smi": "Tesla T4, 3513 MiB, 15360 MiB, 580.82.07",
+    "cuda_version": "13.0",
+    "torch_version": "2.14.1+cu130"
+  },
+  "model": {
+    "registry_name": "terramind_v1_tiny_generate",
+    "input_modalities": [
+      "S2L2A"
+    ],
+    "output_modalities": [
+      "LULC",
+      "DEM",
+      "NDVI"
+    ],
+    "sample_tile": "282D_485L_3_3.tif",
+    "input_shape": [
+      1,
+      12,
+      224,
+      224
+    ],
+    "diffusion_timesteps": 10,
+    "total_parameters": 775389359,
+    "core_terramind_parameters": null,
+    "tokenizer_parameters": null,
+    "model_fp32_size_mb_approx": 2957.88,
+    "hf_download_size_mb": 3088.71,
+    "hf_cache_total_mb": 3088.71,
+    "largest_cached_files": [
+      {
+        "name": "hub/blobs/b9/b96d09aa45571ca8b78802fe8ede6b21933002584dccfd6294ea44abbacdaafc",
+        "size_mb": 1092.45
+      },
+      {
+        "name": "hub/blobs/58/58f24ca65d86702a64cd9cf9ef6282d3e6b2931ea2bffa4e8dcc87e8d487d728",
+        "size_mb": 1092.44
+      },
+      {
+        "name": "hub/blobs/0e/0e9f229316fecf3fa1df02ae773336977fe786d9752bf5653b97227e82689f48",
+        "size_mb": 701.61
+      },
+      {
+        "name": "hub/blobs/65/658c090502e5f7aadc91e76443be816e4e9a1927afe84f85084a5f63ee8b5ee1",
+        "size_mb": 202.06
+      }
+    ]
+  },
+  "performance_and_memory": {
+    "model_load_and_download_sec": 61.12,
+    "inference_time_sec": 3.106,
+    "gpu_allocated_after_load_mb": 2964.08,
+    "gpu_reserved_after_load_mb": 3080.0,
+    "gpu_peak_allocated_inference_mb": 3155.86,
+    "gpu_peak_reserved_inference_mb": 3378.0,
+    "process_ram_rss_before_mb": 1264.94,
+    "process_ram_rss_after_load_mb": 5320.8,
+    "process_ram_rss_after_inference_mb": 5624.85,
+    "system_ram_used_after_inference_mb": 5814.68,
+    "system_ram_total_mb": 12975.52
+  },
+  "outputs": {
+    "LULC": {
+      "shape": [
+        1,
+        10,
+        224,
+        224
+      ],
+      "dtype": "torch.float32",
+      "min": -16.9766,
+      "max": 25.1101,
+      "mean": -0.8267,
+      "std": 6.2809,
+      "predicted_class_distribution_pct": {
+        "Water": 49.54,
+        "Trees": 35.45,
+        "Bare ground": 9.18,
+        "Rangeland": 5.83
+      },
+      "ground_truth_class_distribution_pct": {
+        "Water": 51.8,
+        "Trees": 37.25,
+        "Bare ground": 6.61,
+        "Rangeland": 4.34
+      },
+      "pixel_agreement_with_gt_pct": 88.95
+    },
+    "DEM": {
+      "shape": [
+        1,
+        1,
+        224,
+        224
+      ],
+      "dtype": "torch.float32",
+      "min": 0.0321,
+      "max": 25.8862,
+      "mean": 5.8022,
+      "std": 6.0386,
+      "gt_min": 0.0,
+      "gt_max": 16.0,
+      "gt_mean": 2.5961,
+      "mae_vs_gt": 3.2433,
+      "rmse_vs_gt": 4.2498,
+      "pearson_corr_vs_gt": 0.9205
+    },
+    "NDVI": {
+      "shape": [
+        1,
+        1,
+        224,
+        224
+      ],
+      "dtype": "torch.float32",
+      "min": 0.0166,
+      "max": 0.6341,
+      "mean": 0.3663,
+      "std": 0.1778,
+      "gt_min": -0.9771,
+      "gt_max": 0.9341,
+      "gt_mean": 0.2059,
+      "mae_vs_gt": 0.3627,
+      "rmse_vs_gt": 0.4441,
+      "pearson_corr_vs_gt": 0.9275
+    }
+  }
+}

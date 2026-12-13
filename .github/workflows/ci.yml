@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+      - name: Install package and dev dependencies
+        run: uv sync --extra dev
+      - name: Lint (ruff)
+        run: uv run ruff check src tests
+      - name: Type check (mypy)
+        run: uv run mypy src/agri_terramind
+      - name: Unit tests (pytest)
+        run: uv run pytest

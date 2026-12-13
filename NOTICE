@@ -1,0 +1,26 @@
+agri-terramind
+Copyright 2026 Sathwik Golamari
+
+This project builds upon and references the following upstream works (consumed via
+official interfaces and pinned dependencies; no raw datasets or model weights are
+redistributed in this repository):
+
+1. IBM / ESA TerraMind
+   - Repository: https://github.com/IBM/terramind
+   - Verified upstream commit: 53d61da09213c2c3629931b6322f94cce617886a (2026-10-13)
+   - License: Apache License 2.0
+   - Pretrained weights:
+     - ibm-esa-geospatial/TerraMind-1.0-tiny (Apache-2.0)
+     - ibm-esa-geospatial/TerraMind-1.0-small (Apache-2.0)
+
+2. TerraTorch (TorchGeo / IBM)
+   - Repository: https://github.com/torchgeo/terratorch
+   - Verified version: 1.2.16
+   - License: Apache License 2.0
+
+3. NASA / IBM Multi-Temporal Crop Classification Dataset
+   - Source: https://huggingface.co/datasets/ibm-nasa-geospatial/multi-temporal-crop-classification
+   - License: Creative Commons Attribution 4.0 International (CC-BY-4.0)
+   - Note: Raw GeoTIFF tiles are not redistributed in this repository. Derived
+     metrics and visual comparisons in experiments/exp002-multitemporal-crop-baseline/
+     are attributed under CC-BY-4.0.

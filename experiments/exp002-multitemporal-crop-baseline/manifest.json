@@ -1,0 +1,72 @@
+{
+  "experiment_id": "exp002-multitemporal-crop-baseline",
+  "date_utc": "2026-12-13T05:12:24Z",
+  "upstream_repo": "https://github.com/IBM/terramind",
+  "upstream_commit": "53d61da09213c2c3629931b6322f94cce617886a",
+  "upstream_notebook": "notebooks/terramind_v1_small_multitemporal_crop.ipynb",
+  "model": {
+    "backbone": "terramind_v1_small",
+    "weights_repo": "ibm-esa-geospatial/TerraMind-1.0-small",
+    "weights_license": "Apache-2.0",
+    "freeze_backbone": true,
+    "decoder": "UNetDecoder([512, 256, 128, 64])",
+    "temporal_pooling": "concat",
+    "n_timestamps": 3,
+    "total_parameters": 44811629,
+    "trainable_parameters": 22936685,
+    "frozen_parameters": 21874944
+  },
+  "dataset": {
+    "source": "multi-temporal-crop-classification-subset.tar.gz (1040.62 MiB)",
+    "upstream_dataset": "ibm-nasa-geospatial/multi-temporal-crop-classification",
+    "dataset_license": "CC-BY-4.0",
+    "crs": "EPSG:5070",
+    "resolution_m": [30.0, 30.0],
+    "train_chips": 462,
+    "val_chips": 250,
+    "test_chips": 250,
+    "val_and_test_identical": true,
+    "num_classes": 13
+  },
+  "seed": 0,
+  "hardware": {
+    "backend": "Google Colab Free Tier (colab CLI)",
+    "gpu": "NVIDIA Tesla T4 (15360 MiB VRAM)",
+    "cpu_count": 2,
+    "ram_total_mb": 12975.51
+  },
+  "dependencies": {
+    "python": "3.13.18",
+    "terratorch": "1.2.16",
+    "torch": "2.14.1+cu130",
+    "lightning": "2.6.6",
+    "albumentations": "2.0.8",
+    "timm": "1.0.31",
+    "transformers": "5.24.1",
+    "diffusers": "0.43.0",
+    "rasterio": "1.5.2",
+    "numpy": "2.4.6",
+    "scikit-learn": "1.6.1"
+  },
+  "metrics": {
+    "fit_3_epochs_sec": 92.59,
+    "gpu_peak_allocated_mb": 858.13,
+    "val_loss_final": 1.88131,
+    "val_macro_miou_normalized": 0.2011,
+    "val_overall_pixel_accuracy_normalized": 0.4132,
+    "val_macro_miou_unnormalized_bug": 0.0295,
+    "val_overall_pixel_accuracy_unnormalized_bug": 0.1442
+  },
+  "limitations": [
+    "MultiTemporalCropClassificationDataModule maps test to split='val'; reported metrics are validation-set performance, not an independent held-out test set.",
+    "Train and val chips are randomly sampled from the same CONUS EPSG:5070 grid (31 WGS84 bbox overlaps, ~6.0 km min centroid distance). Exact strict overlap in native EPSG:5070 was not computed in exp002.",
+    "3-epoch frozen-backbone unweighted CE training leaves minority crops (Cotton, Alfalfa, Sorghum, Fallow) severely underfitted (IoU < 0.08)."
+  ],
+  "reproduction_commands": [
+    "colab new -s terramind-crop --gpu T4",
+    "colab install -s terramind-crop \"terratorch>=1.2.5\" gdown tensorboard \"setuptools<81\" psutil rasterio pyproj scikit-learn",
+    "colab exec -s terramind-crop --timeout 300 -f experiments/exp002-multitemporal-crop-baseline/step1_inspect_and_viz.py",
+    "colab exec -s terramind-crop --timeout 600 -f experiments/exp002-multitemporal-crop-baseline/step2_train_and_eval.py",
+    "colab stop -s terramind-crop"
+  ]
+}

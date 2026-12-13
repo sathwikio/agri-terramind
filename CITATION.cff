@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+message: "If you use this repository or its reproducible TerraMind baselines, please cite it as below."
+title: "agri-terramind: Agricultural Geospatial Intelligence Platform"
+version: 0.1.0
+date-released: "2026-12-13"
+license: Apache-2.0
+authors:
+  - family-names: Golamari
+    given-names: Sathwik
+references:
+  - type: conference-paper
+    title: "TerraMind: Large-Scale Generative Multimodality for Earth Observation"
+    authors:
+      - family-names: Jakubik
+        given-names: Johannes
+      - family-names: Yang
+        given-names: Felix
+      - family-names: Blumenstiel
+        given-names: Benedikt
+      - family-names: Scheurer
+        given-names: Erik
+      - family-names: Sedona
+        given-names: Rocco
+      - family-names: Maurogiovanni
+        given-names: Stefano
+      - family-names: Bosmans
+        given-names: Jente
+      - family-names: Dionelis
+        given-names: Nikolaos
+      - family-names: Marsocci
+        given-names: Valerio
+      - family-names: Kopp
+        given-names: Niklas
+    collection-title: "IEEE/CVF International Conference on Computer Vision (ICCV)"
+    year: 2025
+    url: "https://arxiv.org/abs/2504.11171"

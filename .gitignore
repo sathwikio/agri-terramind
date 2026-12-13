@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Data, weights, and large artifacts (never commit raw datasets or checkpoints)
+*.ckpt
+*.pt
+*.pth
+*.safetensors
+*.tar.gz
+*.zip
+*.tif
+*.tiff
+data/
+raw/
+checkpoints/
+lightning_logs/
+
+# Secrets and local environment configs
+.env
+.env.*
+*.pem
+*.key
+kaggle.json
+access_token
+application_default_credentials.json
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/

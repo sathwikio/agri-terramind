@@ -1,0 +1,209 @@
+{
+  "dataset_dir": "/content/multi-temporal-crop-classification-subset",
+  "tar_size_mb": 1040.62,
+  "splits": {
+    "train_chips": 462,
+    "val_chips": 250,
+    "test_chips": 250,
+    "val_and_test_identical_files": true
+  },
+  "sample_tensor_shapes": {
+    "image_shape": [
+      6,
+      3,
+      224,
+      224
+    ],
+    "mask_shape": [
+      224,
+      224
+    ],
+    "all_band_names": [
+      "BLUE",
+      "GREEN",
+      "RED",
+      "NIR_NARROW",
+      "SWIR_1",
+      "SWIR_2"
+    ],
+    "n_timesteps": 3,
+    "n_classes": 13,
+    "class_names": [
+      "Natural Vegetation",
+      "Forest",
+      "Corn",
+      "Soybeans",
+      "Wetlands",
+      "Developed / Barren",
+      "Open Water",
+      "Winter Wheat",
+      "Alfalfa",
+      "Fallow / Idle Cropland",
+      "Cotton",
+      "Sorghum",
+      "Other"
+    ]
+  },
+  "geo_metadata": {
+    "train": {
+      "count": 462,
+      "crs_distribution": {
+        "EPSG:5070": 462
+      },
+      "pixel_resolutions_m": [
+        [
+          30.0,
+          30.0
+        ]
+      ],
+      "spatial_shapes_hw": [
+        [
+          224,
+          224
+        ]
+      ],
+      "band_counts": [
+        18
+      ],
+      "dtypes": [
+        "int16"
+      ],
+      "years_in_filenames": {},
+      "unique_tile_tokens": 462,
+      "wgs84_bbox": {
+        "lon_min": -123.5034,
+        "lon_max": -74.3261,
+        "lat_min": 26.0091,
+        "lat_max": 48.9908
+      }
+    },
+    "val": {
+      "count": 250,
+      "crs_distribution": {
+        "EPSG:5070": 250
+      },
+      "pixel_resolutions_m": [
+        [
+          30.0,
+          30.0
+        ]
+      ],
+      "spatial_shapes_hw": [
+        [
+          224,
+          224
+        ]
+      ],
+      "band_counts": [
+        18
+      ],
+      "dtypes": [
+        "int16"
+      ],
+      "years_in_filenames": {},
+      "unique_tile_tokens": 250,
+      "wgs84_bbox": {
+        "lon_min": -122.8794,
+        "lon_max": -77.3211,
+        "lat_min": 26.1305,
+        "lat_max": 48.8788
+      }
+    },
+    "test": {
+      "count": 250,
+      "crs_distribution": {
+        "EPSG:5070": 250
+      },
+      "pixel_resolutions_m": [
+        [
+          30.0,
+          30.0
+        ]
+      ],
+      "spatial_shapes_hw": [
+        [
+          224,
+          224
+        ]
+      ],
+      "band_counts": [
+        18
+      ],
+      "dtypes": [
+        "int16"
+      ],
+      "years_in_filenames": {},
+      "unique_tile_tokens": 250,
+      "wgs84_bbox": {
+        "lon_min": -122.8794,
+        "lon_max": -77.3211,
+        "lat_min": 26.1305,
+        "lat_max": 48.8788
+      }
+    }
+  },
+  "leakage_audit": {
+    "train_val_filename_overlap": 0,
+    "train_test_filename_overlap": 0,
+    "val_test_filename_overlap": 250,
+    "train_val_spatial_bbox_overlaps": 31,
+    "train_val_min_centroid_dist_approx_km": 5.997,
+    "train_test_spatial_bbox_overlaps": 31,
+    "train_test_min_centroid_dist_approx_km": 5.997,
+    "train_years": {},
+    "val_years": {},
+    "test_years": {}
+  },
+  "class_pixel_distribution": {
+    "train": {
+      "total_valid_pixels": 23181312,
+      "ignored_pixels": 0,
+      "class_pct": {
+        "Natural Vegetation": 17.56,
+        "Forest": 11.72,
+        "Corn": 14.45,
+        "Soybeans": 11.85,
+        "Wetlands": 11.13,
+        "Developed / Barren": 9.41,
+        "Open Water": 2.09,
+        "Winter Wheat": 4.22,
+        "Alfalfa": 3.55,
+        "Fallow / Idle Cropland": 2.67,
+        "Cotton": 3.05,
+        "Sorghum": 1.92,
+        "Other": 6.36
+      }
+    },
+    "val": {
+      "total_valid_pixels": 12544000,
+      "ignored_pixels": 0,
+      "class_pct": {
+        "Natural Vegetation": 21.17,
+        "Forest": 11.76,
+        "Corn": 11.8,
+        "Soybeans": 8.38,
+        "Wetlands": 8.82,
+        "Developed / Barren": 7.65,
+        "Open Water": 1.71,
+        "Winter Wheat": 5.97,
+        "Alfalfa": 2.74,
+        "Fallow / Idle Cropland": 3.21,
+        "Cotton": 4.83,
+        "Sorghum": 3.68,
+        "Other": 8.29
+      }
+    }
+  },
+  "sample_filenames": {
+    "train_first_3": [
+      "chip_003_062_merged.tif",
+      "chip_003_063_merged.tif",
+      "chip_010_063_merged.tif"
+    ],
+    "val_first_3": [
+      "chip_024_087_merged.tif",
+      "chip_033_196_merged.tif",
+      "chip_034_112_merged.tif"
+    ]
+  }
+}

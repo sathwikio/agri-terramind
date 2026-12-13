@@ -1,0 +1,53 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agri-terramind"
+version = "0.1.0"
+description = "Agricultural geospatial intelligence platform built on IBM/ESA TerraMind"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.11"
+authors = [
+  { name = "Sathwik Golamari" },
+]
+dependencies = [
+  "numpy>=1.26.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "mypy>=1.10.0",
+  "pytest>=8.0.0",
+  "ruff>=0.6.0",
+]
+remote = [
+  "terratorch>=1.2.5,<2.0",
+  "diffusers>=0.32.0",
+  "rasterio>=1.4.0",
+  "rioxarray>=0.17.0",
+  "pyproj>=3.6.0",
+  "albumentations>=2.0.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agri_terramind"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.mypy]
+python_version = "3.11"
+strict = false
+warn_unused_ignores = true
+disallow_untyped_defs = true
+files = ["src/agri_terramind"]

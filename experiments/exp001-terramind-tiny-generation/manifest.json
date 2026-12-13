@@ -1,0 +1,53 @@
+{
+  "experiment_id": "exp001-terramind-tiny-generation",
+  "date_utc": "2026-12-13T04:59:38Z",
+  "upstream_repo": "https://github.com/IBM/terramind",
+  "upstream_commit": "53d61da09213c2c3629931b6322f94cce617886a",
+  "model": {
+    "registry_name": "terramind_v1_tiny_generate",
+    "weights_repo": "ibm-esa-geospatial/TerraMind-1.0-tiny",
+    "weights_license": "Apache-2.0",
+    "core_parameters": 18861696,
+    "tokenizer_parameters": 756527663,
+    "total_parameters": 775389359,
+    "hf_download_size_mb": 3088.71
+  },
+  "dataset": {
+    "source": "IBM/terramind official TerraMesh validation tile",
+    "tile": "examples/S2L2A/282D_485L_3_3.tif",
+    "input_modalities": ["S2L2A"],
+    "output_modalities": ["LULC", "DEM", "NDVI"],
+    "input_shape": [1, 12, 224, 224]
+  },
+  "seed": 42,
+  "hardware": {
+    "backend": "Google Colab Free Tier (colab CLI)",
+    "gpu": "NVIDIA Tesla T4 (15360 MiB VRAM)",
+    "cpu_count": 2,
+    "ram_total_mb": 12975.52
+  },
+  "dependencies": {
+    "python": "3.13.18",
+    "terratorch": "1.2.16",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.24.1",
+    "diffusers": "0.43.0"
+  },
+  "metrics": {
+    "inference_time_sec": 3.106,
+    "gpu_peak_allocated_mb": 3155.86,
+    "lulc_pixel_agreement_with_gt_pct": 88.95,
+    "dem_pearson_corr_vs_gt": 0.9205,
+    "ndvi_pearson_corr_vs_gt": 0.9275
+  },
+  "limitations": [
+    "Single official validation tile (sanity/inference baseline only, not a population benchmark).",
+    "diffusers==0.30.0 from upstream README failed under transformers 5.24.1; diffusers==0.43.0 was used."
+  ],
+  "reproduction_commands": [
+    "colab new -s terramind-exp --gpu T4",
+    "colab install -s terramind-exp \"terratorch>=1.2.5\" \"diffusers>=0.32.0\" rioxarray matplotlib \"setuptools<81\" psutil",
+    "colab exec -s terramind-exp --timeout 300 -f run_terramind_tiny.py",
+    "colab stop -s terramind-exp"
+  ]
+}
