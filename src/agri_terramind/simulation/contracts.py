@@ -89,6 +89,7 @@ class WeatherCacheBundle:
     retrieved_utc: str
     records: tuple[WeatherRecord, ...]
     cache_sha256: str = ""
+    variable_spatial_resolutions: dict[str, str] = field(default_factory=dict)
     epistemic_category: Literal["gridded_reanalysis_estimate"] = "gridded_reanalysis_estimate"
 
     def validate_completeness(self, required_start: str, required_end: str) -> None:
@@ -120,6 +121,7 @@ class WeatherCacheBundle:
             "elevation_m": self.elevation_m,
             "source_name": self.source_name,
             "spatial_resolution_deg": self.spatial_resolution_deg,
+            "variable_spatial_resolutions": dict(self.variable_spatial_resolutions),
             "epistemic_category": self.epistemic_category,
             "units": dict(self.units),
             "start_date": self.start_date,

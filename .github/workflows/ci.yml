@@ -17,8 +17,8 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.11"
-      - name: Install package and dev dependencies
-        run: uv sync --extra dev
+      - name: Install package, dev, and optional simulation dependencies
+        run: uv sync --extra dev --extra sim
       - name: Lint (ruff)
         run: uv run ruff check src tests
       - name: Type check (mypy)

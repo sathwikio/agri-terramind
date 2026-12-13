@@ -199,6 +199,8 @@ def test_epsg2154_projection_and_weather_validation(tmp_path: Path) -> None:
     bundle = _write_offline_weather_bundle(cache_dir)
     assert len(bundle.records) == 365
     assert len(bundle.cache_sha256) == 64
+    assert "1.0 deg" in bundle.variable_spatial_resolutions["irrad_j_m2_d"]
+    assert "0.5 deg x 0.625 deg" in bundle.variable_spatial_resolutions["tmin_c"]
 
     incomplete = WeatherCacheBundle(
         patch_id=40393,
@@ -250,6 +252,16 @@ def test_scenario_specs_sanity_checks_and_memory_persistence(tmp_path: Path) -> 
         {"day": "2019-04-20", "DVS": 0.1, "LAI": 0.1, "TAGP": 10.0, "TWSO": 0.0, "SM": 0.99},
     )
     assert verify_trajectory_sanity(bad_wb, mode="water_limited", sm0=0.43)[1] is False
+    # Non-zero water-balance closure residual rejected
+    assert (
+        verify_trajectory_sanity(
+            good_traj,
+            mode="water_limited",
+            sm0=0.43,
+            water_balance_residuals_cm={"independent_wb_residual_cm": 0.5},
+        )[1]
+        is False
+    )
 
     # Persist simulated result into DuckDB simulated_outputs + artifact_registry
     res = WofostSimulationResult(
@@ -311,6 +323,10 @@ def test_offline_wofost_execution_and_deterministic_replay(tmp_path: Path) -> No
     assert r1.water_balance_sanity_ok is True
     assert r1.summary_variables == r2.summary_variables
     assert r1.summary_variables["final_twso_kg_ha"] > 0.0
+    # Potential mode must NOT expose soil moisture as a physical water-balance trajectory
+    assert "mean_rootzone_sm" not in r1.summary_variables
+    assert "min_rootzone_sm" not in r1.summary_variables
+    assert all(row["SM"] is None for row in r1.daily_trajectory)
 
     r_wlp = run_wofost_scenario(
         scenarios[1],
@@ -326,3 +342,6 @@ def test_offline_wofost_execution_and_deterministic_replay(tmp_path: Path) -> No
         r_wlp.summary_variables["final_twso_kg_ha"]
         <= r1.summary_variables["final_twso_kg_ha"] + 1e-2
     )
+    assert abs(r_wlp.summary_variables["water_balance_residual_rt_cm"]) < 1e-3
+    assert abs(r_wlp.summary_variables["water_balance_residual_tt_cm"]) < 1e-3
+    assert abs(r_wlp.summary_variables["independent_wb_residual_cm"]) < 1e-3

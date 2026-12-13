@@ -2,7 +2,7 @@
   "stage_id": "m4.1-wofost-simulation-coupling",
   "parent_experiment_id": "exp007-m4-wofost-simulation-coupling",
   "status": "staged_for_m4_2_consolidation",
-  "generated_utc": "2026-12-13T18:42:44.889764+00:00",
+  "generated_utc": "2026-12-13T18:53:21.994566+00:00",
   "environment": {
     "python": "3.14.6",
     "pcse": "6.1.1",
@@ -27,7 +27,17 @@
   "weather_provenance": {
     "source_name": "NASA POWER Agroclimatology Daily (via PCSE NASAPowerWeatherDataProvider)",
     "epistemic_category": "gridded_reanalysis_estimate",
-    "spatial_resolution_deg": 0.5,
+    "variable_spatial_resolutions": {
+      "irrad_j_m2_d": "1.0 deg x 1.0 deg (CERES SYN1deg solar irradiance)",
+      "tmin_c": "0.5 deg x 0.625 deg (MERRA-2 meteorology)",
+      "tmax_c": "0.5 deg x 0.625 deg (MERRA-2 meteorology)",
+      "vap_hpa": "0.5 deg x 0.625 deg (MERRA-2 meteorology)",
+      "wind_m_s": "0.5 deg x 0.625 deg (MERRA-2 meteorology)",
+      "rain_cm_d": "0.5 deg x 0.625 deg (MERRA-2 precipitation)",
+      "e0_cm_d": "derived_by_pcse_penman_from_ceres_1.0deg_and_merra2_0.5x0.625deg",
+      "es0_cm_d": "derived_by_pcse_penman_from_ceres_1.0deg_and_merra2_0.5x0.625deg",
+      "et0_cm_d": "derived_by_pcse_penman_from_ceres_1.0deg_and_merra2_0.5x0.625deg"
+    },
     "elevation_m": 367.56,
     "units": {
       "irrad_j_m2_d": "J m-2 d-1",
@@ -66,16 +76,16 @@
   "historical_reconstruction_note": "Historical 2019 reconstruction (NOT a forecast) with documented assumed reference cultivar, sowing date, and soil hydraulic parameters. NDVI vs. LAI is a qualitative phenology consistency check only; zero field-level yield validation is claimed.",
   "scenarios": {
     "potential_baseline": {
-      "simulation_id": "sim_6a8c0bea5da945a9",
-      "artifact_id": "art_ff7bd42aacd7f495",
+      "simulation_id": "sim_1552d41dd26d06ae",
+      "artifact_id": "art_15aa72759f9c2d4a",
       "mode": "potential",
       "sowing_date": "2019-04-20",
       "soil_profile_name": "not_used_in_potential_mode",
-      "parameter_set_sha256": "480efaf5aafa0dd277fee62766b4997275bb3edf238010e0f04cd94bc5cf5100",
+      "parameter_set_sha256": "249758363353f6968dd214db4a346d2be4d0d07c0dfc52e4823d13f1e8d1cd7b",
       "parameter_assumptions": {
         "crop_identity": "AI-estimated Corn presence (M3 frozen router, excluding abstained sentinel 255); NOT a verified farmer crop declaration.",
         "cultivar": "Assumed WOFOST 7.2 reference cultivar Grain_maize_201 (JRC/MARS EU library).",
-        "weather": "Gridded 0.5-deg NASA POWER daily reanalysis/satellite estimates (not gauge).",
+        "weather": "Gridded NASA POWER daily estimates: MERRA-2 meteorology/precipitation at 0.5 x 0.625 deg and CERES SYN1deg solar irradiance at 1.0 x 1.0 deg (not gauge).",
         "management": "Assumed rainfed management with zero irrigation/fertilizer optimization; historical reconstruction only (not a forecast).",
         "sowing_date": "Assumed regional Alsace mid-April sowing (2019-04-20).",
         "soil": "Potential mode assumes optimal water availability (no water stress)."
@@ -88,14 +98,12 @@
         "anthesis_doy": 189.0,
         "maturity_doy": 244.0,
         "final_dvs": 2.0,
-        "n_simulated_days": 154.0,
-        "mean_rootzone_sm": 0.36,
-        "min_rootzone_sm": 0.36
+        "n_simulated_days": 154.0
       },
       "numerical_sanity_ok": true,
       "water_balance_sanity_ok": true,
       "deterministic_replay_exact": true,
-      "runtime_ms": 43.06,
+      "runtime_ms": 42.29,
       "qualitative_ndvi_vs_lai_2019": [
         {
           "date": "2019-02-24",
@@ -125,16 +133,16 @@
       ]
     },
     "water_limited_reference": {
-      "simulation_id": "sim_eb24a77070ef86c1",
-      "artifact_id": "art_8ee952474b0de276",
+      "simulation_id": "sim_a077a69ad4a72ba2",
+      "artifact_id": "art_828aaf1f5dfb39f6",
       "mode": "water_limited",
       "sowing_date": "2019-04-20",
       "soil_profile_name": "EC3_medium_loam_assumed_reference",
-      "parameter_set_sha256": "5e63f210bdbca153c0ad795b95371c428fe3ac550a339401e6e6231d1f373e4f",
+      "parameter_set_sha256": "60ca579ad10180494514a64915cddae6bcd59a2ef8c2a8f82fdfd25652d07297",
       "parameter_assumptions": {
         "crop_identity": "AI-estimated Corn presence (M3 frozen router, excluding abstained sentinel 255); NOT a verified farmer crop declaration.",
         "cultivar": "Assumed WOFOST 7.2 reference cultivar Grain_maize_201 (JRC/MARS EU library).",
-        "weather": "Gridded 0.5-deg NASA POWER daily reanalysis/satellite estimates (not gauge).",
+        "weather": "Gridded NASA POWER daily estimates: MERRA-2 meteorology/precipitation at 0.5 x 0.625 deg and CERES SYN1deg solar irradiance at 1.0 x 1.0 deg (not gauge).",
         "management": "Assumed rainfed management with zero irrigation/fertilizer optimization; historical reconstruction only (not a forecast).",
         "sowing_date": "Assumed regional Alsace mid-April sowing (2019-04-20).",
         "soil": "Assumed WOFOST EC3 medium-loam soil profile (SMFCF=0.36, SMW=0.15, WAV=60cm)."
@@ -149,12 +157,21 @@
         "final_dvs": 2.0,
         "n_simulated_days": 154.0,
         "mean_rootzone_sm": 0.319,
-        "min_rootzone_sm": 0.2224
+        "min_rootzone_sm": 0.2224,
+        "water_balance_residual_rt_cm": -0.0,
+        "water_balance_residual_tt_cm": -0.0,
+        "independent_wb_residual_cm": -0.0,
+        "cumulative_rain_cm": 39.584,
+        "cumulative_infiltration_cm": 38.3878,
+        "cumulative_transpiration_cm": 30.4495,
+        "cumulative_soil_evap_cm": 12.9709,
+        "cumulative_percolation_cm": 8.3542,
+        "cumulative_runoff_cm": 1.1962
       },
       "numerical_sanity_ok": true,
       "water_balance_sanity_ok": true,
       "deterministic_replay_exact": true,
-      "runtime_ms": 43.26,
+      "runtime_ms": 45.6,
       "qualitative_ndvi_vs_lai_2019": [
         {
           "date": "2019-02-24",
@@ -184,16 +201,16 @@
       ]
     },
     "sowing_date_sensitivity_late": {
-      "simulation_id": "sim_094fe85109042d33",
-      "artifact_id": "art_b54a5ef61019bafc",
+      "simulation_id": "sim_8211df06b8e0ce6f",
+      "artifact_id": "art_cbfeea2a90be5b04",
       "mode": "water_limited",
       "sowing_date": "2019-05-05",
       "soil_profile_name": "EC3_medium_loam_assumed_reference",
-      "parameter_set_sha256": "f5f296aa82723689fcc72032691d654fc3971744d1b5df345af22789d7de628d",
+      "parameter_set_sha256": "fb25f35d2a808c04f6d808405beb56eea6eb3bda162d0ce7521ee8668f48fc43",
       "parameter_assumptions": {
         "crop_identity": "AI-estimated Corn presence (M3 frozen router, excluding abstained sentinel 255); NOT a verified farmer crop declaration.",
         "cultivar": "Assumed WOFOST 7.2 reference cultivar Grain_maize_201 (JRC/MARS EU library).",
-        "weather": "Gridded 0.5-deg NASA POWER daily reanalysis/satellite estimates (not gauge).",
+        "weather": "Gridded NASA POWER daily estimates: MERRA-2 meteorology/precipitation at 0.5 x 0.625 deg and CERES SYN1deg solar irradiance at 1.0 x 1.0 deg (not gauge).",
         "management": "Assumed rainfed management with zero irrigation/fertilizer optimization; historical reconstruction only (not a forecast).",
         "sowing_date": "Sensitivity assumption: +15 days late sowing (2019-05-05).",
         "soil": "Assumed WOFOST EC3 medium-loam soil profile (SMFCF=0.36, SMW=0.15, WAV=60cm)."
@@ -208,12 +225,21 @@
         "final_dvs": 2.0,
         "n_simulated_days": 162.0,
         "mean_rootzone_sm": 0.3147,
-        "min_rootzone_sm": 0.2107
+        "min_rootzone_sm": 0.2107,
+        "water_balance_residual_rt_cm": -0.0,
+        "water_balance_residual_tt_cm": -0.0,
+        "independent_wb_residual_cm": -0.0,
+        "cumulative_rain_cm": 41.179,
+        "cumulative_infiltration_cm": 38.2317,
+        "cumulative_transpiration_cm": 32.829,
+        "cumulative_soil_evap_cm": 12.0578,
+        "cumulative_percolation_cm": 7.796,
+        "cumulative_runoff_cm": 2.9473
       },
       "numerical_sanity_ok": true,
       "water_balance_sanity_ok": true,
       "deterministic_replay_exact": true,
-      "runtime_ms": 44.42,
+      "runtime_ms": 44.17,
       "qualitative_ndvi_vs_lai_2019": [
         {
           "date": "2019-02-24",
@@ -243,19 +269,19 @@
       ]
     },
     "soil_sensitivity_sandy_loam": {
-      "simulation_id": "sim_5b419b16e20c9a4b",
-      "artifact_id": "art_3e432a2c2b885f3b",
+      "simulation_id": "sim_af6560244afabb24",
+      "artifact_id": "art_e39578298095f806",
       "mode": "water_limited",
       "sowing_date": "2019-04-20",
       "soil_profile_name": "EC2_sandy_loam_assumed_sensitivity",
-      "parameter_set_sha256": "d938288361fdf59bbd0474b4dce60613d2b5d8ffcbe1ac950cc092d6600c7783",
+      "parameter_set_sha256": "e69f66a8d874a7b5d20e1738248d718c2823c57d2fcf2dc5d451fefec8dd143d",
       "parameter_assumptions": {
         "crop_identity": "AI-estimated Corn presence (M3 frozen router, excluding abstained sentinel 255); NOT a verified farmer crop declaration.",
         "cultivar": "Assumed WOFOST 7.2 reference cultivar Grain_maize_201 (JRC/MARS EU library).",
-        "weather": "Gridded 0.5-deg NASA POWER daily reanalysis/satellite estimates (not gauge).",
+        "weather": "Gridded NASA POWER daily estimates: MERRA-2 meteorology/precipitation at 0.5 x 0.625 deg and CERES SYN1deg solar irradiance at 1.0 x 1.0 deg (not gauge).",
         "management": "Assumed rainfed management with zero irrigation/fertilizer optimization; historical reconstruction only (not a forecast).",
         "sowing_date": "Assumed regional Alsace mid-April sowing (2019-04-20).",
-        "soil": "Sensitivity assumption: lighter EC2 sandy-loam (SMFCF=0.25, SMW=0.09, WAV=40cm)."
+        "soil": "Combined soil + initial-water sensitivity assumption: lighter EC2 sandy-loam (SMFCF=0.25, SMW=0.09, SM0=0.40, RDMSOL=80cm vs EC3 100cm, K0/SOPE/KSUB=25.0) with WAV=40cm (vs 60cm); note both WAV=40cm and WAV=60cm exceed EC2 saturation capacity (24.8cm above SMW) so EC2 initializes saturated on 2019-04-01 and yields identical TWSO under either WAV."
       },
       "summary_variables": {
         "final_twso_kg_ha": 8571.37,
@@ -267,12 +293,21 @@
         "final_dvs": 2.0,
         "n_simulated_days": 154.0,
         "mean_rootzone_sm": 0.2099,
-        "min_rootzone_sm": 0.1091
+        "min_rootzone_sm": 0.1091,
+        "water_balance_residual_rt_cm": -0.0,
+        "water_balance_residual_tt_cm": -0.0,
+        "independent_wb_residual_cm": -0.0,
+        "cumulative_rain_cm": 39.584,
+        "cumulative_infiltration_cm": 39.584,
+        "cumulative_transpiration_cm": 26.2256,
+        "cumulative_soil_evap_cm": 13.7079,
+        "cumulative_percolation_cm": 10.5161,
+        "cumulative_runoff_cm": 0.0
       },
       "numerical_sanity_ok": true,
       "water_balance_sanity_ok": true,
       "deterministic_replay_exact": true,
-      "runtime_ms": 44.23,
+      "runtime_ms": 44.36,
       "qualitative_ndvi_vs_lai_2019": [
         {
           "date": "2019-02-24",
@@ -312,5 +347,5 @@
     "simulated_outputs": 4
   },
   "snapshot_restoration_and_external_artifacts_verified": true,
-  "snapshot_manifest_sha256": "67137f138841493a9d29eddbc20c472a855a2f9bc7ee39bd868f5c226636cc11"
+  "snapshot_manifest_sha256": "502f6bcdc3826b1a473582f31562efa729e5227c1d6fe7a31f58ed3f371dee50"
 }

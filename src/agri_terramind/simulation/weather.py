@@ -24,6 +24,18 @@ NASA_POWER_UNITS: dict[str, str] = {
     "et0_cm_d": "cm d-1",
 }
 
+NASA_POWER_VARIABLE_RESOLUTIONS: dict[str, str] = {
+    "irrad_j_m2_d": "1.0 deg x 1.0 deg (CERES SYN1deg solar irradiance)",
+    "tmin_c": "0.5 deg x 0.625 deg (MERRA-2 meteorology)",
+    "tmax_c": "0.5 deg x 0.625 deg (MERRA-2 meteorology)",
+    "vap_hpa": "0.5 deg x 0.625 deg (MERRA-2 meteorology)",
+    "wind_m_s": "0.5 deg x 0.625 deg (MERRA-2 meteorology)",
+    "rain_cm_d": "0.5 deg x 0.625 deg (MERRA-2 precipitation)",
+    "e0_cm_d": "derived_by_pcse_penman_from_ceres_1.0deg_and_merra2_0.5x0.625deg",
+    "es0_cm_d": "derived_by_pcse_penman_from_ceres_1.0deg_and_merra2_0.5x0.625deg",
+    "et0_cm_d": "derived_by_pcse_penman_from_ceres_1.0deg_and_merra2_0.5x0.625deg",
+}
+
 
 def epsg2154_to_wgs84(x: float, y: float) -> tuple[float, float]:
     """Convert French Lambert-93 (EPSG:2154, GRS80) coordinates (x, y) to WGS84 (lat, lon) deg.
@@ -107,6 +119,7 @@ def fetch_and_cache_nasa_power_weather(
         elevation_m=round(float(getattr(provider, "elevation", 0.0)), 2),
         source_name="NASA POWER Agroclimatology Daily (via PCSE NASAPowerWeatherDataProvider)",
         spatial_resolution_deg=0.5,
+        variable_spatial_resolutions=dict(NASA_POWER_VARIABLE_RESOLUTIONS),
         units=dict(NASA_POWER_UNITS),
         start_date=start_date,
         end_date=end_date,
@@ -169,6 +182,9 @@ def load_verified_weather_cache(cache_dir: Path) -> WeatherCacheBundle:
         elevation_m=float(raw["elevation_m"]),
         source_name=str(raw["source_name"]),
         spatial_resolution_deg=float(raw["spatial_resolution_deg"]),
+        variable_spatial_resolutions=dict(
+            raw.get("variable_spatial_resolutions") or NASA_POWER_VARIABLE_RESOLUTIONS
+        ),
         units=dict(raw["units"]),
         start_date=str(raw["start_date"]),
         end_date=str(raw["end_date"]),

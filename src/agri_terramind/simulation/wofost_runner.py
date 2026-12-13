@@ -56,7 +56,10 @@ def build_alsace_maize_2019_scenarios() -> tuple[WofostScenarioSpec, ...]:
             "NOT a verified farmer crop declaration."
         ),
         "cultivar": "Assumed WOFOST 7.2 reference cultivar Grain_maize_201 (JRC/MARS EU library).",
-        "weather": "Gridded 0.5-deg NASA POWER daily reanalysis/satellite estimates (not gauge).",
+        "weather": (
+            "Gridded NASA POWER daily estimates: MERRA-2 meteorology/precipitation at "
+            "0.5 x 0.625 deg and CERES SYN1deg solar irradiance at 1.0 x 1.0 deg (not gauge)."
+        ),
         "management": (
             "Assumed rainfed management with zero irrigation/fertilizer optimization; "
             "historical reconstruction only (not a forecast)."
@@ -140,8 +143,11 @@ def build_alsace_maize_2019_scenarios() -> tuple[WofostScenarioSpec, ...]:
                 **base_assumptions,
                 "sowing_date": "Assumed regional Alsace mid-April sowing (2019-04-20).",
                 "soil": (
-                    "Sensitivity assumption: lighter EC2 sandy-loam "
-                    "(SMFCF=0.25, SMW=0.09, WAV=40cm)."
+                    "Combined soil + initial-water sensitivity assumption: lighter EC2 sandy-loam "
+                    "(SMFCF=0.25, SMW=0.09, SM0=0.40, RDMSOL=80cm vs EC3 100cm, K0/SOPE/KSUB=25.0) "
+                    "with WAV=40cm (vs 60cm); note both WAV=40cm and WAV=60cm exceed EC2 "
+                    "saturation capacity (24.8cm above SMW) so EC2 initializes saturated on "
+                    "2019-04-01 and yields identical TWSO under either WAV."
                 ),
             },
         ),
@@ -153,8 +159,10 @@ def verify_trajectory_sanity(
     *,
     mode: str,
     sm0: float,
+    water_balance_residuals_cm: dict[str, float] | None = None,
+    residual_tolerance_cm: float = 1e-2,
 ) -> tuple[bool, bool]:
-    """Check numerical validity (non-negative finite states, monotonic DVS) and SM bounds."""
+    """Check numerical validity, SM bounds, and physical water-balance closure residuals."""
     if not trajectory:
         return False, False
     num_ok = True
@@ -177,6 +185,10 @@ def verify_trajectory_sanity(
             num_ok = False
         if mode == "water_limited" and sm is not None:
             if not math.isfinite(sm) or sm < -1e-4 or sm > sm0 + 1e-2:
+                wb_ok = False
+    if mode == "water_limited" and water_balance_residuals_cm is not None:
+        for res_val in water_balance_residuals_cm.values():
+            if not math.isfinite(res_val) or abs(res_val) > residual_tolerance_cm:
                 wb_ok = False
     return num_ok, wb_ok
 
@@ -239,13 +251,55 @@ def run_wofost_scenario(
     for row in raw_out:
         rec: dict[str, Any] = {"day": row["day"].isoformat()}
         for key in ("DVS", "LAI", "TAGP", "TWSO", "TWLV", "TWST", "TWRT", "TRA", "RD", "SM"):
+            # Potential mode disables soil water balance; never emit SM as physical trajectory
+            if key == "SM" and spec.mode == "potential":
+                rec[key] = None
+                continue
             val = row.get(key)
             rec[key] = round(float(val), 5) if val is not None else None
         trajectory.append(rec)
 
+    wb_residuals: dict[str, float] | None = None
+    wb_cumulative: dict[str, float] = {}
+    if spec.mode == "water_limited":
+        st = model.soil.states
+        wbalrt = float(getattr(st, "WBALRT", 0.0))
+        wbaltt = float(getattr(st, "WBALTT", 0.0))
+        inflow = (
+            float(getattr(st, "WI", 0.0))
+            + float(getattr(st, "WLOWI", 0.0))
+            + float(getattr(st, "TOTINF", 0.0))
+            + float(getattr(st, "TOTIRR", 0.0))
+        )
+        outflow_and_storage = (
+            float(getattr(st, "W", 0.0))
+            + float(getattr(st, "WLOW", 0.0))
+            + float(getattr(st, "WTRAT", 0.0))
+            + float(getattr(st, "EVST", 0.0))
+            + float(getattr(st, "EVWT", 0.0))
+            + float(getattr(st, "LOSST", 0.0))
+        )
+        indep_res = inflow - outflow_and_storage
+        wb_residuals = {
+            "water_balance_residual_rt_cm": round(wbalrt, 6),
+            "water_balance_residual_tt_cm": round(wbaltt, 6),
+            "independent_wb_residual_cm": round(indep_res, 6),
+        }
+        wb_cumulative = {
+            "cumulative_rain_cm": round(float(getattr(st, "RAINT", 0.0)), 4),
+            "cumulative_infiltration_cm": round(float(getattr(st, "TOTINF", 0.0)), 4),
+            "cumulative_transpiration_cm": round(float(getattr(st, "WTRAT", 0.0)), 4),
+            "cumulative_soil_evap_cm": round(float(getattr(st, "EVST", 0.0)), 4),
+            "cumulative_percolation_cm": round(float(getattr(st, "PERCT", 0.0)), 4),
+            "cumulative_runoff_cm": round(float(getattr(st, "TSR", 0.0)), 4),
+        }
+
     traj_tuple = tuple(trajectory)
     num_ok, wb_ok = verify_trajectory_sanity(
-        traj_tuple, mode=spec.mode, sm0=float(spec.soil_params.get("SM0", 0.5))
+        traj_tuple,
+        mode=spec.mode,
+        sm0=float(spec.soil_params.get("SM0", 0.5)),
+        water_balance_residuals_cm=wb_residuals,
     )
     if not num_ok or not wb_ok:
         raise RuntimeError(
@@ -262,7 +316,6 @@ def run_wofost_scenario(
     maturity_row = next(
         (r for r in traj_tuple if r["DVS"] is not None and r["DVS"] >= 2.0), None
     )
-    sm_vals = [float(r["SM"]) for r in traj_tuple if r["SM"] is not None]
 
     summary_vars: dict[str, float] = {
         "final_twso_kg_ha": round(float(last_valid["TWSO"] or 0.0), 2),
@@ -279,9 +332,15 @@ def run_wofost_scenario(
         else 0.0,
         "final_dvs": round(float(last_valid["DVS"] or 0.0), 4),
         "n_simulated_days": float(len(traj_tuple)),
-        "mean_rootzone_sm": round(sum(sm_vals) / len(sm_vals), 4) if sm_vals else 0.0,
-        "min_rootzone_sm": round(min(sm_vals), 4) if sm_vals else 0.0,
     }
+    if spec.mode == "water_limited":
+        sm_vals = [float(r["SM"]) for r in traj_tuple if r["SM"] is not None]
+        if sm_vals:
+            summary_vars["mean_rootzone_sm"] = round(sum(sm_vals) / len(sm_vals), 4)
+            summary_vars["min_rootzone_sm"] = round(min(sm_vals), 4)
+        if wb_residuals is not None:
+            summary_vars.update(wb_residuals)
+        summary_vars.update(wb_cumulative)
 
     now_iso = datetime.now(UTC).isoformat()
     gen_ts = generated_at or now_iso
@@ -308,7 +367,16 @@ def run_wofost_scenario(
             "scenario_spec": spec.canonical_dict(),
             "weather_cache_sha256": weather_bundle.cache_sha256,
             "weather_source": weather_bundle.source_name,
-            "weather_resolution_deg": weather_bundle.spatial_resolution_deg,
+            "weather_variable_spatial_resolutions": dict(
+                weather_bundle.variable_spatial_resolutions
+            ),
+            "potential_mode_water_balance_note": (
+                "Potential mode disables physical soil water balance (assumes optimal water "
+                "availability); soil moisture is intentionally omitted."
+                if spec.mode == "potential"
+                else "Water-limited CWB mode simulates physical soil water balance with verified "
+                "closure residuals."
+            ),
             "reconstruction_note": (
                 "Historical 2019 reconstruction using gridded NASA POWER weather and documented "
                 "assumed reference crop/soil/management parameters; NOT a field-validated yield."

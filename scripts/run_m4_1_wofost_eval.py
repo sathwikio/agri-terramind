@@ -228,7 +228,7 @@ def main() -> None:
         "weather_provenance": {
             "source_name": weather_bundle.source_name,
             "epistemic_category": weather_bundle.epistemic_category,
-            "spatial_resolution_deg": weather_bundle.spatial_resolution_deg,
+            "variable_spatial_resolutions": weather_bundle.variable_spatial_resolutions,
             "elevation_m": weather_bundle.elevation_m,
             "units": weather_bundle.units,
             "n_days": len(weather_bundle.records),
@@ -252,11 +252,16 @@ def main() -> None:
     print("\n=== M4.1 WOFOST 7.2 Historical 2019 Alsace Grain Maize Results (patch_40393) ===")
     for sid, r in scenario_reports.items():
         sv = r["summary_variables"]
+        sm_str = (
+            f"mean_SM={sv['mean_rootzone_sm']:.3f}, wb_res={sv['independent_wb_residual_cm']:.6f}cm"
+            if "mean_rootzone_sm" in sv
+            else "SM=N/A (potential mode)"
+        )
         print(
             f"  {sid:28s} [{r['mode']:13s}]: TWSO={sv['final_twso_kg_ha']:8.1f} kg/ha, "
             f"TAGP={sv['final_tagp_kg_ha']:8.1f} kg/ha, max_LAI={sv['max_lai']:.2f} "
             f"(DOY {int(sv['peak_lai_doy'])}), DVS={sv['final_dvs']:.2f}, "
-            f"mean_SM={sv['mean_rootzone_sm']:.3f}, runtime={r['runtime_ms']} ms"
+            f"{sm_str}, runtime={r['runtime_ms']} ms"
         )
     print(f"DuckDB row counts: {row_counts}")
     print(f"Saved staged exp007 evidence to {out_json}")

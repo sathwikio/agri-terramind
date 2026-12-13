@@ -10,6 +10,7 @@ from agri_terramind.simulation.contracts import (
 )
 from agri_terramind.simulation.weather import (
     NASA_POWER_UNITS,
+    NASA_POWER_VARIABLE_RESOLUTIONS,
     build_pcse_weather_provider,
     epsg2154_to_wgs84,
     fetch_and_cache_nasa_power_weather,
@@ -29,6 +30,7 @@ __all__ = [
     "EC3_MEDIUM_LOAM_SOIL",
     "InputEpistemicCategory",
     "NASA_POWER_UNITS",
+    "NASA_POWER_VARIABLE_RESOLUTIONS",
     "WeatherCacheBundle",
     "WeatherRecord",
     "WofostMode",
