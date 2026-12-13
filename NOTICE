@@ -51,3 +51,10 @@ redistributed in this repository):
    - License: Creative Commons Attribution 4.0 International (CC-BY-4.0)
    - Note: M5 frontend visual hierarchy, warm-natural light ramp, quiet chrome, typography,
      and progressive-disclosure craft adapt design guidance from unslop under CC-BY-4.0.
+
+8. Contextual Map Imagery & Open Elevation Tiles (M5 Browser Basemap Only)
+   - Esri World Imagery: https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer
+     Attribution: Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community.
+     Used strictly as undated contextual landscape imagery outside/beneath dated scientific layers.
+   - AWS Open Data / Mapzen Terrarium Elevation Tiles (SRTM / EU-DEM / ALOS):
+     https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png (Public Domain / CC0).

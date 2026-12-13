@@ -22,25 +22,51 @@ interface MapCanvasProps {
 const BASEMAP_STYLE: maplibregl.StyleSpecification = {
   version: 8,
   sources: {
-    esriTopo: {
+    esriImagery: {
       type: "raster",
       tiles: [
-        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
       ],
       tileSize: 256,
-      attribution: "Tiles © Esri — Esri, HERE, Garmin, OpenStreetMap contributors",
+      attribution: "Imagery © Esri, Maxar, Earthstar Geographics, GIS User Community",
     },
   },
   layers: [
     {
-      id: "esri-topo-base",
+      id: "esri-imagery-base",
       type: "raster",
-      source: "esriTopo",
+      source: "esriImagery",
       minzoom: 0,
       maxzoom: 19,
     },
   ],
 };
+
+function buildFocusMaskGeoJSON(
+  quad: [[number, number], [number, number], [number, number], [number, number]]
+): GeoJSON.FeatureCollection {
+  const outerRing: [number, number][] = [
+    [-180, -85],
+    [180, -85],
+    [180, 85],
+    [-180, 85],
+    [-180, -85],
+  ];
+  const holeRing: [number, number][] = [...quad, quad[0]].reverse();
+  return {
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        properties: {},
+        geometry: {
+          type: "Polygon",
+          coordinates: [outerRing, holeRing],
+        },
+      },
+    ],
+  };
+}
 
 interface ActivePatchBitmap {
   key: string;
@@ -207,7 +233,22 @@ export function MapCanvas({
         setTerrainFallback(true);
       }
 
-      // All 20 official EPSG:2154 -> WGS84 PASTIS patch footprints
+      // Subtle exterior dimming outside the selected study area to establish focus
+      map.addSource("focus-dim-mask", {
+        type: "geojson",
+        data: buildFocusMaskGeoJSON(selectedUnit.wgs84_quad),
+      });
+      map.addLayer({
+        id: "focus-dim-layer",
+        type: "fill",
+        source: "focus-dim-mask",
+        paint: {
+          "fill-color": "#0f172a",
+          "fill-opacity": 0.24,
+        },
+      });
+
+      // All 20 official EPSG:2154 -> WGS84 PASTIS patch footprints (thin, restrained boundary)
       const features: GeoJSON.Feature[] = index.units.map((u) => ({
         type: "Feature",
         properties: {
@@ -230,13 +271,17 @@ export function MapCanvas({
         type: "fill",
         source: "official-footprints",
         paint: {
-          "fill-color": [
-            "case",
-            ["==", ["get", "has_simulation"], true],
-            "#6d28d9",
-            "#1d4ed8",
-          ],
-          "fill-opacity": 0.08,
+          "fill-color": "#ffffff",
+          "fill-opacity": 0.01,
+        },
+      });
+      map.addLayer({
+        id: "footprints-casing",
+        type: "line",
+        source: "official-footprints",
+        paint: {
+          "line-color": "rgba(15, 23, 42, 0.55)",
+          "line-width": 2.4,
         },
       });
       map.addLayer({
@@ -244,13 +289,8 @@ export function MapCanvas({
         type: "line",
         source: "official-footprints",
         paint: {
-          "line-color": [
-            "case",
-            ["==", ["get", "has_simulation"], true],
-            "#6d28d9",
-            "#1d4ed8",
-          ],
-          "line-width": 2.2,
+          "line-color": "rgba(255, 255, 255, 0.88)",
+          "line-width": 1.15,
         },
       });
 
@@ -295,10 +335,14 @@ export function MapCanvas({
     }
   }, [terrain3D, terrainFallback, mapReady]);
 
-  // Frame selected patch cleanly within unobstructed map viewport (accounting for panels & bottom bar)
+  // Update exterior focus dim mask & frame selected patch cleanly within unobstructed viewport
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
+    const maskSrc = map.getSource("focus-dim-mask") as maplibregl.GeoJSONSource | undefined;
+    if (maskSrc) {
+      maskSrc.setData(buildFocusMaskGeoJSON(selectedUnit.wgs84_quad));
+    }
     const [tl, tr, br, bl] = selectedUnit.wgs84_quad;
     const bounds: [[number, number], [number, number]] = [
       [Math.min(tl[0], tr[0], br[0], bl[0]), Math.min(tl[1], tr[1], br[1], bl[1])],
@@ -379,7 +423,7 @@ export function MapCanvas({
             "raster-fade-duration": 0,
           },
         },
-        "footprints-outline"
+        "footprints-casing"
       );
       map.triggerRepaint();
     };
@@ -403,12 +447,10 @@ export function MapCanvas({
       <div ref={containerRef} className="map-container" data-testid="map-canvas" />
       <div className="map-attribution-bar">
         {viewMode === "research"
-          ? `CRS: ${selectedUnit.native_crs} → WGS84 | Footprint: ${selectedUnit.boundary_source} | Terrain: ${
-              terrain3D && !terrainFallback ? "AWS Terrarium DEM (real)" : "Flat 2D fallback"
+          ? `Contextual basemap: Esri World Imagery (undated) | Study area: ${selectedUnit.native_crs} → WGS84 | Terrain: ${
+              terrain3D && !terrainFallback ? "AWS Terrarium DEM" : "Flat 2D"
             }`
-          : `${selectedUnit.region_name} · ${
-              terrain3D && !terrainFallback ? "Real 3D elevation terrain" : "Flat 2D map"
-            } · Official 1.28 km study boundary`}
+          : `${selectedUnit.region_name} · Contextual satellite basemap (Esri) · Dated scientific layer inside boundary`}
       </div>
     </>
   );

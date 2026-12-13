@@ -19,9 +19,9 @@ Design specification for the **Agri-TerraMind Interactive 3D Agricultural Digita
 1. **Compact Top Navigation Bar (`44px` height):**
    - Brand mark + release badge (`v0.6.0-m4` backend), Patch/Region selector (defaults to **Alsace `patch_40393`** with `4 WOFOST Scenarios` badge; lists all 20 Test Fold 5 patches across 4 regions), **As-Of Cutoff** toggle (`Full 2019 Reconstruction` vs. `Mid-Season 2019-06-30`), **3D Terrain / Flat 2D** toggle, and camera pitch/reset button.
 2. **Primary Interactive 3D Geographic Map (Full Viewport):**
-   - MapLibre GL JS v5 with AWS Terrarium 3D DEM (`SRTM / EU-DEM / ALOS`, graceful flat-map fallback) and Carto Positron vector basemap.
-   - All 20 official `EPSG:2154 → WGS84` footprints (`official_reference_footprint`) clickable to fly-to and inspect.
-   - Exact 4-corner WGS84 raster draping (`nearest` resampling for categorical crop maps; `linear` for continuous RGB/NDVI/Entropy/JSD).
+   - MapLibre GL JS v5 with real **AWS Terrarium 3D DEM** (`SRTM / EU-DEM / ALOS`, graceful flat-map fallback) and continuous **Esri World Imagery** contextual satellite basemap (explicitly attributed in [NOTICE](NOTICE) and clearly distinguished from dated 2018–2019 Sentinel-2 scientific layers).
+   - Subtle exterior dimming (`24%` dark vignette outside the selected study area) and a restrained `1.15px` warm-white hairline boundary with dark casing integrate the `1.28 km` study area naturally into the surrounding landscape.
+   - Exact 4-corner `EPSG:2154 → WGS84` raster draping (`nearest` resampling for categorical crop maps; `linear` for continuous RGB/NDVI/Entropy/JSD).
 3. **Compact Floating Layer Selector (Left, `272px` wide, collapsible):**
    - Grouped strictly by epistemic provenance: `Observed (S2 RGB)`, `Observed-Derived (NDVI)`, `AI-Estimated (Routed Crop / LightGBM / TerraMind / Entropy / JSD Disagreement)`.
    - Raster opacity slider + dynamic categorical/continuous legend (always surfacing `ABSTAINED [255]` on Routed Crop).
