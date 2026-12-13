@@ -17,10 +17,10 @@
   - Expanded PASTIS ingestion 5× to 100 unbiased stratified random patches (`1.64M` pixels, `1,480.51 MiB`, `dataset_fp = ddd61c983805`) with train-only normalization, `Void=19` exclusion, and native-CRS `EPSG:2154` leakage audits.
   - Built persistent atomic stage checkpointing & canonical validation-winner dispatch (`src/agri_terramind/experiments/checkpoint.py`), verified live (`33.21 s` full 10-stage resume while VM is active; off-VM sync required for durability across Colab termination).
   - Benchmarked Random Forest vs. LightGBM on Val Fold 4; selected `lightgbm_balanced`, achieving **Official Test Fold 5 `mIoU = 0.3712` (`F1 = 0.4902`, `Acc = 73.33%`)** and **4-fold LORO Aggregate `mIoU = 0.2167` (`F1 = 0.2935`, `Acc = 66.52%`)**.
-- **M2 Attempt 2 (Next — Controlled TerraMind Fine-Tuning):**
-  - Compare **TerraMind** (`terramind_v1_tiny` / `terramind_v1_small`, 10-band `S2L2A` via `backbone_bands`) against `lightgbm_balanced` on the **identical 100-patch dataset** (`dataset_fp = ddd61c983805`), identical official 5-fold + 4-fold LORO splits, and identical metric definitions (`Void=19` excluded) first.
-  - Select models strictly on Validation `Fold 4` (never tune against Test `Fold 5`); evaluate crop boundary accuracy, rare-class performance, and LORO generalization.
-  - Repeat conventional ML benchmarks if the dataset expands beyond 100 patches, and use persistent checkpointing with off-VM sync for all expensive runs.
+- **M2 Attempt 2 (Controlled TerraMind Fine-Tuning — `exp005`, Ready for Review):**
+  - Evaluated `terramind_v1_tiny` and `terramind_v1_small` (10-band `S2L2A`, `224×224` preserving pretrained `pos_emb`, `Void=19` excluded, train-only normalization/weights) against `lightgbm_balanced` on the identical 100-patch PASTIS dataset (`T=6`, `seed=42`).
+  - Added acquisition-date `DOYTemporalAttentionFusion` (`+0.0648` Val mIoU over mean pooling) and selective 4-block fine-tuning (`tm_small_ft4_doy_attn_wce`: Val Fold 4 `mIoU = 0.3283`, Official Test Fold 5 `mIoU = 0.3249`, `F1 = 0.4364`, `Acc = 71.89%`, `B-Prec@10m = 0.5936` vs LightGBM `0.5395`, `28.8 ms/patch` GPU inference; 4-fold LORO Aggregate **`mIoU = 0.2171`** vs LightGBM `0.2167` with smaller regional drop `-0.1078` vs `-0.1545`).
+  - Verified live SHA-256 checkpoint bundle interruption/restoration (`1.666 s`, exact metric parity `0.0719 == 0.0719`) and expanded automated tests to `39` passing tests (`92%` coverage).
 
 ## M3 — Multimodal Fusion & Persistent Spatiotemporal Memory
 - Integrate Sentinel-1/2, DEM/LiDAR, soil, and weather observations into a versioned parcel-level spatiotemporal store.

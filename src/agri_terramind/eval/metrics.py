@@ -19,6 +19,10 @@ class SegmentationSummary:
     total_valid_pixels: int
     macro_f1: float = 0.0
     per_class_f1: dict[str, float | None] | None = None
+    per_class_precision: dict[str, float | None] | None = None
+    per_class_recall: dict[str, float | None] | None = None
+    absent_gt_classes: tuple[str, ...] = ()
+    absent_total_classes: tuple[str, ...] = ()
 
 
 def compute_confusion_matrix(
@@ -60,9 +64,17 @@ def summarize_confusion_matrix(
 
     per_class: dict[str, float | None] = {}
     per_class_f1: dict[str, float | None] = {}
+    per_class_precision: dict[str, float | None] = {}
+    per_class_recall: dict[str, float | None] = {}
+    absent_gt_classes: list[str] = []
+    absent_total_classes: list[str] = []
     valid_ious: list[float] = []
     valid_f1s: list[float] = []
     for idx, name in enumerate(class_names):
+        gt_support = tp[idx] + fn[idx]
+        pred_support = tp[idx] + fp[idx]
+        if gt_support == 0:
+            absent_gt_classes.append(name)
         if denom[idx] > 0:
             val = float(tp[idx] / denom[idx])
             per_class[name] = round(val, 4)
@@ -70,9 +82,18 @@ def summarize_confusion_matrix(
             f1_val = float((2.0 * tp[idx]) / f1_denom[idx]) if f1_denom[idx] > 0 else 0.0
             per_class_f1[name] = round(f1_val, 4)
             valid_f1s.append(f1_val)
+            per_class_precision[name] = (
+                round(float(tp[idx] / pred_support), 4) if pred_support > 0 else None
+            )
+            per_class_recall[name] = (
+                round(float(tp[idx] / gt_support), 4) if gt_support > 0 else None
+            )
         else:
+            absent_total_classes.append(name)
             per_class[name] = None
             per_class_f1[name] = None
+            per_class_precision[name] = None
+            per_class_recall[name] = None
 
     total_pixels = int(conf_mat.sum())
     overall_acc = float(tp.sum() / total_pixels) if total_pixels > 0 else 0.0
@@ -86,4 +107,8 @@ def summarize_confusion_matrix(
         total_valid_pixels=total_pixels,
         macro_f1=round(macro_f1, 4),
         per_class_f1=per_class_f1,
+        per_class_precision=per_class_precision,
+        per_class_recall=per_class_recall,
+        absent_gt_classes=tuple(absent_gt_classes),
+        absent_total_classes=tuple(absent_total_classes),
     )

@@ -1,0 +1,109 @@
+{
+  "experiment_id": "exp005-m2-terramind-finetuning",
+  "date_utc": "2026-12-13T10:29:13Z",
+  "upstream_repo": "https://github.com/IBM/terramind",
+  "upstream_commit": "53d61da09213c2c3629931b6322f94cce617886a",
+  "model": {
+    "type": "terramind-multitemporal-segmentation",
+    "selected_winner": "tm_small_ft4_doy_attn_wce",
+    "backbone": "terramind_v1_small",
+    "backbone_bands": [
+      "BLUE",
+      "GREEN",
+      "RED",
+      "RED_EDGE_1",
+      "RED_EDGE_2",
+      "RED_EDGE_3",
+      "NIR_BROAD",
+      "NIR_NARROW",
+      "SWIR_1",
+      "SWIR_2"
+    ],
+    "temporal_fusion": "DOYTemporalAttentionFusion (sin/cos DOY + season progress)",
+    "fine_tuning": "Selective unfreezing of last 4 ViT encoder blocks + encoder_norm (backbone_lr=1e-4, head_lr=1e-3)",
+    "loss": "sqrt_inv class-weighted CrossEntropyLoss (train-only counts, ignore_index=19)",
+    "total_params": 26302423,
+    "trainable_params": 11129431,
+    "checkpoint_size_mb": 185.74,
+    "candidates_evaluated_on_val_fold4": [
+      "tm_tiny_frozen_ce",
+      "tm_tiny_frozen_wce",
+      "tm_small_frozen_wce",
+      "tm_small_frozen_doy_wce",
+      "tm_small_ft4_doy_attn_wce",
+      "tm_small_ft4_doy_attn_wce_dice"
+    ],
+    "void_class_excluded": true
+  },
+  "dataset": {
+    "name": "PASTIS",
+    "doi": "10.5281/zenodo.5012942",
+    "license": "CC-BY-4.0",
+    "archive_md5": "cfc441bf18137ff0bbf4fad58828fb98",
+    "exp004_dataset_fingerprint_sha256": "ddd61c983805025fc58e481b9b0b6fc4b1d8ffc0d2de94c27c57ebc732a360a6",
+    "native_crs": "EPSG:2154",
+    "sampling_method": "stratified_random_per_fold_tile=5_seed=42",
+    "n_patches": 100,
+    "n_timesteps": 6,
+    "splits": {
+      "train": 60,
+      "val": 20,
+      "test": 20
+    },
+    "temporal_displacement_max_days": 75,
+    "temporal_displacement_p95_days": 50.0,
+    "temporal_displacement_mean_replaced_days": 16.33
+  },
+  "seed": 42,
+  "hardware": {
+    "backend": "Google Colab Free Tier Tesla T4 (0.00 compute units; Kaggle T4x2 queued >45 min)",
+    "gpu": "Tesla T4 (14,912.7 MiB VRAM)",
+    "peak_vram_mib": 905.1,
+    "total_runtime_sec": 1491.61,
+    "gcp_credits_used": 0.0
+  },
+  "dependencies": {
+    "python": "3.13.18",
+    "torch": "2.14.1+cu130",
+    "terratorch": "1.2.16",
+    "diffusers": "0.43.0"
+  },
+  "metrics": {
+    "val_fold4_tm_tiny_frozen_ce_miou": 0.1364,
+    "val_fold4_tm_tiny_frozen_wce_miou": 0.1761,
+    "val_fold4_tm_small_frozen_wce_miou": 0.219,
+    "val_fold4_tm_small_frozen_doy_wce_miou": 0.2838,
+    "val_fold4_tm_small_ft4_doy_attn_wce_miou": 0.3283,
+    "val_fold4_tm_small_ft4_doy_attn_wce_dice_miou": 0.3109,
+    "official_test_fold5_macro_miou": 0.3249,
+    "official_test_fold5_macro_f1": 0.4364,
+    "official_test_fold5_pixel_accuracy": 0.7189,
+    "official_test_fold5_boundary_precision_10m": 0.5936,
+    "official_test_fold5_boundary_recall_10m": 0.4382,
+    "official_test_fold5_boundary_f1_10m": 0.5042,
+    "official_test_fold5_boundary_iou_10m": 0.3357,
+    "official_test_fold5_boundary_density_ratio": 0.708,
+    "official_test_fold5_boundary_f1_20m": 0.6333,
+    "official_test_fold5_infer_ms_per_patch": 28.79,
+    "loro_aggregate_macro_miou": 0.2171,
+    "loro_aggregate_macro_f1": 0.2956,
+    "loro_aggregate_pixel_accuracy": 0.6711,
+    "loro_region_mean_miou": 0.1852,
+    "loro_region_std_miou": 0.049,
+    "checkpoint_recovery_exact_parity": true,
+    "checkpoint_recovery_sec": 1.666
+  },
+  "limitations": [
+    "On the 100-patch (60-train) subset, TerraMind Small (Test Fold 5 mIoU 0.3249) trails exp004 LightGBM Balanced (0.3712) on global Test Fold 5 mIoU by -0.0463, despite beating LightGBM on Grapevine (+0.1469), Soybeans (+0.1276), Leguminous fodder (+0.0887), Fruits/veg/flowers (+0.0482), Winter triticale (+0.0399), and achieving parity/slight edge on 4-fold LORO (+0.0004 mIoU, smaller regional drop -0.1078 vs -0.1545).",
+    "ViT 16x16 patch stride at 224x224 produces 14x14 spatial tokens (~90m receptive field) without native 10m skip connections, rounding narrow parcel edges (Boundary Recall@10m = 0.4382, density ratio 0.71x) even though Boundary Precision@10m (0.5936) exceeds LightGBM (0.5395, whose 1.67x salt-and-pepper noise inflates recall).",
+    "Kaggle T4x2 free GPU batch queue remained QUEUED for >45 minutes during this session; dual-GPU DataParallel throughput remains unbenchmarked on live Kaggle T4x2 hardware (Colab T4 single-GPU was used at 905.1 MiB peak VRAM).",
+    "Temporal displacement under quality-aware selection reaches up to 75 days (p95 = 50 days) across the 600 frames; while DOY-conditioned temporal attention boosted Val Fold 4 by +0.0648 mIoU over mean pooling, bounded day-offset screening remains untested.",
+    "Rare classes (<0.4% prevalence) remain challenging on 60 training patches: Potatoes absent in Test Fold 5 GT (None); Mixed cereal and Sorghum scored 0.0000 IoU for both LightGBM and TerraMind."
+  ],
+  "reproduction_commands": [
+    "colab new -s m2-terramind --gpu T4",
+    "colab install -s m2-terramind 'terratorch>=1.2.5,<2.0' 'diffusers>=0.32.0'",
+    "colab exec -s m2-terramind --timeout 1800 -f ./scripts/run_m2_terramind.py",
+    "colab stop -s m2-terramind"
+  ]
+}

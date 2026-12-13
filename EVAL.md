@@ -98,8 +98,40 @@
 
 ---
 
-## 3. Automated Test Suite & Coverage Status (`v0.3.0-m2-ml-baseline`)
-- **Test count:** `28` passing tests (`tests/test_metrics.py`, `tests/test_leakage.py`, `tests/test_manifests.py`, `tests/test_pastis_pipeline.py`, `tests/test_cloud_screening.py`, `tests/test_spectral_features.py`, `tests/test_checkpointing.py`) at **93% coverage** of `src/agri_terramind/`, `0` warnings, `ruff` & `mypy` green.
+### Experiment `exp005` — Controlled TerraMind Fine-Tuning & Comparative Evaluation (M2 Attempt 2)
+- **Type:** Controlled TerraMind (`terramind_v1_tiny`, `terramind_v1_small`, 10-band `S2L2A`) fine-tuning vs. `lightgbm_balanced` (`exp004`) on the **identical 100-patch PASTIS dataset** (`per_fold_tile=5`, `seed=42`, `T=6` quality-screened frames, `Void=19` excluded, train-only normalization & class weights per split/LORO fold; `$0` GCP credits).
+- **Hardware & Environment:** Google Colab Free Tier **Tesla T4** (`14,912.7 MiB` VRAM, `0.00` compute units; Kaggle T4×2 remained `QUEUED >45 min`), `python 3.13.18`, `torch 2.14.1+cu130`, `terratorch 1.2.16`, `diffusers 0.43.0`; peak GPU VRAM `905.1 MiB`, total runtime `1,491.61 s` across all 10 training/LORO runs.
+- **Critical Smoke-Test & Temporal Findings:**
+  - `backbone_img_size=128` skips TerraMind's pretrained `pos_emb` (`[1, 196, D]` vs `[1, 64, D]`) and randomly initializes it; resizing inputs `128×128 → 224×224` loads 100% of pretrained weights with zero warnings while computing all losses/metrics at native `10 m` (`128×128`).
+  - `terratorch.models.utils.TemporalWrapper.forward(x)` does **not** natively accept acquisition dates. Auditing all `600` quality-selected frames showed temporal displacement up to **`75` days** (`p95 = 50.0 d`, mean replaced shift `16.33 d`, `40/600` frames shifted `>30 d`).
+  - Adding `DOYTemporalAttentionFusion` (`[sin(DOY), cos(DOY), season_progress]`, `151K` params) boosted Validation Fold 4 mIoU by **`+0.0648`** (`0.2190 → 0.2838`) over `TemporalWrapper(pooling="mean")`.
+- **Progressive Validation Fold 4 Selection (`Void=19` excluded; `lightgbm_balanced` ref = `0.3478`):**
+  - `tm_tiny_frozen_ce`: Val `mIoU = 0.1364`, `F1 = 0.1792`, `Acc = 65.19%`, `BF1@10m = 0.4300` (`49.54 MB`, `309.1 MiB` VRAM).
+  - `tm_tiny_frozen_wce` (`sqrt_inv` train-only weights): Val `mIoU = 0.1761` (`+0.0397`), `F1 = 0.2351`, `Acc = 64.18%`, `BF1@10m = 0.4526`.
+  - `tm_small_frozen_wce`: Val `mIoU = 0.2190` (`+0.0429`), `F1 = 0.2897`, `Acc = 66.73%`, `BF1@10m = 0.4600` (`129.84 MB`, `599.6 MiB` VRAM).
+  - `tm_small_frozen_doy_wce` (DOY-attn): Val `mIoU = 0.2838` (`+0.0648`), `F1 = 0.3672`, `Acc = 70.10%`, `BF1@10m = 0.5182`.
+  - **`tm_small_ft4_doy_attn_wce` (Selected Winner — last 4 blocks unfrozen, `backbone_lr=1e-4`, `head_lr=1e-3`)**: Val **`mIoU = 0.3283`** (`+0.0445`), `F1 = 0.4239`, `Acc = 69.77%`, `BF1@10m = 0.5323` (`26.30M` total / `11.13M` trainable params, `185.74 MB`, `905.1 MiB` VRAM).
+  - `tm_small_ft4_doy_attn_wce_dice`: Val `mIoU = 0.3109` (`-0.0174` vs WCE alone).
+- **Official Held-Out Test (`Fold 5`, evaluated ONCE after selection, `Void=19` excluded):**
+  - **TerraMind (`tm_small_ft4_doy_attn_wce`)**: **Macro mIoU = `0.3249`** (18 present classes; `Potatoes` absent in GT → `None`), **Macro F1 = `0.4364`**, **Pixel Acc = `71.89%`**, GPU inference = **`28.79 ms/patch`** (`150×` faster than LightGBM CPU).
+  - **Comparison vs. `exp004` LightGBM (`0.3712` mIoU / `0.4902` F1 / `73.33%` Acc):** TerraMind trails LightGBM globally on 60 training patches (`-0.0463 mIoU`), but outperforms LightGBM on spatially textured/medium-rare crops: **Grapevine (`0.4133` vs `0.2664`, `+0.1469`)**, **Soybeans (`0.5431` vs `0.4155`, `+0.1276`)**, **Leguminous fodder (`0.2060` vs `0.1173`, `+0.0887`)**, **Fruits/veg/flowers (`0.2481` vs `0.1999`, `+0.0482`)**, **Winter triticale (`0.2343` vs `0.1944`, `+0.0399`)**, and **Meadow (`0.5845` vs `0.5716`)**. Both models score `0.0000` on `Mixed cereal` and `Sorghum`.
+  - **Crop Boundary Accuracy (`10 m` / `20 m`, Void edges masked):**
+    - TerraMind: **Boundary Precision@10m = `0.5936`** (`0.7259` @20m), Boundary Recall@10m = `0.4382`, `BF1@10m = 0.5042`, `BIoU@10m = 0.3357`, `BF1@20m = 0.6333`, **boundary density ratio = `0.71×`** (clean, coherent parcels; slightly rounded by `16×16` ViT patch stride).
+    - LightGBM refit (`0.3406` mIoU): Boundary Precision@10m = `0.5395` (`0.6384` @20m), Boundary Recall@10m = `0.7897`, `BF1@10m = 0.6410`, `BIoU@10m = 0.4631`, **boundary density ratio = `1.67×`** (salt-and-pepper pixel noise inflates recall while lowering precision).
+  - **Per-Patch Uncertainty (n=20 Test Fold 5 patches, 95% bootstrap CI):** TerraMind patch mIoU = `0.2598` (`[0.2056, 0.3142]`), paired diff vs LightGBM refit = `+0.0264` (`[+0.0045, +0.0485]`); TerraMind patch `BF1@10m` = `0.4629` (`[0.3834, 0.5356]`).
+- **4-Fold Leave-One-Region-Out (LORO, Unseen Regions >124 km, train-only norm & weights per fold):**
+  - `t30uxv`: `mIoU = 0.2056` (`LGBM 0.2040`), `F1 = 0.2635`, `Acc = 70.05%`, `BF1@10m = 0.5417`.
+  - `t31tfj`: `mIoU = 0.1008` (`LGBM 0.1066`), `F1 = 0.1527`, `Acc = 57.97%`, `BF1@10m = 0.3730`.
+  - `t31tfm`: `mIoU = 0.2149` (`LGBM 0.2524`), `F1 = 0.2854`, `Acc = 70.33%`, `BF1@10m = 0.5155`.
+  - `t32ulu`: `mIoU = 0.2196` (`LGBM 0.1902`, **`+0.0294`**), `F1 = 0.2962`, `Acc = 70.09%`, `BF1@10m = 0.5213`.
+  - **LORO Aggregate:** **TerraMind `mIoU = 0.2171` (`F1 = 0.2956`, `Acc = 67.11%`)** vs. LightGBM `0.2167` (`F1 = 0.2935`, `Acc = 66.52%`) — achieving slight edge on unseen regions with a smaller generalization drop (`-0.1078` vs `-0.1545`).
+- **Checkpoint Persistence & Interruption Recovery Verification:**
+  - Verified live at epoch 5 of `tm_tiny_frozen_ce`: exported `3`-file SHA-256 bundle (`latest_checkpoint.pt`, `best_checkpoint.pt`, `training_state.json`), restored into a fresh directory via `verify_and_restore_checkpoint_bundle` in **`1.666 s`**, reloaded model/optimizer/scheduler/scaler states, and verified **exact validation mIoU parity (`0.0719 == 0.0719`)** before resuming epochs 6–25. Off-VM bundle manifests and Colab session log were downloaded locally before `colab stop`.
+
+---
+
+## 3. Automated Test Suite & Coverage Status (`feat/m2-terramind-finetuning`)
+- **Test count:** `39` passing tests (`tests/test_metrics.py`, `tests/test_boundary_metrics.py`, `tests/test_leakage.py`, `tests/test_manifests.py`, `tests/test_pastis_pipeline.py`, `tests/test_cloud_screening.py`, `tests/test_spectral_features.py`, `tests/test_checkpointing.py`, `tests/test_terramind_config.py`) at **92% coverage** of `src/agri_terramind/`, `0` warnings, `ruff` & `mypy` green.
 - **Live remote release verification (Colab free CPU):** Confirmed 202-file Bronze reuse (`17.76 s`), zero-warning cloud screening with partial-band `-10000` nodata handling, 10-stage atomic checkpoint execution (`3,825.77 s`) and full verified SHA-256 resume (`33.21 s`).
 - **M2 Attempt 2 Scientific Continuity Requirements (Mandatory):**
   1. Compare TerraMind against `lightgbm_balanced` on the **identical 100-patch dataset** (`per_fold_tile=5`, `seed=42`, `dataset_fp = ddd61c983805`) first.
