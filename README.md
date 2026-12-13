@@ -2,20 +2,21 @@
 
 An agricultural geospatial intelligence platform built on IBM and ESA's [TerraMind](https://github.com/IBM/terramind) foundation model and [TerraTorch](https://github.com/torchgeo/terratorch).
 
-## Current Status (`v0.4.0-m2-terramind-eval`)
+## Current Status (`v0.5.0-m3-system2-reasoning`)
 
-This repository has completed **M0 (Foundation & Baselines)**, **M1 (European Agricultural Data Foundation)**, and **M2 (Cloud Screening, Conventional ML Baseline & Controlled TerraMind Fine-Tuning)**. Both **System 1 perception models** (LightGBM and TerraMind) are evaluated, preserved with SHA-256 verification outside Git (`checkpoints/v0.4.0-m2/`), and ready for **M3 (System 2 Evidence-Based Agricultural Reasoning & Spatiotemporal Memory)**.
+This repository has completed **M0 (Foundation & Baselines)**, **M1 (European Agricultural Data Foundation)**, **M2 (Cloud Screening, Conventional ML Baseline & Controlled TerraMind Fine-Tuning)**, and **M3 (System 1 Capability-Based Routing, DuckDB Spatiotemporal Memory & Deterministic System 2 Agricultural Reasoning)**. The platform is ready for **M4 (Physical Simulation Coupling)**.
 
 | Capability | Status |
 | --- | --- |
 | Remote GPU/CPU execution workflow (Colab CLI, Kaggle CLI, GCP CLI) | **Validated (`v0.1.0-baseline`)** |
 | Experiment `exp001`: `terramind_v1_tiny_generate` any-to-any inference (`S2L2A → LULC, DEM, NDVI`) | **Completed & archived** (`experiments/exp001-terramind-tiny-generation/`) |
 | Experiment `exp002`: `terramind_v1_small` 3-epoch multitemporal crop baseline + leakage audit | **Completed & archived** (`experiments/exp002-multitemporal-crop-baseline/`) |
-| Core evaluation, boundary metrics, leakage auditing, & SHA-256 checkpointing (`src/agri_terramind/`) | **Implemented & unit-tested (`39` tests, `92%` coverage)** |
+| Core evaluation, perception routing, DuckDB memory & System 2 reasoning (`src/agri_terramind/`) | **Implemented & unit-tested (`65` tests, `92%` coverage)** |
 | **M1 — PASTIS European agricultural Bronze→Silver→Gold pipeline (`exp003`)** (GeoParquet, `80/80` native-UTM 10 m COGs, OGC STAC + `proj`/`sci` extensions) | **Completed & released (`v0.2.0-m1-data-foundation`)** |
 | **M2 Attempt 1 — 10-Band Cloud/Shadow Screening & Conventional ML Baseline (`exp004`)** (`100` stratified random patches, `+0.0799 mIoU` cloud-screening gain, `lightgbm_balanced` Official Test Fold 5 `mIoU = 0.3712` / LORO `0.2167`) | **Completed & released (`v0.3.0-m2-ml-baseline`)** |
 | **M2 Attempt 2 — Controlled TerraMind Fine-Tuning (`exp005`)** (`tm_small_ft4_doy_attn_wce` with DOY temporal attention: Official Test Fold 5 `mIoU = 0.3249`, `B-Prec@10m = 0.5936`, LORO `0.2171`; durable weights verified in `checkpoints/v0.4.0-m2/`) | **Completed & released (`v0.4.0-m2-terramind-eval`)** |
-| **M3–M5 — System 2 reasoning agents, spatiotemporal memory, physical simulation, 3D digital twin** | **Next (M3–M5)** |
+| **M3 — System 1 Routing, DuckDB Spatiotemporal Memory & Deterministic System 2 Reasoning (`exp006`)** (Frozen `uncertainty_gated_fusion` Test Fold 5 `mIoU = 0.3531`, `Acc = 75.15%`, `ECE = 0.0616`; Selective `78.4%` cov `mIoU = 0.4358` / `Acc = 82.96%`; `100%` System 2 citation traceability & `100/100` unsupported claim rejection; `ADR-0007`–`0009`) | **Completed & released (`v0.5.0-m3-system2-reasoning`)** |
+| **M4–M5 — Physical simulation coupling (WOFOST/PCSE, SWAT) & interactive 3D digital twin** | **Next (M4–M5)** |
 
 ## Local Development Setup
 
@@ -36,6 +37,7 @@ See the immutable manifests and scripts under:
 - `experiments/exp003-pastis-data-foundation/manifest.json`
 - `experiments/exp004-m2-cloud-screening-ml-baseline/manifest.json`
 - `experiments/exp005-m2-terramind-finetuning/manifest.json`
+- `experiments/exp006-m3-system2-reasoning-eval/manifest.json`
 
 ## Documentation
 
