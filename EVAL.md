@@ -39,3 +39,25 @@
 - **Controlled Normalization Regression Proof (same `best-loss.ckpt`):**
   - **Without `datamodule.aug`** (matching upstream notebook cell `e303087bc658b83f`): Macro mIoU = **`0.0295`**, Pixel Accuracy = **`14.42%`** (`9/13` classes at `0.0000` IoU).
   - **With `datamodule.aug`**: Macro mIoU = **`0.2011`**, Pixel Accuracy = **`41.32%`**.
+
+---
+
+### Experiment `exp003` — PASTIS European Agricultural Data Foundation (M1)
+- **Type:** Data engineering & quality audit only (zero AI model training; all metrics are observed satellite/annotation measurements).
+- **Source:** PASTIS (`DOI: 10.5281/zenodo.5012942`, `CC-BY-4.0`, 4 French Sentinel-2 regions, `2,433` catalog patches, `20`-patch stratified M1 subset = `301.73 MiB`).
+- **Georeferencing & Formats Verified:**
+  - Silver GeoParquet: `2,433` rows in `EPSG:2154`, `0` invalid geometries.
+  - Gold COGs: `80/80` passed `rio_cogeo.cog_validate()` in native Sentinel-2 UTM CRS (`EPSG:32630/32631/32632`) at exact **`[10.0, 10.0] m`** north-up pixel resolution.
+  - Gold STAC: `20` STAC Items validated (`pystac.Catalog.validate_all()`), updated with official STAC Projection (`proj:epsg`, `proj:shape`, `proj:transform`) and Scientific (`sci:doi`) extensions.
+- **Spatial Audit & Scientific Limitation:**
+  - Across all `2,433` patches in `EPSG:2154`: **`0`** duplicate IDs, **`0`** bbox overlaps, **`0`** polygon overlaps, **`0`** touching polygons, minimum inter-split centroid distance **`2,557.23 m`**.
+  - **Important distinction:** Zero geometric overlap does **not** guarantee full statistical spatial independence because folds 1–5 share the same 4 French regions; M2 should evaluate both official 5-fold splits and Leave-One-Region-Out (LORO) splits.
+- **Temporal & Band Compatibility Limitations:**
+  - Single agricultural year (`2018-09-17` to `2019-10-27`): cross-year temporal holdout is not supported; 3-timestep selection is retrospective unless `max_date` is passed.
+  - 10-band PASTIS `S2L2A` (`B02..B12`, reflectance × 10,000, pre-PB04.00) is directly compatible with TerraMind encoder backbones (`backbone_bands`), not drop-in compatible with 12-band generative `S2L2A` without `B01`/`B09` adaptation.
+
+---
+
+## 3. Automated Test Suite & Coverage Status (`M1 Acceptance Audit`)
+- **Test count:** `15` passing tests (`tests/test_metrics.py`, `tests/test_leakage.py`, `tests/test_manifests.py`, `tests/test_pastis_pipeline.py`) covering unit, integration, regression, corrupt-file recovery, array/UTM failure paths, and sanitization checks.
+- **Unresolved coverage gap:** `scripts/run_pastis_pipeline.py` (which depends on remote GDAL/`rasterio`/`pystac`/`remotezip` libraries) is exercised end-to-end on Colab CPU rather than in the lightweight local CI container; all pure-Python/NumPy orchestration, recovery, validation, and affine-transform logic imported by the script is covered in `src/agri_terramind/` under CI.

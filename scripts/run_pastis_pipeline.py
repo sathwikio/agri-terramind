@@ -47,12 +47,15 @@ from agri_terramind.data.pastis import (  # noqa: E402
     PASTIS_DOI,
     PASTIS_LICENSE,
     PASTIS_NATIVE_CRS,
+    PASTIS_SCALING_NOTE,
     PASTIS_TILE_UTM_CRS,
     PASTIS_ZENODO_URL,
     assign_official_split,
-    compute_sha256,
     select_phenological_timesteps,
     select_stratified_subset,
+    validate_north_up_utm_bounds,
+    validate_patch_arrays,
+    verify_or_recover_bronze_files,
 )
 from agri_terramind.eval.leakage import ProjectedBBox, audit_split_leakage  # noqa: E402
 
@@ -129,73 +132,63 @@ def run_pipeline(
         d.mkdir(parents=True, exist_ok=True)
 
     # ------------------------------------------------------------------
-    # 1. BRONZE LAYER — HTTP Range extraction with provenance & SHA-256
+    # 1. BRONZE LAYER — Atomic, checksum-verified HTTP Range extraction
     # ------------------------------------------------------------------
     t_b0 = time.perf_counter()
+    manifest_path = bronze_dir / "manifest.json"
+    prev_manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else None
     meta_path = bronze_dir / "metadata.geojson"
-    downloaded_now = 0
-    reused_cached = 0
+    norm_path = bronze_dir / "NORM_S2_patch.json"
 
-    def _needed_bronze_pairs(ids: list[int]) -> list[tuple[str, Path]]:
-        pairs: list[tuple[str, Path]] = []
-        for pid in ids:
-            pairs.append((f"PASTIS/DATA_S2/S2_{pid}.npy", bronze_dir / "DATA_S2" / f"S2_{pid}.npy"))
-            pairs.append(
+    rz_handle: RemoteZip | None = None
+
+    def fetch_from_zenodo(logical_name: str) -> bytes:
+        nonlocal rz_handle
+        if rz_handle is None:
+            rz_handle = RemoteZip(PASTIS_ZENODO_URL)
+        return bytes(rz_handle.read(logical_name))
+
+    try:
+        core_pairs = [
+            ("PASTIS/metadata.geojson", meta_path),
+            ("PASTIS/NORM_S2_patch.json", norm_path),
+        ]
+        core_records, dl_core, reuse_core, rec_core = verify_or_recover_bronze_files(
+            lake_root, core_pairs, fetch_from_zenodo, previous_manifest=prev_manifest
+        )
+        gdf_raw = gpd.read_file(meta_path)
+        records = [
+            {
+                "Fold": int(row["Fold"]),
+                "TILE": str(row["TILE"]),
+                "ID_PATCH": int(row["ID_PATCH"]),
+                "Parcel_Cover": float(row["Parcel_Cover"]),
+            }
+            for _, row in gdf_raw.iterrows()
+        ]
+        selected_ids = select_stratified_subset(records, per_fold_tile=per_fold_tile)
+        patch_pairs: list[tuple[str, Path]] = []
+        for pid in selected_ids:
+            patch_pairs.append(
+                (f"PASTIS/DATA_S2/S2_{pid}.npy", bronze_dir / "DATA_S2" / f"S2_{pid}.npy")
+            )
+            patch_pairs.append(
                 (
                     f"PASTIS/ANNOTATIONS/TARGET_{pid}.npy",
                     bronze_dir / "ANNOTATIONS" / f"TARGET_{pid}.npy",
                 )
             )
-        return pairs
-
-    # Offline-first idempotency: only open RemoteZip if metadata or any subset file is missing
-    if meta_path.exists():
-        reused_cached += 1
-        gdf_raw = gpd.read_file(meta_path)
-    else:
-        with RemoteZip(PASTIS_ZENODO_URL) as rz:
-            meta_path.write_bytes(rz.read("PASTIS/metadata.geojson"))
-            downloaded_now += 1
-        gdf_raw = gpd.read_file(meta_path)
-
-    records = [
-        {
-            "Fold": int(row["Fold"]),
-            "TILE": str(row["TILE"]),
-            "ID_PATCH": int(row["ID_PATCH"]),
-            "Parcel_Cover": float(row["Parcel_Cover"]),
-        }
-        for _, row in gdf_raw.iterrows()
-    ]
-    selected_ids = select_stratified_subset(records, per_fold_tile=per_fold_tile)
-    bronze_pairs = _needed_bronze_pairs(selected_ids)
-    missing_pairs = [(z, p) for z, p in bronze_pairs if not p.exists()]
-
-    if missing_pairs:
-        with RemoteZip(PASTIS_ZENODO_URL) as rz:
-            for sub_zip, local_sub in missing_pairs:
-                local_sub.parent.mkdir(parents=True, exist_ok=True)
-                local_sub.write_bytes(rz.read(sub_zip))
-                downloaded_now += 1
-    reused_cached += len(bronze_pairs) - len(missing_pairs)
-
-    bronze_files: list[dict[str, Any]] = [
-        {
-            "logical_name": "metadata.geojson",
-            "relative_path": "bronze/metadata.geojson",
-            "size_bytes": meta_path.stat().st_size,
-            "sha256": compute_sha256(meta_path),
-        }
-    ]
-    for sub_zip, local_sub in bronze_pairs:
-        bronze_files.append(
-            {
-                "logical_name": sub_zip,
-                "relative_path": str(local_sub.relative_to(lake_root)),
-                "size_bytes": local_sub.stat().st_size,
-                "sha256": compute_sha256(local_sub),
-            }
+        patch_records, dl_patch, reuse_patch, rec_patch = verify_or_recover_bronze_files(
+            lake_root, patch_pairs, fetch_from_zenodo, previous_manifest=prev_manifest
         )
+    finally:
+        if rz_handle is not None:
+            rz_handle.close()
+
+    bronze_files = core_records + patch_records
+    downloaded_now = dl_core + dl_patch
+    reused_cached = reuse_core + reuse_patch
+    recovered_corrupt = rec_core + rec_patch
 
     bronze_sec = round(time.perf_counter() - t_b0, 2)
     bronze_bytes = sum(f["size_bytes"] for f in bronze_files)
@@ -204,17 +197,19 @@ def run_pipeline(
         "dataset": "PASTIS",
         "doi": PASTIS_DOI,
         "license": PASTIS_LICENSE,
+        "scaling_note": PASTIS_SCALING_NOTE,
         "source_url": PASTIS_ZENODO_URL,
         "source_archive_md5": PASTIS_ARCHIVE_MD5,
         "ingested_utc": datetime.now(timezone.utc).isoformat(),
         "selected_patch_ids": selected_ids,
         "files_downloaded": downloaded_now,
         "files_reused_idempotent": reused_cached,
+        "files_recovered_corrupt": recovered_corrupt,
         "total_bronze_mb": round(bronze_bytes / (1024 * 1024), 2),
         "elapsed_sec": bronze_sec,
         "files": bronze_files,
     }
-    (bronze_dir / "manifest.json").write_text(json.dumps(bronze_manifest, indent=2))
+    manifest_path.write_text(json.dumps(bronze_manifest, indent=2))
 
     # ------------------------------------------------------------------
     # 2. SILVER LAYER — CRS, geometry, temporal validation & leakage audit
@@ -294,30 +289,11 @@ def run_pipeline(
     for pid in selected_ids:
         s2_arr = np.load(bronze_dir / "DATA_S2" / f"S2_{pid}.npy")
         tgt_arr = np.load(bronze_dir / "ANNOTATIONS" / f"TARGET_{pid}.npy")
-        sem_mask = tgt_arr[0] if tgt_arr.ndim == 3 else tgt_arr
-        expected_t = len(dates_parsed_map[pid])
-        assert s2_arr.ndim == 4 and s2_arr.shape[1:] == (10, 128, 128), f"Bad S2 shape: {s2_arr.shape}"
-        assert s2_arr.shape[0] == expected_t, f"Date count mismatch for {pid}: {s2_arr.shape[0]} vs {expected_t}"
-        assert sem_mask.shape == (128, 128), f"Bad mask shape: {sem_mask.shape}"
-        assert np.isfinite(s2_arr).all(), f"Non-finite S2 values in patch {pid}"
-
+        sem_mask, stats = validate_patch_arrays(s2_arr, tgt_arr, len(dates_parsed_map[pid]))
         vals, cnts = np.unique(sem_mask, return_counts=True)
         for v, c in zip(vals, cnts):
-            if 0 <= int(v) < len(PASTIS_CLASS_NAMES):
-                class_pixel_counts[int(v)] += int(c)
-
-        array_checks.append(
-            {
-                "patch_id": pid,
-                "s2_shape": list(s2_arr.shape),
-                "s2_dtype": str(s2_arr.dtype),
-                "target_shape": list(tgt_arr.shape),
-                "target_dtype": str(tgt_arr.dtype),
-                "s2_min": int(s2_arr.min()),
-                "s2_max": int(s2_arr.max()),
-                "unique_classes": [int(v) for v in vals],
-            }
-        )
+            class_pixel_counts[int(v)] += int(c)
+        array_checks.append({"patch_id": pid, **stats})
 
     # Write Silver GeoParquet (drop raw dict column dates-S2 -> keep JSON string for Parquet compatibility)
     gdf_silver = gdf.copy()
@@ -401,23 +377,31 @@ def run_pipeline(
         wgs84_bbox = [float(v) for v in geom_wgs84.bounds]
         wgs84_geom = mapping(geom_wgs84)
 
-        res_x = round((bounds_utm[2] - bounds_utm[0]) / 128.0, 4)
-        res_y = round((bounds_utm[3] - bounds_utm[1]) / 128.0, 4)
+        res_x, res_y, proj_transform = validate_north_up_utm_bounds(
+            bounds_utm, width=128, height=128, expected_res_m=10.0, tol_m=0.05
+        )
         cog_resolutions_m.append((res_x, res_y))
+        utm_epsg_int = int(utm_crs.split(":")[1])
 
         item = pystac.Item(
             id=f"pastis_{pid}",
             geometry=wgs84_geom,
             bbox=wgs84_bbox,
             datetime=datetime.fromisoformat(f"{t_isos[len(t_isos)//2]}T00:00:00+00:00"),
+            stac_extensions=[
+                "https://stac-extensions.github.io/projection/v1.1.0/schema.json",
+                "https://stac-extensions.github.io/scientific/v1.0.0/schema.json",
+            ],
             properties={
+                "proj:epsg": utm_epsg_int,
+                "proj:shape": [128, 128],
+                "proj:transform": proj_transform,
+                "sci:doi": PASTIS_DOI,
                 "pastis:patch_id": pid,
                 "pastis:fold": fold,
                 "pastis:split": split,
                 "pastis:tile": tile,
                 "pastis:metadata_crs": PASTIS_NATIVE_CRS,
-                "pastis:cog_crs": utm_crs,
-                "pastis:pixel_resolution_m": [res_x, res_y],
                 "pastis:selected_dates": t_isos,
                 "pastis:n_parcel": int(row["N_Parcel"]),
                 "pastis:parcel_cover": round(float(row["Parcel_Cover"]), 4),

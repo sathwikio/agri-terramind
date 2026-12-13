@@ -25,6 +25,10 @@ Select **PASTIS (`DOI: 10.5281/zenodo.5012942`, `CC-BY-4.0`)** as our M1 Europea
 
 ## Consequences
 - **Permissive licensing:** `CC-BY-4.0` avoids share-alike obligations while maintaining clear attribution.
-- **Direct TerraMind alignment:** 10 Sentinel-2 L2A bands map cleanly to TerraMind `S2L2A` band names, and 3 phenological timesteps (early/mid/late season) align with TerraMind's temporal wrapper (`backbone_temporal_n_timestamps=3`).
-- **Explicit temporal limitation:** PASTIS spans a single agricultural year (2018–2019), so **cross-year temporal holdout is not supported**; M1 validates spatially independent 5-fold splits (`Train: Folds 1–3`, `Val: Fold 4`, `Test: Fold 5`), and multi-year temporal holdouts are deferred until multi-season European data is added.
+- **TerraMind band & scaling compatibility (nuanced):**
+  - PASTIS provides 10 Sentinel-2 L2A bands (`B02..B12`, omitting `B01` Coastal Aerosol and `B09` Water Vapor), scaled as bottom-of-atmosphere reflectance × 10,000 (2018–2019, pre-PB04.00, no `+1000` DN offset).
+  - **Encoder backbones (`terramind_v1_{tiny,small,base}`):** Directly compatible via `backbone_bands={"S2L2A": list(PASTIS_BAND_NAMES_TERRAMIND)}`.
+  - **Generative 12-band `S2L2A` models (`terramind_v1_*_generate`):** **Not** drop-in compatible without adapting for missing `COASTAL_AEROSOL` and `WATER_VAPOR`.
+- **Spatial independence vs. geometric overlap:** Official 5-fold splits have **zero geometric overlap** (`min_centroid_distance_m >= 2,557 m`), but folds are interleaved across the same 4 French Sentinel-2 tiles, so mesoscale spatial autocorrelation remains. True out-of-region geographic generalization in M2+ should additionally report **Leave-One-Region-Out (LORO)** splits across the 4 `TILE` regions.
+- **Temporal & subset limitations:** PASTIS spans a single agricultural year (2018–2019), so **cross-year temporal holdout is not supported**. Default 3-timestep selection (15%/50%/85% quantiles) is retrospective (end-of-season crop mapping only); in-season forecasting must pass `max_date` to `select_phenological_timesteps`. Sorting by `-Parcel_Cover` makes the bounded 20-patch subset deterministic and agriculturally dense, but intentionally biased toward higher parcel coverage than the full 2,433-patch population.
 - **Clean upgrade path:** PASTIS-R (Sentinel-1 radar) shares the exact same patch IDs and `metadata.geojson` schema, allowing zero-rewrite multimodal expansion in M3.
