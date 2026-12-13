@@ -68,11 +68,13 @@
     "checkpoint_resume_total_sec": 33.21
   },
   "limitations": [
-    "PASTIS lacks Sen2Cor SCL, B01, B09, B10 (1375nm cirrus), and solar/viewing geometry; thin cirrus clouds can evade 10-band spectral screening, and ground-truth cloud masks are absent.",
-    "100-patch stratified random subset (1.64M pixels) omits Potatoes (0.11% overall) from the 20-patch Test Fold 5 sample (IoU=None) and yields 0.00 IoU on rare Mixed cereal (0.33%) and Sorghum (0.39%); M2 Attempt 2 should scale to 400-2,433 patches on Kaggle GPU.",
+    "PASTIS lacks Sen2Cor SCL, B01, B09, B10 (1375nm cirrus), solar/viewing geometry, and ground-truth cloud masks; thin cirrus clouds can evade 10-band spectral screening and rapid agricultural events (plowing/harvesting) can trigger false-positive shadow flags.",
+    "Temporal displacement risk: while mean absolute shift across replaced frames is 16.33 days, unconstrained phenological windows can displace an observation by up to 60 days (e.g., t31tfj Patch 20246 replaced 2018-12-01 with 2018-10-02), risking phenological misalignment unless a max day-offset guard is added.",
+    "100-patch stratified random subset (1.64M pixels) omits Potatoes (0.11% overall) from the 20-patch Test Fold 5 sample (IoU=None) and yields 0.00 IoU on rare Mixed cereal (0.33%) and Sorghum (0.39%).",
     "Pixel-wise GBDT ignores spatial context (parcel geometry and neighboring pixels), producing salt-and-pepper noise along parcel boundaries.",
     "Single agricultural year (2018-2019) prevents cross-year temporal holdout evaluation.",
-    "Strong regional generalization gap (-0.1545 mIoU from 0.3712 Official Test to 0.2167 LORO Aggregate, dropping to 0.1066 on t31tfj) due to regional crop prevalence shifts (e.g., vineyards/orchards)."
+    "Strong regional generalization gap (-0.1545 mIoU from 0.3712 Official Test to 0.2167 LORO Aggregate, dropping to 0.1066 on t31tfj) due to regional crop prevalence shifts (e.g., vineyards/orchards).",
+    "Checkpoint durability beyond Colab VM termination is NOT guaranteed by /content/m2_checkpoints/ alone: checkpoints survived local restarts while the VM stayed alive (33.21s verified resume), but serialized .joblib models and .npz intermediates on /content/ were deleted upon colab stop; only synced JSON/PNG artifacts in Git persist across VM termination."
   ],
   "reproduction_commands": [
     "colab new -s m2-baseline",

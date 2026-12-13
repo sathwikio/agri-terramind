@@ -89,13 +89,25 @@
   - **LORO Aggregate:** **Macro mIoU = `0.2167`** (region mean `0.1883 ± 0.0525`), **Macro F1 = `0.2935`**, **Pixel Accuracy = `66.52%`** — confirming a **`-0.1545 mIoU`** unseen-region generalization gap.
 - **Checkpointing & Resource Consumption (Colab Free Tier CPU, 2 vCPUs, 12.7 GiB RAM, `$0` cost):**
   - Cold run: `3,825.77 s`, peak RSS `1,026.71 MiB`; verified live resume (10/10 stages skipped via SHA-256 checkpoints): **`33.21 s`**.
+  - **Checkpoint durability caveat (verified vs. unverified):** `/content/m2_checkpoints/` survived local server and kernel restarts while the Colab VM remained active, **but does NOT persist beyond complete Colab runtime termination (`colab stop`)**. Only the downloaded JSON results, `stage_manifest.json`, and 6 PNG figures in `experiments/exp004-m2-cloud-screening-ml-baseline/` persist durably in Git; serialized `.joblib` models and `.npz` intermediates were destroyed on VM teardown. Off-VM checkpoint sync (local download, Kaggle version outputs, or persistent storage) is required for cross-VM durability in M2 Attempt 2.
+- **Documented Scientific Limitations (`exp004`):**
+  - **Temporal displacement risk:** Although mean absolute date shift across replaced frames is `16.33` days, wide phenological windows can displace an acquisition by up to **`60` days** (observed in `cloud_screening_before_after.png`: `t31tfj` Patch `20246` replaced `2018-12-01` with `2018-10-02`), risking phenological misalignment; M2 Attempt 2 should evaluate a bounded max day-offset guard or continuous day-of-year encoding.
+  - **Cloud detector limitations:** PASTIS lacks Sen2Cor `SCL`, `B01`, `B09`, `B10` (1375 nm cirrus), solar/viewing geometry, and ground-truth cloud masks; thin cirrus can evade 10-band screening and rapid agricultural events (plowing/harvesting) can mimic shadows.
+  - **Rare-class failures:** `Potatoes` (`0.11%`) had `0` pixels in Test Fold 5 (`IoU = None`); `Mixed cereal` (`0.33%`) and `Sorghum` (`0.39%`) scored `0.0000` IoU on Test Fold 5.
+  - **Regional generalization gap:** `-0.1545 mIoU` drop from Official Test Fold 5 (`0.3712`) to 4-fold LORO Aggregate (`0.2167`), dropping to `0.1066` on `t31tfj`.
 
 ---
 
-## 3. Automated Test Suite & Coverage Status (`feat/m2-cloud-screening-and-ml-baseline`)
+## 3. Automated Test Suite & Coverage Status (`v0.3.0-m2-ml-baseline`)
 - **Test count:** `28` passing tests (`tests/test_metrics.py`, `tests/test_leakage.py`, `tests/test_manifests.py`, `tests/test_pastis_pipeline.py`, `tests/test_cloud_screening.py`, `tests/test_spectral_features.py`, `tests/test_checkpointing.py`) at **93% coverage** of `src/agri_terramind/`, `0` warnings, `ruff` & `mypy` green.
 - **Live remote release verification (Colab free CPU):** Confirmed 202-file Bronze reuse (`17.76 s`), zero-warning cloud screening with partial-band `-10000` nodata handling, 10-stage atomic checkpoint execution (`3,825.77 s`) and full verified SHA-256 resume (`33.21 s`).
+- **M2 Attempt 2 Scientific Continuity Requirements (Mandatory):**
+  1. Compare TerraMind against `lightgbm_balanced` on the **identical 100-patch dataset** (`per_fold_tile=5`, `seed=42`, `dataset_fp = ddd61c983805`) first.
+  2. Preserve identical evaluation splits (`Fold 1–3` train, `Fold 4` val, `Fold 5` test, and 4-fold LORO) and metric definitions (`Void=19` excluded, Macro mIoU, Macro F1, Pixel Acc, per-class IoU, confusion matrices).
+  3. Use validation data (`Fold 4`) strictly for model selection; **do not tune against the previously evaluated Test Fold 5**.
+  4. Explicitly evaluate crop boundary accuracy, rare-class performance, and unseen-region (LORO) generalization.
+  5. Repeat conventional ML benchmarks if the dataset expands beyond 100 patches.
+  6. Use persistent checkpointing (with off-VM sync) for all expensive computations.
 - **Unresolved coverage & scientific gaps:**
   - `scripts/run_pastis_pipeline.py` and `scripts/run_m2_baseline.py` execute on remote Colab CPU rather than inside the lightweight local CI container (which omits GDAL/LightGBM/scikit-learn).
-  - PASTIS lacks ground-truth cloud masks and `B10` cirrus band, so thin cirrus clouds cannot be quantitatively scored against reference cloud masks.
-  - 100-patch subset omits `Potatoes` from Test Fold 5; M2 Attempt 2 should scale to 400–2,433 patches on Kaggle T4×2.
+  - Cross-VM checkpoint persistence beyond Colab runtime termination is not yet automated; M2 Attempt 2 should use Kaggle batch outputs or explicit off-VM checkpoint sync.

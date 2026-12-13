@@ -12,14 +12,15 @@
 - Audited all `2,433` official PASTIS patches in `EPSG:2154` (`0` geometric overlaps, min inter-split centroid distance `2,557.23 m`).
 
 ## M2 — Cloud Screening, Non-AI Baseline & Controlled TerraMind Fine-Tuning — **In Progress**
-- **M2 Attempt 1 (Complete on `feat/m2-cloud-screening-and-ml-baseline`, pending human review):**
-  - Implemented and tested read-only 10-band Sentinel-2 cloud, cloud-shadow, snow, and partial-band `-10000` nodata screening (`src/agri_terramind/data/cloud_screening.py`) with `max_date` temporal guarding; reduced mean invalid pixels from `19.74%` → `0.36%` and boosted Val Fold 4 mIoU by `+0.0799` (`0.2679` → `0.3478`).
-  - Expanded PASTIS ingestion 5× to 100 unbiased stratified random patches (`1.64M` pixels, `1,480.51 MiB`) with train-only normalization, `Void=19` exclusion, and native-CRS `EPSG:2154` leakage audits.
-  - Built persistent atomic stage checkpointing & canonical validation-winner dispatch (`src/agri_terramind/experiments/checkpoint.py`), verified live (`33.21 s` full 10-stage resume).
+- **M2 Attempt 1 (`v0.3.0-m2-ml-baseline`) — Complete:**
+  - Implemented and tested read-only 10-band Sentinel-2 cloud, cloud-shadow, snow, and partial-band `-10000` nodata screening (`src/agri_terramind/data/cloud_screening.py`) with `max_date` temporal guarding; reduced mean invalid pixels from `19.74%` → `0.36%` and boosted Val Fold 4 mIoU by `+0.0799` (`0.2679` → `0.3478`). Documented 60-day temporal displacement risk (`t31tfj` Patch `20246`) and lack of `B10`/ground-truth cloud masks.
+  - Expanded PASTIS ingestion 5× to 100 unbiased stratified random patches (`1.64M` pixels, `1,480.51 MiB`, `dataset_fp = ddd61c983805`) with train-only normalization, `Void=19` exclusion, and native-CRS `EPSG:2154` leakage audits.
+  - Built persistent atomic stage checkpointing & canonical validation-winner dispatch (`src/agri_terramind/experiments/checkpoint.py`), verified live (`33.21 s` full 10-stage resume while VM is active; off-VM sync required for durability across Colab termination).
   - Benchmarked Random Forest vs. LightGBM on Val Fold 4; selected `lightgbm_balanced`, achieving **Official Test Fold 5 `mIoU = 0.3712` (`F1 = 0.4902`, `Acc = 73.33%`)** and **4-fold LORO Aggregate `mIoU = 0.2167` (`F1 = 0.2935`, `Acc = 66.52%`)**.
-- **M2 Attempt 2 (Next — after human review):**
-  - Fine-tune **TerraMind** (`terramind_v1_tiny` / `terramind_v1_small`, 10-band `S2L2A` via `backbone_bands`, frozen vs. unfrozen, class-weighted / Focal / Dice+CE loss) on Kaggle T4×2 (`30h/wk`) or Colab T4 on identical quality-screened official 5-fold and LORO splits (scaling to 400–2,433 patches to cover rare classes like Potatoes).
-  - Report per-class IoU, macro mIoU, confusion matrices, calibration/uncertainty, and full reproducibility manifests.
+- **M2 Attempt 2 (Next — Controlled TerraMind Fine-Tuning):**
+  - Compare **TerraMind** (`terramind_v1_tiny` / `terramind_v1_small`, 10-band `S2L2A` via `backbone_bands`) against `lightgbm_balanced` on the **identical 100-patch dataset** (`dataset_fp = ddd61c983805`), identical official 5-fold + 4-fold LORO splits, and identical metric definitions (`Void=19` excluded) first.
+  - Select models strictly on Validation `Fold 4` (never tune against Test `Fold 5`); evaluate crop boundary accuracy, rare-class performance, and LORO generalization.
+  - Repeat conventional ML benchmarks if the dataset expands beyond 100 patches, and use persistent checkpointing with off-VM sync for all expensive runs.
 
 ## M3 — Multimodal Fusion & Persistent Spatiotemporal Memory
 - Integrate Sentinel-1/2, DEM/LiDAR, soil, and weather observations into a versioned parcel-level spatiotemporal store.
