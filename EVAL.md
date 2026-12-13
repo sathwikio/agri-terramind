@@ -59,7 +59,43 @@
 
 ---
 
-## 3. Automated Test Suite & Coverage Status (`v0.2.0-m1-data-foundation`)
-- **Test count:** `15` passing tests (`tests/test_metrics.py`, `tests/test_leakage.py`, `tests/test_manifests.py`, `tests/test_pastis_pipeline.py`) at **92% coverage** of `src/agri_terramind/`.
-- **Live remote release verification (Colab free CPU):** Confirmed end-to-end cold ingestion (`42` files, `301.74 MiB`), live 2-file corrupt + truncated Bronze recovery with identical SHA-256 restoration, offline idempotent repeat (`10.98 s`, `0` downloads, `42/42` reused), `80/80` COGs with verified north-up `10.0 m` UTM affine & S2↔mask alignment, and `20` STAC Items with Projection (`proj:epsg`, `proj:shape`, `proj:transform`) and Scientific (`sci:doi`) extensions.
-- **Unresolved coverage gap:** `scripts/run_pastis_pipeline.py` runs end-to-end on remote Colab CPU rather than inside the lightweight local CI container (which omits GDAL/rasterio).
+### Experiment `exp004` — PASTIS Cloud Screening & Conventional ML Baseline (M2 Attempt 1)
+- **Type:** 10-band observation quality screening + conventional pixel-wise ML baseline (zero TerraMind fine-tuning; zero GCP credit usage).
+- **Dataset:** PASTIS (`DOI: 10.5281/zenodo.5012942`, `CC-BY-4.0`), **100 unbiased stratified random patches** (`per_fold_tile=5`, `seed=42`, `60` train [Folds 1–3] / `20` val [Fold 4] / `20` test [Fold 5], `25` patches per French region; `1,638,400` pixels = `5×` M1 subset; `1,480.51 MiB` Bronze, `dataset_fp = ddd61c983805`).
+- **Native-CRS Spatial Leakage Audit (`EPSG:2154`):**
+  - Official splits: `0` duplicate IDs, `0` strict bbox overlaps (`min_centroid_distance_m`: Train/Val `2,561.69 m`, Train/Test `2,560.60 m`, Val/Test `2,861.59 m`).
+  - LORO regions: `0` overlaps; minimum inter-region distance `124.8 km` (`t31tfm`↔`t32ulu`) to `441.3 km` (`t30uxv`).
+- **Observation Quality Screening (`src/agri_terramind/data/cloud_screening.py`, read-only on raw S2 arrays):**
+  - Across `600` selected acquisitions (`100` patches × `6` phenological timesteps):
+    - **Before (Chronological Quantile):** mean invalid = **`19.74%`** (cloud `14.65%`, shadow `4.52%`, snow `0.40%`, nodata `0.16%`), **`163 / 600` (`27.17%`)** frames `>20%` invalid, `103 / 600` (`17.17%`) `>50%` invalid.
+    - **After (Quality-Aware Selection):** mean invalid = **`0.36%`** (cloud `0.17%`, shadow `0.18%`, snow `0.01%`, nodata `0.00%`), **`0 / 600` (`0.00%`)** frames `>20%` invalid (`282 / 600` frames replaced, mean shift `16.33` days).
+  - **Controlled Downstream Ablation (Validation Fold 4, identical `lightgbm_balanced`):**
+    - Chronological Quantile `T=6`: Macro mIoU = **`0.2679`**, Macro F1 = `0.3632`, Pixel Acc = `68.38%`.
+    - Quality-Aware `T=6`: Macro mIoU = **`0.3478`** (**`+0.0799 mIoU` / `+29.8%` relative**), Macro F1 = **`0.4562`**, Pixel Acc = **`71.79%`**.
+  - **Normalization Audit:** Official `NORM_S2_patch.json` (train folds 1–3) is inflated by unscreened clouds (`B02 mean = 1187 ± 1979 DN`) vs. train-only quality-screened reflectance stats (`0.0482 ± 0.0299`, i.e., `482 ± 299 DN`).
+- **Model Selection on Official Validation (`Fold 4`, `297,019` non-void pixels; `Void=19` excluded; `180,000 × 124` train pixels):**
+  - `lightgbm_balanced` (**Selected Winner**): Val mIoU = **`0.3478`**, Macro F1 = **`0.4562`**, Pixel Acc = `71.79%`, `train = 361.32 s`, `infer = 86.71 s`, model size = `4.41 MB`.
+  - `random_forest_balanced`: Val mIoU = `0.3411`, Macro F1 = `0.4432`, Pixel Acc = `71.86%`, `train = 418.51 s`, `infer = 5.37 s`, model size = `56.42 MB`.
+  - `lightgbm_standard`: Val mIoU = `0.3030`, Macro F1 = `0.3994`, Pixel Acc = `71.25%`, `train = 347.43 s`, `infer = 86.65 s`, model size = `4.41 MB`.
+- **Official Held-Out Test (`Fold 5`, evaluated ONCE after selection, `lightgbm_balanced`, `Void=19` excluded):**
+  - **Macro mIoU = `0.3712`** (over 18 present classes; `Potatoes` absent in Test Fold 5 sample), **Macro F1 = `0.4902`**, **Overall Pixel Accuracy = `73.33%`**.
+  - Strongest classes: Winter rapeseed (`0.8111`), Corn (`0.7955`), Sunflower (`0.6738`), Background (`0.6477`), Beet (`0.5824`), Meadow (`0.5716`), Soft winter wheat (`0.5565`).
+  - Weakest/absent rare classes: Potatoes (`None` — 0 pixels in Test Fold 5), Mixed cereal (`0.0000`), Sorghum (`0.0000`), Leguminous fodder (`0.1173`).
+- **4-Fold Leave-One-Region-Out (LORO, Unseen Regions >124 km away, `lightgbm_balanced`, train-region-only normalization):**
+  - `t30uxv`: mIoU = `0.2040`, F1 = `0.2575`, Acc = `69.06%`.
+  - `t31tfj`: mIoU = `0.1066`, F1 = `0.1651`, Acc = `58.55%` (strong regional shift: vineyards/orchards).
+  - `t31tfm`: mIoU = `0.2524`, F1 = `0.3230`, Acc = `73.09%`.
+  - `t32ulu`: mIoU = `0.1902`, F1 = `0.2574`, Acc = `65.53%`.
+  - **LORO Aggregate:** **Macro mIoU = `0.2167`** (region mean `0.1883 ± 0.0525`), **Macro F1 = `0.2935`**, **Pixel Accuracy = `66.52%`** — confirming a **`-0.1545 mIoU`** unseen-region generalization gap.
+- **Checkpointing & Resource Consumption (Colab Free Tier CPU, 2 vCPUs, 12.7 GiB RAM, `$0` cost):**
+  - Cold run: `3,825.77 s`, peak RSS `1,026.71 MiB`; verified live resume (10/10 stages skipped via SHA-256 checkpoints): **`33.21 s`**.
+
+---
+
+## 3. Automated Test Suite & Coverage Status (`feat/m2-cloud-screening-and-ml-baseline`)
+- **Test count:** `28` passing tests (`tests/test_metrics.py`, `tests/test_leakage.py`, `tests/test_manifests.py`, `tests/test_pastis_pipeline.py`, `tests/test_cloud_screening.py`, `tests/test_spectral_features.py`, `tests/test_checkpointing.py`) at **93% coverage** of `src/agri_terramind/`, `0` warnings, `ruff` & `mypy` green.
+- **Live remote release verification (Colab free CPU):** Confirmed 202-file Bronze reuse (`17.76 s`), zero-warning cloud screening with partial-band `-10000` nodata handling, 10-stage atomic checkpoint execution (`3,825.77 s`) and full verified SHA-256 resume (`33.21 s`).
+- **Unresolved coverage & scientific gaps:**
+  - `scripts/run_pastis_pipeline.py` and `scripts/run_m2_baseline.py` execute on remote Colab CPU rather than inside the lightweight local CI container (which omits GDAL/LightGBM/scikit-learn).
+  - PASTIS lacks ground-truth cloud masks and `B10` cirrus band, so thin cirrus clouds cannot be quantitatively scored against reference cloud masks.
+  - 100-patch subset omits `Potatoes` from Test Fold 5; M2 Attempt 2 should scale to 400–2,433 patches on Kaggle T4×2.

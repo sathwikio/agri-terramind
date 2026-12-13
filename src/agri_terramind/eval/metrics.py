@@ -17,6 +17,8 @@ class SegmentationSummary:
     macro_miou: float
     per_class_iou: dict[str, float | None]
     total_valid_pixels: int
+    macro_f1: float = 0.0
+    per_class_f1: dict[str, float | None] | None = None
 
 
 def compute_confusion_matrix(
@@ -54,24 +56,34 @@ def summarize_confusion_matrix(
     fp = mat.sum(axis=0) - tp
     fn = mat.sum(axis=1) - tp
     denom = tp + fp + fn
+    f1_denom = 2.0 * tp + fp + fn
 
     per_class: dict[str, float | None] = {}
+    per_class_f1: dict[str, float | None] = {}
     valid_ious: list[float] = []
+    valid_f1s: list[float] = []
     for idx, name in enumerate(class_names):
         if denom[idx] > 0:
             val = float(tp[idx] / denom[idx])
             per_class[name] = round(val, 4)
             valid_ious.append(val)
+            f1_val = float((2.0 * tp[idx]) / f1_denom[idx]) if f1_denom[idx] > 0 else 0.0
+            per_class_f1[name] = round(f1_val, 4)
+            valid_f1s.append(f1_val)
         else:
             per_class[name] = None
+            per_class_f1[name] = None
 
     total_pixels = int(conf_mat.sum())
     overall_acc = float(tp.sum() / total_pixels) if total_pixels > 0 else 0.0
     macro_miou = float(np.mean(valid_ious)) if valid_ious else 0.0
+    macro_f1 = float(np.mean(valid_f1s)) if valid_f1s else 0.0
 
     return SegmentationSummary(
         overall_pixel_accuracy=round(overall_acc, 4),
         macro_miou=round(macro_miou, 4),
         per_class_iou=per_class,
         total_valid_pixels=total_pixels,
+        macro_f1=round(macro_f1, 4),
+        per_class_f1=per_class_f1,
     )

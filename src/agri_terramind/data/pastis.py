@@ -72,6 +72,9 @@ PASTIS_CLASS_NAMES: tuple[str, ...] = (
     "Void label",
 )
 
+PASTIS_VOID_CLASS: int = 19
+PASTIS_SUPERVISED_CLASS_NAMES: tuple[str, ...] = PASTIS_CLASS_NAMES[:PASTIS_VOID_CLASS]
+
 # Official Sentinel-2 MGRS tile -> native UTM EPSG code
 PASTIS_TILE_UTM_CRS: dict[str, str] = {
     "t30uxv": "EPSG:32630",
@@ -323,3 +326,83 @@ def select_phenological_timesteps(
         indices.append(orig_idx)
         iso_dates.append(f"{s[0:4]}-{s[4:6]}-{s[6:8]}")
     return indices, iso_dates
+
+
+def assign_loro_split(tile: str, held_out_tile: str) -> str:
+    """Assign Leave-One-Region-Out (LORO) split for a PASTIS Sentinel-2 MGRS tile."""
+    valid_tiles = sorted(PASTIS_TILE_UTM_CRS)
+    if tile not in PASTIS_TILE_UTM_CRS:
+        raise ValueError(f"Unknown PASTIS tile {tile!r}; expected one of {valid_tiles}")
+    if held_out_tile not in PASTIS_TILE_UTM_CRS:
+        raise ValueError(f"Unknown held_out_tile {held_out_tile!r}; expected one of {valid_tiles}")
+    return "test" if tile == held_out_tile else "train"
+
+
+def select_stratified_random_subset(
+    records: Sequence[Mapping[str, Any]],
+    per_fold_tile: int = 10,
+    seed: int = 42,
+) -> list[int]:
+    """Deterministically sample ``per_fold_tile`` random patches per ``(Fold, TILE)`` stratum.
+
+    Unlike ``select_stratified_subset`` (which sorts by ``-Parcel_Cover`` for M1 smoke tests),
+    this samples uniformly at random within each ``(Fold, TILE)`` cell to avoid parcel-density
+    selection bias while preserving exact fold and regional balance.
+    """
+    if per_fold_tile < 1:
+        raise ValueError("per_fold_tile must be >= 1")
+
+    buckets: dict[tuple[int, str], list[int]] = {}
+    for rec in records:
+        fold = int(rec["Fold"])
+        tile = str(rec["TILE"])
+        patch_id = int(rec["ID_PATCH"])
+        buckets.setdefault((fold, tile), []).append(patch_id)
+
+    rng = np.random.default_rng(seed)
+    selected: list[int] = []
+    for key in sorted(buckets.keys()):
+        candidates = sorted(buckets[key])
+        k = min(per_fold_tile, len(candidates))
+        chosen_idx = rng.choice(len(candidates), size=k, replace=False)
+        for idx in sorted(int(i) for i in chosen_idx):
+            selected.append(candidates[idx])
+    return selected
+
+
+def aggregate_train_norm_s2_patch(
+    norm_data: Mapping[str, Any],
+    train_folds: Sequence[int] = (1, 2, 3),
+) -> dict[str, list[float]]:
+    """Aggregate official ``NORM_S2_patch.json`` statistics strictly over ``train_folds``.
+
+    Never reads validation or test folds. Raises ``ValueError`` if any requested fold is
+    missing or does not contain 10-band ``mean`` and ``std`` vectors.
+    """
+    if not train_folds:
+        raise ValueError("train_folds must not be empty")
+
+    means: list[np.ndarray] = []
+    stds: list[np.ndarray] = []
+    for fold in train_folds:
+        key = f"Fold_{fold}"
+        if key not in norm_data:
+            raise ValueError(f"Missing fold key {key!r} in NORM_S2_patch.json")
+        entry = norm_data[key]
+        m = np.asarray(entry["mean"], dtype=np.float64)
+        s = np.asarray(entry["std"], dtype=np.float64)
+        if m.shape != (10,) or s.shape != (10,):
+            raise ValueError(f"Expected 10-band stats in {key}, got mean={m.shape}, std={s.shape}")
+        means.append(m)
+        stds.append(s)
+
+    # Equal-weight pooled mean & pooled std across requested training folds
+    mean_arr = np.stack(means, axis=0)
+    std_arr = np.stack(stds, axis=0)
+    pooled_mean = mean_arr.mean(axis=0)
+    pooled_var = (np.square(std_arr) + np.square(mean_arr - pooled_mean[None, :])).mean(axis=0)
+    pooled_std = np.sqrt(np.maximum(pooled_var, 1e-12))
+    return {
+        "mean": [round(float(v), 6) for v in pooled_mean],
+        "std": [round(float(v), 6) for v in pooled_std],
+    }

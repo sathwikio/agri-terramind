@@ -10,10 +10,10 @@
 
 | Layer | Responsibility | Status |
 | --- | --- | --- |
-| **0. Evaluation & Governance (`src/agri_terramind/`)** | Confusion-matrix metrics, native-CRS spatial leakage auditing, immutable experiment manifest validation | **Implemented (`v0.1.0`)** |
-| **1. Remote Compute Orchestration** | Official CLI workflows for Colab T4, Kaggle T4×2, and approval-gated GCP CPU | **Validated (`v0.1.0`)** |
-| **2. Geospatial Data Engineering** | European agricultural datasets (Sentinel-2/1, LiDAR/DEM, weather, soil, parcel boundaries) stored as COG, GeoParquet, and OGC STAC catalogs | **Planned (M1)** |
-| **3. System 1 Perception** | TerraMind (tiny/small/base, temporal wrapper, TiM) and justified domain specialist models for crop mapping, anomaly detection, and biophysical estimation | **Baseline validated; European fine-tuning planned (M2)** |
+| **0. Evaluation & Governance (`src/agri_terramind/`)** | Confusion-matrix metrics (mIoU, F1, Acc), native-CRS spatial leakage auditing, immutable manifests, atomic stage checkpointing & model selection | **Implemented (`v0.1.0` + M2 Attempt 1)** |
+| **1. Remote Compute Orchestration** | Official CLI workflows for Colab T4/CPU, Kaggle T4×2, and approval-gated GCP CPU | **Validated (`v0.1.0`–M2)** |
+| **2. Geospatial Data Engineering** | PASTIS Bronze→Silver→Gold (COG, GeoParquet, STAC), 10-band cloud/shadow/nodata screening, train-only normalization & spectral feature engineering | **Implemented (`v0.2.0` + M2 Attempt 1)** |
+| **3. System 1 Perception** | Conventional ML baseline (`lightgbm_balanced`: Test mIoU `0.3712`, LORO `0.2167`) + TerraMind (`tiny`/`small`/`base`, temporal wrapper, TiM) | **Non-AI baseline complete; TerraMind fine-tuning next (M2 Attempt 2)** |
 | **4. Persistent Spatiotemporal Memory** | Parcel- and field-level time-series store separating observed sensors, model predictions (with uncertainty), and historical interventions | **Planned (M3)** |
 | **5. Physical Simulation Engines** | Integration with established crop growth, hydrology, and environmental simulators (e.g., WOFOST/PCSE, SWAT/hydrological models) — never replaced by LLM text generation | **Planned (M4)** |
 | **6. System 2 Scientific Reasoning** | Evidence-based scientific agents and decision models querying memory, perception outputs, and simulator runs with explicit provenance | **Planned (M4–M5)** |

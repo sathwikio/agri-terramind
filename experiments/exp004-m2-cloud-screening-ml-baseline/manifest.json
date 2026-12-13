@@ -1,0 +1,83 @@
+{
+  "experiment_id": "exp004-m2-cloud-screening-ml-baseline",
+  "date_utc": "2026-12-13T09:18:00Z",
+  "upstream_repo": "https://github.com/VSainteuf/pastis-benchmark",
+  "upstream_commit": "53d61da09213c2c3629931b6322f94cce617886a",
+  "model": {
+    "type": "conventional-ml-pixel-baseline",
+    "selected_winner": "lightgbm_balanced",
+    "candidates_evaluated_on_val_fold4": [
+      "random_forest_balanced",
+      "lightgbm_standard",
+      "lightgbm_balanced"
+    ],
+    "features": "124 multitemporal spectral features (6 quality-selected timesteps x [10 train-standardized S2L2A bands + 7 vegetation/moisture/soil indices] + 22 temporal phenological summary stats)",
+    "void_class_excluded": true
+  },
+  "dataset": {
+    "name": "PASTIS",
+    "doi": "10.5281/zenodo.5012942",
+    "license": "CC-BY-4.0",
+    "archive_md5": "cfc441bf18137ff0bbf4fad58828fb98",
+    "dataset_fingerprint_sha256": "ddd61c983805025fc58e481b9b0b6fc4b1d8ffc0d2de94c27c57ebc732a360a6",
+    "native_crs": "EPSG:2154",
+    "sampling_method": "stratified_random_per_fold_tile=5_seed=42",
+    "n_patches": 100,
+    "splits": {
+      "train": 60,
+      "val": 20,
+      "test": 20
+    },
+    "bronze_total_mb": 1480.51
+  },
+  "seed": 42,
+  "hardware": {
+    "backend": "Google Colab Free Tier CPU (colab CLI, 0.00 compute units)",
+    "cpu_count": 2,
+    "ram_total_mb": 12975.51,
+    "peak_rss_mb": 1026.71
+  },
+  "dependencies": {
+    "python": "3.13.18",
+    "numpy": "2.4.6",
+    "lightgbm": "4.6.0",
+    "scikit-learn": "installed via uv",
+    "geopandas": "installed via uv",
+    "remotezip": "installed via uv",
+    "matplotlib": "installed via uv"
+  },
+  "metrics": {
+    "cloud_screening_mean_invalid_before": 0.1974,
+    "cloud_screening_mean_invalid_after": 0.0036,
+    "cloud_screening_frames_gt20pct_before": 163,
+    "cloud_screening_frames_gt20pct_after": 0,
+    "val_fold4_ablation_chronological_miou": 0.2679,
+    "val_fold4_quality_aware_miou": 0.3478,
+    "val_fold4_rf_balanced_miou": 0.3411,
+    "val_fold4_lgbm_standard_miou": 0.3030,
+    "val_fold4_lgbm_balanced_miou": 0.3478,
+    "official_test_fold5_macro_miou": 0.3712,
+    "official_test_fold5_macro_f1": 0.4902,
+    "official_test_fold5_pixel_accuracy": 0.7333,
+    "loro_aggregate_macro_miou": 0.2167,
+    "loro_aggregate_macro_f1": 0.2935,
+    "loro_aggregate_pixel_accuracy": 0.6652,
+    "loro_region_mean_miou": 0.1883,
+    "loro_region_std_miou": 0.0525,
+    "cold_run_total_sec": 3825.77,
+    "checkpoint_resume_total_sec": 33.21
+  },
+  "limitations": [
+    "PASTIS lacks Sen2Cor SCL, B01, B09, B10 (1375nm cirrus), and solar/viewing geometry; thin cirrus clouds can evade 10-band spectral screening, and ground-truth cloud masks are absent.",
+    "100-patch stratified random subset (1.64M pixels) omits Potatoes (0.11% overall) from the 20-patch Test Fold 5 sample (IoU=None) and yields 0.00 IoU on rare Mixed cereal (0.33%) and Sorghum (0.39%); M2 Attempt 2 should scale to 400-2,433 patches on Kaggle GPU.",
+    "Pixel-wise GBDT ignores spatial context (parcel geometry and neighboring pixels), producing salt-and-pepper noise along parcel boundaries.",
+    "Single agricultural year (2018-2019) prevents cross-year temporal holdout evaluation.",
+    "Strong regional generalization gap (-0.1545 mIoU from 0.3712 Official Test to 0.2167 LORO Aggregate, dropping to 0.1066 on t31tfj) due to regional crop prevalence shifts (e.g., vineyards/orchards)."
+  ],
+  "reproduction_commands": [
+    "colab new -s m2-baseline",
+    "colab install -s m2-baseline remotezip geopandas lightgbm scikit-learn matplotlib psutil",
+    "colab exec -s m2-baseline --timeout 1800 -f ./scripts/run_m2_baseline.py",
+    "colab stop -s m2-baseline"
+  ]
+}
