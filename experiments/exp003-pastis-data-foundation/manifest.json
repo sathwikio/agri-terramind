@@ -1,0 +1,68 @@
+{
+  "experiment_id": "exp003-pastis-data-foundation",
+  "date_utc": "2026-12-13T06:01:42Z",
+  "upstream_repo": "https://github.com/VSainteuf/pastis-benchmark",
+  "upstream_commit": "53d61da09213c2c3629931b6322f94cce617886a",
+  "model": {
+    "type": "data-engineering-only",
+    "note": "No AI model trained or evaluated in M1; outputs are observed PASTIS satellite data and reference parcel labels."
+  },
+  "dataset": {
+    "name": "PASTIS",
+    "doi": "10.5281/zenodo.5012942",
+    "license": "CC-BY-4.0",
+    "archive_md5": "cfc441bf18137ff0bbf4fad58828fb98",
+    "metadata_crs": "EPSG:2154",
+    "cog_crs_by_tile": {
+      "t30uxv": "EPSG:32630",
+      "t31tfm": "EPSG:32631",
+      "t31tfj": "EPSG:32631",
+      "t32ulu": "EPSG:32632"
+    },
+    "total_catalog_patches": 2433,
+    "subset_patches": 20,
+    "temporal_coverage": ["2018-09-17", "2019-10-27"],
+    "temporal_holdout_supported": false
+  },
+  "seed": 0,
+  "hardware": {
+    "backend": "Google Colab Free Tier CPU (colab CLI)",
+    "cpu_count": 2,
+    "ram_total_mb": 12975.52,
+    "process_ram_rss_mb": 377.39
+  },
+  "dependencies": {
+    "python": "3.13.18",
+    "remotezip": "installed via uv",
+    "geopandas": "installed via uv",
+    "rasterio": "installed via uv",
+    "rio-cogeo": "installed via uv",
+    "pystac": "installed via uv",
+    "pyarrow": "installed via uv"
+  },
+  "metrics": {
+    "bronze_files_verified": 42,
+    "live_corrupt_files_recovered": 2,
+    "cogs_written": 80,
+    "cogs_validated_ok": 80,
+    "cog_pixel_resolution_range_m": [10.0, 10.0],
+    "raster_mask_aligned_patches": 20,
+    "stac_validated_objects": 20,
+    "geoparquet_rows": 2433,
+    "native_crs_spatial_overlaps_all_2433": 0,
+    "min_inter_split_centroid_distance_m": 2557.23,
+    "idempotent_rerun_total_sec": 10.98,
+    "bronze_total_mb": 301.74
+  },
+  "limitations": [
+    "PASTIS covers a single agricultural year (2018-2019), so cross-year temporal holdouts are not supported.",
+    "Only 20 stratified patches (5 folds x 4 regions, 301.73 MiB) were materialized into Bronze/Gold COGs for M1; full 2,433-patch ingestion (28.76 GB) is deferred to M2 batch training on Kaggle/Colab.",
+    "Sentinel-1 radar (PASTIS-R) is deferred to M3 multimodal fusion."
+  ],
+  "reproduction_commands": [
+    "colab new -s pastis-de",
+    "colab install -s pastis-de remotezip geopandas pyarrow rasterio pystac rio-cogeo shapely pyproj matplotlib psutil",
+    "python3 scripts/run_pastis_pipeline.py",
+    "colab stop -s pastis-de"
+  ]
+}

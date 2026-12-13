@@ -1,0 +1,18 @@
+{
+  "type": "Catalog",
+  "id": "agri-terramind-pastis-m1",
+  "stac_version": "1.1.0",
+  "description": "Bounded stratified PASTIS European agricultural STAC catalog (Gold layer, M1).",
+  "links": [
+    {
+      "rel": "root",
+      "href": "./catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "child",
+      "href": "./pastis-france-s2l2a-subset/collection.json",
+      "type": "application/json"
+    }
+  ]
+}

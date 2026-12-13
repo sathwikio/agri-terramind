@@ -1,0 +1,125 @@
+{
+  "type": "Feature",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://stac-extensions.github.io/projection/v1.1.0/schema.json",
+    "https://stac-extensions.github.io/scientific/v1.0.0/schema.json"
+  ],
+  "id": "pastis_10392",
+  "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+      [
+        [
+          [
+            -0.5097258901649825,
+            49.25295563363189
+          ],
+          [
+            -0.49215338072930676,
+            49.25257528955288
+          ],
+          [
+            -0.49273626761962713,
+            49.24107243367106
+          ],
+          [
+            -0.5103047030856914,
+            49.241452624383484
+          ],
+          [
+            -0.5097258901649825,
+            49.25295563363189
+          ]
+        ]
+      ]
+    ]
+  },
+  "bbox": [
+    -0.5103047030856914,
+    49.24107243367106,
+    -0.49215338072930676,
+    49.25295563363189
+  ],
+  "properties": {
+    "proj:epsg": 32630,
+    "proj:shape": [
+      128,
+      128
+    ],
+    "proj:transform": [
+      10.0,
+      0.0,
+      681212.364459,
+      0.0,
+      -10.0,
+      5458560.621113
+    ],
+    "sci:doi": "10.5281/zenodo.5012942",
+    "pastis:patch_id": 10392,
+    "pastis:fold": 1,
+    "pastis:split": "train",
+    "pastis:tile": "t30uxv",
+    "pastis:metadata_crs": "EPSG:2154",
+    "pastis:selected_dates": [
+      "2018-10-29",
+      "2019-05-12",
+      "2019-08-30"
+    ],
+    "pastis:n_parcel": 35,
+    "pastis:parcel_cover": 0.9794,
+    "datetime": "2019-05-12T00:00:00Z"
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "collection",
+      "href": "../collection.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "parent",
+      "href": "../collection.json",
+      "type": "application/json"
+    }
+  ],
+  "assets": {
+    "s2l2a_t0": {
+      "href": "../../../cogs/train/pastis_10392_t0_2018-10-29_s2l2a.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "title": "Sentinel-2 L2A (2018-10-29)",
+      "roles": [
+        "data"
+      ]
+    },
+    "s2l2a_t1": {
+      "href": "../../../cogs/train/pastis_10392_t1_2019-05-12_s2l2a.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "title": "Sentinel-2 L2A (2019-05-12)",
+      "roles": [
+        "data"
+      ]
+    },
+    "s2l2a_t2": {
+      "href": "../../../cogs/train/pastis_10392_t2_2019-08-30_s2l2a.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "title": "Sentinel-2 L2A (2019-08-30)",
+      "roles": [
+        "data"
+      ]
+    },
+    "crop_mask": {
+      "href": "../../../cogs/train/pastis_10392_target.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "title": "PASTIS 19-class semantic crop mask",
+      "roles": [
+        "labels"
+      ]
+    }
+  },
+  "collection": "pastis-france-s2l2a-subset"
+}

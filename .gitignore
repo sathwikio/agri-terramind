@@ -10,6 +10,8 @@ build/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.coverage
+coverage.xml
 
 # Data, weights, and large artifacts (never commit raw datasets or checkpoints)
 *.ckpt
@@ -20,9 +22,9 @@ build/
 *.zip
 *.tif
 *.tiff
-data/
-raw/
-checkpoints/
+/data/
+/raw/
+/checkpoints/
 lightning_logs/
 
 # Secrets and local environment configs

@@ -1,0 +1,291 @@
+{
+  "layer": "bronze",
+  "dataset": "PASTIS",
+  "doi": "10.5281/zenodo.5012942",
+  "license": "CC-BY-4.0",
+  "scaling_note": "Sentinel-2 L2A surface reflectance * 10000 (int16/uint16, 2018-2019 pre-PB04.00, no +1000 offset). Compatible with TerraMind encoder backbones via backbone_bands; not drop-in compatible with 12-band generative S2L2A without B01/B09 adaptation.",
+  "source_url": "https://zenodo.org/records/5012942/files/PASTIS.zip?download=1",
+  "source_archive_md5": "cfc441bf18137ff0bbf4fad58828fb98",
+  "ingested_utc": "2026-12-13T06:17:07.087703+00:00",
+  "selected_patch_ids": [
+    10392,
+    20085,
+    30013,
+    40366,
+    10461,
+    20364,
+    30173,
+    40279,
+    10063,
+    20025,
+    30466,
+    40416,
+    10038,
+    20501,
+    30347,
+    40306,
+    10047,
+    20392,
+    30531,
+    40305
+  ],
+  "files_downloaded": 0,
+  "files_reused_idempotent": 42,
+  "files_recovered_corrupt": 0,
+  "total_bronze_mb": 301.74,
+  "elapsed_sec": 0.73,
+  "files": [
+    {
+      "logical_name": "PASTIS/metadata.geojson",
+      "relative_path": "bronze/metadata.geojson",
+      "size_bytes": 7382152,
+      "sha256": "0a71d6bafbf63358341ac7daf6040ffb131483afcceec8e322877bbef873a2cd"
+    },
+    {
+      "logical_name": "PASTIS/NORM_S2_patch.json",
+      "relative_path": "bronze/NORM_S2_patch.json",
+      "size_bytes": 3482,
+      "sha256": "4bf1962e622778d0c1a8335a3d279f2d8e1d65958b54326caf247300af90e38a"
+    },
+    {
+      "logical_name": "PASTIS/DATA_S2/S2_10392.npy",
+      "relative_path": "bronze/DATA_S2/S2_10392.npy",
+      "size_bytes": 14090368,
+      "sha256": "7fddabd02aa1b702c417fb2a854475bd7d080782fa22c5a8e1e11d46c2d2bf8b"
+    },
+    {
+      "logical_name": "PASTIS/ANNOTATIONS/TARGET_10392.npy",
+      "relative_path": "bronze/ANNOTATIONS/TARGET_10392.npy",
+      "size_bytes": 49280,
+      "sha256": "77f99082214b14bd60188445659d763dbac65ae1524380aaca6ab96c564249b8"
+    },
+    {
+      "logical_name": "PASTIS/DATA_S2/S2_20085.npy",
+      "relative_path": "bronze/DATA_S2/S2_20085.npy",
+      "size_bytes": 19988608,
+      "sha256": "c4e16635ed01fbab38666aa2d9d2a78cebebe25b26b7785147b726e6894a4dcd"
+    },
+    {
+      "logical_name": "PASTIS/ANNOTATIONS/TARGET_20085.npy",
+      "relative_path": "bronze/ANNOTATIONS/TARGET_20085.npy",
+      "size_bytes": 49280,
+      "sha256": "6142e485c776227c1937fe1a382918c328b105c9b309e9900bf7fedda3ec85d6"
+    },
+    {
+      "logical_name": "PASTIS/DATA_S2/S2_30013.npy",
+      "relative_path": "bronze/DATA_S2/S2_30013.npy",
+      "size_bytes": 15073408,
+      "sha256": "a6edbabca6e6729be54aeddb11f1bfa1735f84e0fab15ca253a3f85957e8a5f8"
+    },
+    {
+      "logical_name": "PASTIS/ANNOTATIONS/TARGET_30013.npy",
+      "relative_path": "bronze/ANNOTATIONS/TARGET_30013.npy",
+      "size_bytes": 49280,
+      "sha256": "e033296ef6374da82fea27e9eb723c963e29c8610b32bff8961dc50f2a4c7374"
+    },
+    {
+      "logical_name": "PASTIS/DATA_S2/S2_40366.npy",
+      "relative_path": "bronze/DATA_S2/S2_40366.npy",
+      "size_bytes": 12451968,
+      "sha256": "0fa8d0a710c9ea72b5a8c533ca709d3f9b6638f98ed470f4747fab2148d50909"
+    },
+    {
+      "logical_name": "PASTIS/ANNOTATIONS/TARGET_40366.npy",
+      "relative_path": "bronze/ANNOTATIONS/TARGET_40366.npy",
+      "size_bytes": 49280,
+      "sha256": "c6ff061d3c26a8d83626ecd404b9e4c3e7cd4fcee9e62e6df2eb5a88f5988820"
+    },
+    {
+      "logical_name": "PASTIS/DATA_S2/S2_10461.npy",
+      "relative_path": "bronze/DATA_S2/S2_10461.npy",
+      "size_bytes": 14090368,
+      "sha256": "b876af8e46a15dc9ce8af957c0613bb67a1851347e26d06a4fc2ec32f5f22ae5"
+    },
+    {
+      "logical_name": "PASTIS/ANNOTATIONS/TARGET_10461.npy",
+      "relative_path": "bronze/ANNOTATIONS/TARGET_10461.npy",
+      "size_bytes": 49280,
+      "sha256": "04fa12b0405a6274a0a7c88ca4ae2267f8f3da3aef1f5a96e23f4ac25adb9492"
+    },
+    {
+      "logical_name": "PASTIS/DATA_S2/S2_20364.npy",
+      "relative_path": "bronze/DATA_S2/S2_20364.npy",
+      "size_bytes": 19988608,
+      "sha256": "15f1949196253dd91a2c19c6641566441d9361984de7df8b7b3a92217ae4bd37"
+    },
+    {
+      "logical_name": "PASTIS/ANNOTATIONS/TARGET_20364.npy",
+      "relative_path": "bronze/ANNOTATIONS/TARGET_20364.npy",
+      "size_bytes": 49280,
+      "sha256": "689d3c896da44ed2981af0a09c2bbbaccaa210780bde24604791a9c128a523e9"
+    },
+    {
+      "logical_name": "PASTIS/DATA_S2/S2_30173.npy",
+      "relative_path": "bronze/DATA_S2/S2_30173.npy",
+      "size_bytes": 15073408,
+      "sha256": "90780a1c0b17b575315aed5b86d3cd36430d62df1a002de0fdb61676fc46d8b5"
+    },
+    {
+      "logical_name": "PASTIS/ANNOTATIONS/TARGET_30173.npy",
+      "relative_path": "bronze/ANNOTATIONS/TARGET_30173.npy",
+      "size_bytes": 49280,
+      "sha256": "a75d5083fac1bcb6aac167296cba6408a0afe482bdb4f36c4b81b1fed93c5841"
+    },
+    {
+      "logical_name": "PASTIS/DATA_S2/S2_40279.npy",
+      "relative_path": "bronze/DATA_S2/S2_40279.npy",
+      "size_bytes": 12451968,
+      "sha256": "6e173f0f7fe9f0333b786d8c6e82302ea82c4725a39fc36bba24974e0a12d629"
+    },
+    {
+      "logical_name": "PASTIS/ANNOTATIONS/TARGET_40279.npy",
+      "relative_path": "bronze/ANNOTATIONS/TARGET_40279.npy",
+      "size_bytes": 49280,
+      "sha256": "b77f03afefec1335303e0ac688dd1448608ac8caf576229d60db204e367b8c54"
+    },
+    {
+      "logical_name": "PASTIS/DATA_S2/S2_10063.npy",
+      "relative_path": "bronze/DATA_S2/S2_10063.npy",
+      "size_bytes": 14090368,
+      "sha256": "51bff6a7db59177fcbd5885ecf01aa582d45ed1f289e22e38a5c78b3d2b54140"
+    },
+    {
+      "logical_name": "PASTIS/ANNOTATIONS/TARGET_10063.npy",
+      "relative_path": "bronze/ANNOTATIONS/TARGET_10063.npy",
+      "size_bytes": 49280,
+      "sha256": "22a62a0d6dd642b2d6e8d87416e2d3be507eed39b8199955b1c450267ad7a9c8"
+    },
+    {
+      "logical_name": "PASTIS/DATA_S2/S2_20025.npy",
+      "relative_path": "bronze/DATA_S2/S2_20025.npy",
+      "size_bytes": 19988608,
+      "sha256": "c7fcc0148fc7abb2437561f1b4eaed00b802b10b3b4be4e778fe0f1045845c33"
+    },
+    {
+      "logical_name": "PASTIS/ANNOTATIONS/TARGET_20025.npy",
+      "relative_path": "bronze/ANNOTATIONS/TARGET_20025.npy",
+      "size_bytes": 49280,
+      "sha256": "c70e0bc514dabf456f9b2e66f47fde99391f2a84ee906e2fb42d0ab0085119e2"
+    },
+    {
+      "logical_name": "PASTIS/DATA_S2/S2_30466.npy",
+      "relative_path": "bronze/DATA_S2/S2_30466.npy",
+      "size_bytes": 15073408,
+      "sha256": "2ec312bf7656e016bbe2d7edd78b855b45d7c38ce77b9542fb70fac82a70744d"
+    },
+    {
+      "logical_name": "PASTIS/ANNOTATIONS/TARGET_30466.npy",
+      "relative_path": "bronze/ANNOTATIONS/TARGET_30466.npy",
+      "size_bytes": 49280,
+      "sha256": "6f687effa1d60bed40ccf75316e7b8f99e23b97c60e4f70a3997ca5ee410a75a"
+    },
+    {
+      "logical_name": "PASTIS/DATA_S2/S2_40416.npy",
+      "relative_path": "bronze/DATA_S2/S2_40416.npy",
+      "size_bytes": 12451968,
+      "sha256": "f9a0f6d325e19c933723494240f13690b63b7d7d72eef1f309384cc20e090fbd"
+    },
+    {
+      "logical_name": "PASTIS/ANNOTATIONS/TARGET_40416.npy",
+      "relative_path": "bronze/ANNOTATIONS/TARGET_40416.npy",
+      "size_bytes": 49280,
+      "sha256": "9d559ac244d4c990b8d8ea9b3eb7eb56ddd30e0d5bd96fe41887a6d105b58b23"
+    },
+    {
+      "logical_name": "PASTIS/DATA_S2/S2_10038.npy",
+      "relative_path": "bronze/DATA_S2/S2_10038.npy",
+      "size_bytes": 14090368,
+      "sha256": "52e36003debbc5600bbf1d0ab8885385f2d0778cfa629c6165d975e623121203"
+    },
+    {
+      "logical_name": "PASTIS/ANNOTATIONS/TARGET_10038.npy",
+      "relative_path": "bronze/ANNOTATIONS/TARGET_10038.npy",
+      "size_bytes": 49280,
+      "sha256": "87b0d93e1756ef9a22a333674089a459d0ad04ac81ccdbab68940cd850ce0fad"
+    },
+    {
+      "logical_name": "PASTIS/DATA_S2/S2_20501.npy",
+      "relative_path": "bronze/DATA_S2/S2_20501.npy",
+      "size_bytes": 19988608,
+      "sha256": "eecbb7d87d5ca8aede7a2fdc49319c271b04fa7e3f987ecfa4d05214c3fc82ad"
+    },
+    {
+      "logical_name": "PASTIS/ANNOTATIONS/TARGET_20501.npy",
+      "relative_path": "bronze/ANNOTATIONS/TARGET_20501.npy",
+      "size_bytes": 49280,
+      "sha256": "f1c482881a4f909912d0bf8fc316eb24ac9b4f5ef340f908fb74fa25d69d113d"
+    },
+    {
+      "logical_name": "PASTIS/DATA_S2/S2_30347.npy",
+      "relative_path": "bronze/DATA_S2/S2_30347.npy",
+      "size_bytes": 15073408,
+      "sha256": "bb3d273f33f7d91c7fae337415dfc4d5718f3f55677fccd4d7f3a1eb2e41ba17"
+    },
+    {
+      "logical_name": "PASTIS/ANNOTATIONS/TARGET_30347.npy",
+      "relative_path": "bronze/ANNOTATIONS/TARGET_30347.npy",
+      "size_bytes": 49280,
+      "sha256": "1bc023ffeded7ca0e0cfe8e2567b051a9a7ef67dad26c1880a5e049acb5610ec"
+    },
+    {
+      "logical_name": "PASTIS/DATA_S2/S2_40306.npy",
+      "relative_path": "bronze/DATA_S2/S2_40306.npy",
+      "size_bytes": 12451968,
+      "sha256": "55985bae4fca8ad0d7987124299b80f0cbed1386e16d74be2dcdb24f263f6323"
+    },
+    {
+      "logical_name": "PASTIS/ANNOTATIONS/TARGET_40306.npy",
+      "relative_path": "bronze/ANNOTATIONS/TARGET_40306.npy",
+      "size_bytes": 49280,
+      "sha256": "0ec7dfd211d2b82fa87e0f8a59382092d6dcab6091257c17f9f8b4226706d6a3"
+    },
+    {
+      "logical_name": "PASTIS/DATA_S2/S2_10047.npy",
+      "relative_path": "bronze/DATA_S2/S2_10047.npy",
+      "size_bytes": 14090368,
+      "sha256": "a7e6bb8dde270ff1a2d292aad0f05c67ce2cdf0ddac9e5bc5baa384a71cc50b3"
+    },
+    {
+      "logical_name": "PASTIS/ANNOTATIONS/TARGET_10047.npy",
+      "relative_path": "bronze/ANNOTATIONS/TARGET_10047.npy",
+      "size_bytes": 49280,
+      "sha256": "bac9d506d49d1f09a9d0bea64c85f1cc3cc06ac5829f1ded001412d03c865e23"
+    },
+    {
+      "logical_name": "PASTIS/DATA_S2/S2_20392.npy",
+      "relative_path": "bronze/DATA_S2/S2_20392.npy",
+      "size_bytes": 19988608,
+      "sha256": "f7f26ae1e011178b753eaa3b95bc8b1e22ebff6593241bf86db1a25366e46095"
+    },
+    {
+      "logical_name": "PASTIS/ANNOTATIONS/TARGET_20392.npy",
+      "relative_path": "bronze/ANNOTATIONS/TARGET_20392.npy",
+      "size_bytes": 49280,
+      "sha256": "e0dc600755b74a92c28e8923fb4e2279c385f32a142a48be81a151a45928531e"
+    },
+    {
+      "logical_name": "PASTIS/DATA_S2/S2_30531.npy",
+      "relative_path": "bronze/DATA_S2/S2_30531.npy",
+      "size_bytes": 15073408,
+      "sha256": "2dcaec3b1e07f66f43be22753115e834429ffe23c239c275909730e980c8e4fe"
+    },
+    {
+      "logical_name": "PASTIS/ANNOTATIONS/TARGET_30531.npy",
+      "relative_path": "bronze/ANNOTATIONS/TARGET_30531.npy",
+      "size_bytes": 49280,
+      "sha256": "33201aa94e5cd09b013ca7ec617b9ec7114f94e8923608ecb52cc9cdc7a0dc85"
+    },
+    {
+      "logical_name": "PASTIS/DATA_S2/S2_40305.npy",
+      "relative_path": "bronze/DATA_S2/S2_40305.npy",
+      "size_bytes": 12451968,
+      "sha256": "2a5f9f96dfd8e7e16b30199e71018426fae1155f94ace5138e4fcf605f4bd83b"
+    },
+    {
+      "logical_name": "PASTIS/ANNOTATIONS/TARGET_40305.npy",
+      "relative_path": "bronze/ANNOTATIONS/TARGET_40305.npy",
+      "size_bytes": 49280,
+      "sha256": "cbe34e22108a85c7fc49f113d1f89ca27e7bbb7d10044a3021b1f43183f8a7b1"
+    }
+  ]
+}
