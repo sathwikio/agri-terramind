@@ -6,9 +6,9 @@ Tool-neutral operating rules for any coding agent (OpenCode, Codex CLI, OMP, Cla
 
 ## 0. Current Project State (`v1.0.0-agri-terramind` — All Planned Milestones Complete)
 
-- **Active Private Repo:** `sathwikio/agri-terramind` (`main` branch; release tags: `v0.1.0-baseline` [M0], `v0.2.0-m1-data-foundation` [M1], `v0.3.0-m2-ml-baseline` [M2 Attempt 1], `v0.4.0-m2-terramind-eval` [M2 Attempt 2], `v0.5.0-m3-system2-reasoning` [M3], `v0.6.0-m4-physical-simulation` [M4], `v1.0.0-agri-terramind` [M5 / Complete Research Prototype]).
+- **Active Public Research Repo:** `sathwikio/agri-terramind` (`main` branch; release tags: `v0.1.0-baseline` [M0], `v0.2.0-m1-data-foundation` [M1], `v0.3.0-m2-ml-baseline` [M2 Attempt 1], `v0.4.0-m2-terramind-eval` [M2 Attempt 2], `v0.5.0-m3-system2-reasoning` [M3], `v0.6.0-m4-physical-simulation` [M4], `v1.0.0-agri-terramind` [M5 / Complete Research Prototype]).
 - **Public Contribution Fork:** `sathwikio/terramind` (separate local clone; open upstream PR `IBM/terramind#54` for multitemporal crop notebook normalization; push guards enabled — do not touch unless explicitly instructed).
-- **Implemented Code & Tests (`93%` Python coverage, `71` passing Python tests + `4` passing Vitest frontend tests, `0` warnings, CI green on `main`, `feat/*`, `fix/*` with `quality` + `frontend` jobs):**
+- **Implemented Code & Tests (`93%` Python coverage, `71` passing Python tests + `4` passing Vitest frontend tests, `0` warnings, CI green on `main`, `feat/*`, `fix/*`, `docs/*` with `quality` + `frontend` jobs):**
   - `src/agri_terramind/eval/{metrics.py,boundary.py,leakage.py}` — confusion-matrix mIoU/Macro F1/precision/recall/accuracy (`ignore_index=19` Void exclusion), 4-connected crop boundary accuracy (`BF1`, `BIoU`, `boundary_density_ratio`), bootstrap 95% CIs, and native-CRS spatial leakage audit.
   - `src/agri_terramind/experiments/{manifest.py,checkpoint.py}` — immutable experiment manifest validator, atomic SHA-256 stage checkpoint manager (`StageCheckpointManager`), config/code/dataset fingerprinting, corrupt-manifest recovery, and canonical validation-winner model dispatch (`select_validation_winner`, `resolve_model_spec`).
   - `src/agri_terramind/data/{pastis.py,cloud_screening.py}` — PASTIS band/class constants, unbiased stratified random selection (`select_stratified_random_subset`), LORO split assignment, train-fold `NORM_S2_patch.json` aggregation, read-only 10-band Sentinel-2 cloud/shadow/snow/partial-band `-10000` nodata screening (`max_date` guarded), atomic Bronze SHA-256 recovery, and north-up UTM affine validation.
@@ -45,7 +45,7 @@ Tool-neutral operating rules for any coding agent (OpenCode, Codex CLI, OMP, Cla
 
 ## 1. Governance & Scientific Integrity
 
-Every coding agent MUST:
+Both human contributors and AI coding agents work under `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, and `SECURITY.md`. Every coding agent MUST:
 1. Read `AGENTS.md`, `EVAL.md`, and `ARCHITECTURE.md` before making changes.
 2. Inspect existing code and experiment records before proposing new modules or abstractions.
 3. Define acceptance criteria before substantial implementation and work on narrowly scoped branches.
@@ -61,9 +61,9 @@ Every coding agent MUST:
 
 ## 2. Git Remotes & Branch Safety
 
-- **Private research repo (`sathwikio/agri-terramind`):** All private research commits push only to `origin` (`sathwikio/agri-terramind`).
+- **Primary research repo (`sathwikio/agri-terramind`):** All project commits push only to `origin` (`sathwikio/agri-terramind`).
 - **Public contribution fork (`sathwikio/terramind`):** Maintained in a separate local clone (`~/projects/terramind`). `upstream` (`IBM/terramind`) is strictly read-only. Public pushes to `sathwikio/terramind` and upstream PRs require explicit human approval.
-- Never force-push `main` or protected branches. Never merge private research history into the public contribution fork.
+- Never force-push `main` or protected branches. Never merge unrelated research history into the upstream contribution fork.
 
 ---
 

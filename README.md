@@ -170,9 +170,12 @@ npm test
 npm run build
 ```
 
-### 2. Artifacts Excluded from Git & How to Regenerate Them
+### 2. Full Application & Experiment Reproduction (Artifacts Excluded from Git)
 
-To keep the repository lightweight and respect upstream dataset/checkpoint governance, raw satellite arrays, trained weights, DuckDB databases, and generated browser PNGs are gitignored:
+To keep the repository lightweight and respect upstream dataset/checkpoint governance, raw satellite arrays, trained weights, DuckDB databases, and generated browser PNGs are **gitignored and are not hosted for direct download in this repository**.
+
+- **Runnable immediately from a fresh clone:** All `71` Python tests, `4` frontend unit tests, TypeScript/Vite production build, and inspection of all tracked experiment manifests, figures, System 2 dossiers, and ADRs.
+- **Requires local artifact regeneration:** Running the live interactive web app (`cd web && npm run dev`) with actual satellite tiles and WOFOST trajectories, or reproducing M2–M4 inference and DuckDB exports end-to-end from public upstream sources:
 
 | Artifact Path (Gitignored) | Contents & Size | Regeneration / Source |
 | --- | --- | --- |
@@ -217,8 +220,9 @@ All immutable experiment manifests (`experiments/exp001`–`exp007`), evaluation
 
 - **Geospatial & ML:** Python 3.11+, NumPy, PyArrow, DuckDB, LightGBM, PyTorch, IBM/ESA TerraMind, TerraTorch, PCSE / WOFOST 7.2 (`pcse==6.1.1`, optional `sim` extra).
 - **Interactive 3D Web Interface:** Vite 6, React 19, TypeScript 5 (strict mode), MapLibre GL JS 5, Vitest.
-- **Automated Quality Gates (CI on `main`, `feat/*`, `fix/*`):** `ruff` (0 warnings), `mypy` (`38` source files), `pytest --cov` (`71` passing tests, `93%` coverage across `3,439` statements), `tsc --noEmit`, `vitest` (`4` passing tests), and `vite build`.
-- **Documentation Index:** [ARCHITECTURE.md](ARCHITECTURE.md) · [ROADMAP.md](ROADMAP.md) · [EVAL.md](EVAL.md) · [DESIGN.md](DESIGN.md) · [AGENTS.md](AGENTS.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [docs/adr/](docs/adr/).
+- **Automated Quality Gates (CI on `main`, `feat/*`, `fix/*`, `docs/*`):** `ruff` (0 warnings), `mypy` (`38` source files), `pytest --cov` (`71` passing tests, `93%` coverage across `3,439` statements), `tsc --noEmit`, `vitest` (`4` passing tests), and `vite build`.
+- **Documentation Index:** [ARCHITECTURE.md](ARCHITECTURE.md) · [ROADMAP.md](ROADMAP.md) · [EVAL.md](EVAL.md) · [DESIGN.md](DESIGN.md) · [CHANGELOG.md](CHANGELOG.md) · [docs/adr/](docs/adr/).
+- **Contributing & Governance:** [CONTRIBUTING.md](CONTRIBUTING.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) · [SECURITY.md](SECURITY.md) · [AGENTS.md](AGENTS.md).
 
 ---
 
