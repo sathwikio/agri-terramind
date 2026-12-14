@@ -1,0 +1,31 @@
+name: Feature Request
+description: Propose a focused research, engineering, or visualization improvement
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Scientific or Engineering Motivation
+      description: What problem does this solve, and how does it fit Agri-TerraMind's evidence-grounded scope?
+    validations:
+      required: true
+  - type: dropdown
+    id: epistemic_layer
+    attributes:
+      label: Epistemic Layer Impacted
+      options:
+        - Observed (satellite measurements / footprints)
+        - Observed-Derived (spectral indices)
+        - AI-Estimated (perception / routing / uncertainty)
+        - Simulated (physics-based crop/hydrology model)
+        - System 2 Reasoning / Memory / Governance
+        - Web Visualization / Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Design & Acceptance Criteria
+      description: Outline the minimal change, required tests, and any licensing or data-provenance constraints.
+    validations:
+      required: true

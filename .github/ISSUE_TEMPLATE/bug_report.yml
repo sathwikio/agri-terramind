@@ -1,0 +1,42 @@
+name: Bug Report
+description: Report a software defect, scientific/provenance bug, or documentation error
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: subsystem
+    attributes:
+      label: Affected Subsystem
+      options:
+        - Data Foundation & Cloud Screening (data/)
+        - System 1 Perception & Routing (perception/, models/)
+        - DuckDB Spatiotemporal Memory (memory/)
+        - Deterministic System 2 Reasoning (reasoning/)
+        - WOFOST 7.2 / PCSE Simulation (simulation/)
+        - Interactive 3D Digital Twin Web UI (web/, twin/)
+        - Documentation / Reproducibility
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug clearly, including any unexpected metric, provenance mismatch, or UI state.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce
+      description: Commands, inputs, branch/commit hash, and browser viewport (if UI-related).
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python version, Node version, and whether optional `--extra sim` is installed.
+      placeholder: |
+        - OS: macOS / Ubuntu
+        - Python: 3.11+
+        - Node: 22+
+        - Commit: v1.0.0-agri-terramind
