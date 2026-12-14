@@ -129,7 +129,7 @@ export function App() {
   if (!index || !selectedUnit) {
     return (
       <div style={{ padding: 24, fontFamily: "var(--font-mono)", color: "var(--ink-secondary)" }}>
-        Loading verified Agri-TerraMind digital twin bundle...
+        Loading verified TerraDune digital twin bundle...
       </div>
     );
   }

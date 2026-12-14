@@ -36,7 +36,7 @@ export function TopNavBar({
               <path d="M1.5 9.5L4.8 3.2L7.4 7L9.2 4.5L10.8 9.5H1.5Z" fill="currentColor" />
             </svg>
           </span>
-          <span>Agri-TerraMind</span>
+          <span>TerraDune</span>
         </div>
       </div>
 

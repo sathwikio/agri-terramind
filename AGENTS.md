@@ -1,12 +1,12 @@
 # AI Coding Agent Instructions (`AGENTS.md`)
 
-Tool-neutral operating rules for any coding agent (OpenCode, Codex CLI, OMP, Claude Code, etc.) working on `agri-terramind`.
+Tool-neutral operating rules for any coding agent (OpenCode, Codex CLI, OMP, Claude Code, etc.) working on `TerraDune`.
 
 ---
 
 ## 0. Current Project State (`v1.0.0-agri-terramind` — All Planned Milestones Complete)
 
-- **Active Public Research Repo:** `sathwikio/agri-terramind` (`main` branch; release tags: `v0.1.0-baseline` [M0], `v0.2.0-m1-data-foundation` [M1], `v0.3.0-m2-ml-baseline` [M2 Attempt 1], `v0.4.0-m2-terramind-eval` [M2 Attempt 2], `v0.5.0-m3-system2-reasoning` [M3], `v0.6.0-m4-physical-simulation` [M4], `v1.0.0-agri-terramind` [M5 / Complete Research Prototype]).
+- **Active Public Research Repo:** `sathwikio/terradune` (`main` branch; release tags: `v0.1.0-baseline` [M0], `v0.2.0-m1-data-foundation` [M1], `v0.3.0-m2-ml-baseline` [M2 Attempt 1], `v0.4.0-m2-terramind-eval` [M2 Attempt 2], `v0.5.0-m3-system2-reasoning` [M3], `v0.6.0-m4-physical-simulation` [M4], `v1.0.0-agri-terramind` [M5 / Complete Research Prototype]).
 - **Public Contribution Fork:** `sathwikio/terramind` (separate local clone; open upstream PR `IBM/terramind#54` for multitemporal crop notebook normalization; push guards enabled — do not touch unless explicitly instructed).
 - **Implemented Code & Tests (`93%` Python coverage, `71` passing Python tests + `4` passing Vitest frontend tests, `0` warnings, CI green on `main`, `feat/*`, `fix/*`, `docs/*` with `quality` + `frontend` jobs):**
   - `src/agri_terramind/eval/{metrics.py,boundary.py,leakage.py}` — confusion-matrix mIoU/Macro F1/precision/recall/accuracy (`ignore_index=19` Void exclusion), 4-connected crop boundary accuracy (`BF1`, `BIoU`, `boundary_density_ratio`), bootstrap 95% CIs, and native-CRS spatial leakage audit.
@@ -61,7 +61,7 @@ Both human contributors and AI coding agents work under `CONTRIBUTING.md`, `CODE
 
 ## 2. Git Remotes & Branch Safety
 
-- **Primary research repo (`sathwikio/agri-terramind`):** All project commits push only to `origin` (`sathwikio/agri-terramind`).
+- **Primary research repo (`sathwikio/terradune`):** All project commits push only to `origin` (`sathwikio/terradune`).
 - **Public contribution fork (`sathwikio/terramind`):** Maintained in a separate local clone (`~/projects/terramind`). `upstream` (`IBM/terramind`) is strictly read-only. Public pushes to `sathwikio/terramind` and upstream PRs require explicit human approval.
 - Never force-push `main` or protected branches. Never merge unrelated research history into the upstream contribution fork.
 

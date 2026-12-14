@@ -2,7 +2,7 @@
 
 ## Our Pledge
 
-We as contributors and maintainers of **Agri-TerraMind** pledge to make participation in this open-source scientific project a harassment-free, constructive, and welcoming experience for everyone, regardless of background, identity, experience level, or discipline.
+We as contributors and maintainers of **TerraDune** pledge to make participation in this open-source scientific project a harassment-free, constructive, and welcoming experience for everyone, regardless of background, identity, experience level, or discipline.
 
 ## Our Standards
 

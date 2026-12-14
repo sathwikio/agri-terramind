@@ -2,7 +2,7 @@
 
 ## Design Principle
 
-`agri-terramind` consumes upstream foundation models (`IBM/terramind`, `torchgeo/terratorch`) through their official Python/registry interfaces rather than vendoring model weights or duplicating backbone implementations. Scientific measurements, AI-generated estimates, and physical simulation outputs are strictly separated data layers.
+`TerraDune` consumes upstream foundation models (`IBM/terramind`, `torchgeo/terratorch`) through their official Python/registry interfaces rather than vendoring model weights or duplicating backbone implementations. Scientific measurements, AI-generated estimates, and physical simulation outputs are strictly separated data layers.
 
 ---
 

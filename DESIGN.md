@@ -1,6 +1,6 @@
 # M5 Design Baseline (`DESIGN.md`)
 
-Design specification for the **Agri-TerraMind Interactive 3D Agricultural Digital Twin** (`web/`). Informed by [NASA Worldview](docs/design/references/README.md#reference-01--nasa-worldview), [Copernicus Browser](docs/design/references/README.md#reference-02--copernicus-browser-copernicus-data-space-ecosystem), and [CesiumJS Terrain](docs/design/references/README.md#reference-03--cesiumjs-3d-terrain-visualization), while maintaining an original, restrained scientific workstation identity.
+Design specification for the **TerraDune Interactive 3D Agricultural Digital Twin** (`web/`). Informed by [NASA Worldview](docs/design/references/README.md#reference-01--nasa-worldview), [Copernicus Browser](docs/design/references/README.md#reference-02--copernicus-browser-copernicus-data-space-ecosystem), and [CesiumJS Terrain](docs/design/references/README.md#reference-03--cesiumjs-3d-terrain-visualization), while maintaining an original, restrained scientific workstation identity.
 
 ---
 
