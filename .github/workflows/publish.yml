@@ -1,0 +1,40 @@
+name: PyPI Trusted Publishing (disabled)
+
+on:
+  workflow_dispatch:
+    inputs:
+      authorize_publication:
+        description: Confirm that maintainers approved this PyPI publication
+        type: boolean
+        default: false
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: vars.TERRADUNE_ENABLE_PYPI == 'true' && inputs.authorize_publication && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv build && uvx twine check --strict dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: terradune-distributions
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: terradune-distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

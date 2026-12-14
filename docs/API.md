@@ -1,0 +1,93 @@
+# Public API inventory
+
+The 73 top-level exports are classified below for the proposed first public release.
+See the [versioning policy](VERSIONING.md) for the compatibility terms.
+The Python signatures and docstrings at the linked definitions specify arguments
+and return contracts.
+
+## Stable (42)
+
+- [__version__](../src/terradune/__init__.py)
+- [SENTINEL2_10BAND_SCHEMA](../src/terradune/contracts.py)
+- [DatasetProvenance](../src/terradune/contracts.py)
+- [BandSchema](../src/terradune/contracts.py)
+- [CropTaxonomy](../src/terradune/contracts.py)
+- [TimestepQuality](../src/terradune/data/cloud_screening.py)
+- [QualitySelectionResult](../src/terradune/data/cloud_screening.py)
+- [assess_pixel_quality](../src/terradune/data/cloud_screening.py)
+- [score_timesteps](../src/terradune/data/cloud_screening.py)
+- [select_quality_aware_timesteps](../src/terradune/data/cloud_screening.py)
+- [ChannelNormalizationStats](../src/terradune/features/spectral.py)
+- [scale_s2_reflectance](../src/terradune/features/spectral.py)
+- [compute_spectral_indices](../src/terradune/features/spectral.py)
+- [fit_channel_normalization](../src/terradune/features/spectral.py)
+- [apply_channel_normalization](../src/terradune/features/spectral.py)
+- [SegmentationSummary](../src/terradune/eval/metrics.py)
+- [compute_confusion_matrix](../src/terradune/eval/metrics.py)
+- [summarize_confusion_matrix](../src/terradune/eval/metrics.py)
+- [BoundaryMetrics](../src/terradune/eval/boundary.py)
+- [BootstrapCI](../src/terradune/eval/boundary.py)
+- [compute_boundary_metrics](../src/terradune/eval/boundary.py)
+- [bootstrap_patch_metric_ci](../src/terradune/eval/boundary.py)
+- [ProjectedBBox](../src/terradune/eval/leakage.py)
+- [LeakageReport](../src/terradune/eval/leakage.py)
+- [audit_split_leakage](../src/terradune/eval/leakage.py)
+- [ABSTAINED_CLASS_ID](../src/terradune/__init__.py)
+- [SpatialMetadata](../src/terradune/perception/contracts.py)
+- [TemporalMetadata](../src/terradune/perception/contracts.py)
+- [ModelLineage](../src/terradune/perception/contracts.py)
+- [System1InferenceOutput](../src/terradune/perception/contracts.py)
+- [EmpiricalCalibrationMetrics](../src/terradune/perception/calibration.py)
+- [compute_empirical_calibration](../src/terradune/perception/calibration.py)
+- [SpatialUnitRecord](../src/terradune/memory/contracts.py)
+- [ObservedMeasurementRecord](../src/terradune/memory/contracts.py)
+- [DerivedSpectralFeatureRecord](../src/terradune/memory/contracts.py)
+- [AIEstimatedPredictionRecord](../src/terradune/memory/contracts.py)
+- [SimulatedOutputRecord](../src/terradune/memory/contracts.py)
+- [EvidenceBundle](../src/terradune/reasoning/contracts.py)
+- [EvidenceDossier](../src/terradune/reasoning/contracts.py)
+- [MemoryEvidenceRetriever](../src/terradune/reasoning/retrieval.py)
+- [validate_claims](../src/terradune/reasoning/validator.py)
+- [project_to_wgs84](../src/terradune/simulation/weather.py)
+
+## Experimental (30)
+
+- [SatelliteObservationCube](../src/terradune/contracts.py)
+- [CropLabelMask](../src/terradune/contracts.py)
+- [WeatherTimeSeries](../src/terradune/contracts.py)
+- [load_geotiff_observation_cube](../src/terradune/data/geotiff.py)
+- [SegmentationModelAdapter](../src/terradune/models/adapters.py)
+- [CallableSegmentationAdapter](../src/terradune/models/adapters.py)
+- [TabularPixelModelAdapter](../src/terradune/models/adapters.py)
+- [register_model_adapter](../src/terradune/models/adapters.py)
+- [get_model_adapter](../src/terradune/models/adapters.py)
+- [list_model_adapters](../src/terradune/models/adapters.py)
+- [register_dataset_provenance](../src/terradune/models/adapters.py)
+- [get_dataset_provenance](../src/terradune/models/adapters.py)
+- [list_dataset_provenances](../src/terradune/models/adapters.py)
+- [RoutingConfig](../src/terradune/perception/router.py)
+- [RoutedPredictionRecord](../src/terradune/perception/router.py)
+- [DeterministicSystem1Router](../src/terradune/perception/router.py)
+- [SpatiotemporalMemoryStore](../src/terradune/memory/store.py)
+- [export_layer_geoparquet](../src/terradune/memory/io.py)
+- [UncertaintyAssessment](../src/terradune/reasoning/contracts.py)
+- [UncertaintyThresholds](../src/terradune/reasoning/uncertainty.py)
+- [assess_uncertainty](../src/terradune/reasoning/uncertainty.py)
+- [DeterministicAgriculturalReasoner](../src/terradune/reasoning/rules.py)
+- [DeterministicDossierRenderer](../src/terradune/reasoning/renderer.py)
+- [register_crs_projector](../src/terradune/simulation/weather.py)
+- [load_weather_csv](../src/terradune/simulation/weather.py)
+- [WeatherCacheBundle](../src/terradune/simulation/contracts.py)
+- [WofostScenarioSpec](../src/terradune/simulation/contracts.py)
+- [WofostSimulationResult](../src/terradune/simulation/contracts.py)
+- [run_wofost_scenario](../src/terradune/simulation/wofost_runner.py)
+- [export_twin_bundle](../src/terradune/twin/exporter.py)
+
+## Internal compatibility (1)
+
+- [PASTIS_M2_BENCHMARK_ID](../src/terradune/__init__.py)
+
+The example also uses the documented submodule export
+[ModelLineageReference](../src/terradune/memory/contracts.py) to register model
+lineage. Treat this companion type and the persisted DuckDB schema as experimental.
+Other submodule imports are implementation details unless documented explicitly.

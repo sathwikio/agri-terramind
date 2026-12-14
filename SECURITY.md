@@ -25,3 +25,13 @@ Reports are reviewed by the maintainer as promptly as possible, and confirmed is
 - **Untrusted Inputs:** Treat third-party notebooks, datasets, model weights/pickles, and external scripts as untrusted inputs; inspect code before executing and run heavy remote workloads in isolated ephemeral runtimes.
 - **Public Bundle Safety:** Static browser bundles (`web/public/data/`) are verified via SHA-256 manifests and exclude ground-truth labels, credentials, and local filesystem paths.
 - **CI Least Privilege:** GitHub Actions workflows enforce `permissions: { contents: read }` and run offline unit/integration suites without repository secrets.
+
+
+## Library and artifact reports
+
+Report package, workflow, and dependency vulnerabilities through the private
+reporting route above. Include the source commit, package version, optional
+extras, operating system, and dependency version where known. Share only
+redistributable or generated reproductions. Scientific limitations and data
+quality findings can be discussed in an issue with appropriately shareable
+evidence.

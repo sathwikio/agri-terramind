@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased | Python library preparation
+
+- Validate GeoTIFF alignment, projected units, band descriptions and masks
+  before admitting inputs to an observation cube.
+- Normalize CRS failures across environments and validate coordinate inputs.
+  Tighten historical PASTIS context to canonical metadata and compatible tiles.
+- Package the compact archival fixtures used by the test suite and add Linux
+  CI for Python 3.11–3.13, installed-wheel smoke tests and exact coverage.
+- Document the API and add standalone synthetic workflows including a
+  geographically referenced twin and WOFOST run.
+- Stage a disabled Trusted Publishing workflow for independent review.
+
+
 All notable releases of **TerraDune** are documented in this file based on actual verified Git release tags and archived experiment manifests (`experiments/exp001`–`exp007`).
 
 ---

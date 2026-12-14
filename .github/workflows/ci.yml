@@ -12,19 +12,85 @@ permissions:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
         with:
-          python-version: "3.11"
-      - name: Install package, dev, and optional simulation dependencies
-        run: uv sync --extra dev --extra sim
-      - name: Lint (ruff)
-        run: uv run ruff check src tests
-      - name: Type check (mypy)
-        run: uv run mypy src/terradune src/agri_terramind
-      - name: Unit & integration tests with coverage (pytest)
-        run: uv run pytest --cov=src/terradune --cov-report=term-missing
+          python-version: ${{ matrix.python }}
+      - name: Install development, geospatial, and simulation dependencies
+        run: uv sync --locked --extra dev --extra geo --extra sim
+      - name: Lint
+        run: uv run --no-sync ruff check src tests examples
+      - name: Type check
+        run: uv run --no-sync mypy src/terradune src/agri_terramind
+      - name: Full regression suite and exact coverage gate
+        run: |
+          uv run --no-sync pytest --cov=src/terradune --cov-report=term-missing --cov-report=json
+          uv run --no-sync python - <<'PY'
+          import json
+          from pathlib import Path
+
+          totals = json.loads(Path("coverage.json").read_text())["totals"]
+          covered, statements = totals["covered_lines"], totals["num_statements"]
+          if covered * 100 < statements * 93:
+              raise SystemExit(f"{covered}/{statements} statements covered, below 93.00%")
+          PY
+
+  packaging:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Build source distribution and wheel
+        run: |
+          uv build --out-dir "$RUNNER_TEMP/dist"
+          uvx twine check --strict "$RUNNER_TEMP"/dist/*
+          find "$RUNNER_TEMP/dist" -type f -size +511999c -print | tee "$RUNNER_TEMP/oversize"
+          test ! -s "$RUNNER_TEMP/oversize"
+      - name: Verify installed wheels outside the checkout
+        run: |
+          work="$RUNNER_TEMP/installed"
+          wheel=$(find "$RUNNER_TEMP/dist" -name '*.whl')
+          mkdir -p "$work"
+          cp examples/synthetic_field/field.py "$work/"
+          cd "$work"
+          for config in base geo sim combined; do
+            extras=""
+            args=()
+            case "$config" in
+              geo) extras="[geo]"; args=(--geo) ;;
+              sim) extras="[sim]"; args=(--sim) ;;
+              combined) extras="[geo,sim]"; args=(--geo --sim --twin) ;;
+            esac
+            uv venv --python "${{ matrix.python }}" "$config"
+            uv pip install --python "$config/bin/python" "$wheel$extras"
+            if [[ "$config" == combined ]]; then
+              uv pip install --python "$config/bin/python" lightgbm==4.6.0
+            fi
+            uv pip check --python "$config/bin/python"
+            "$config/bin/python" -I -c 'import terradune; assert "site-packages" in terradune.__file__'
+            "$config/bin/python" -I field.py "$config-output" "${args[@]}"
+          done
+      - name: Test the extracted source distribution
+        run: |
+          mkdir "$RUNNER_TEMP/sdist"
+          tar -xzf "$RUNNER_TEMP"/dist/*.tar.gz -C "$RUNNER_TEMP/sdist"
+          cd "$RUNNER_TEMP"/sdist/terradune-*
+          uv build --wheel --out-dir "$RUNNER_TEMP/rebuilt"
+          uv venv --python "${{ matrix.python }}"
+          rebuilt=$(find "$RUNNER_TEMP/rebuilt" -name '*.whl')
+          uv pip install "$rebuilt[geo,sim,dev]"
+          .venv/bin/python -m pytest tests --tb=short
 
   frontend:
     runs-on: ubuntu-latest

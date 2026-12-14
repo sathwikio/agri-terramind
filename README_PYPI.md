@@ -26,6 +26,19 @@ Install with optional WOFOST 7.2 / PCSE physical crop simulation support:
 pip install "terradune[sim]"
 ```
 
+## Installed-wheel workflows
+
+The base examples use generated inputs. Use `[geo]` for
+GeoTIFF ingestion and extra coordinate systems, and `[sim]` for WOFOST.
+The research-script `[remote]` extra is a legacy dependency set.
+
+- [Quickstart](https://github.com/sathwikio/terradune/blob/feature/pypi-release/docs/QUICKSTART.md)
+- [API inventory](https://github.com/sathwikio/terradune/blob/feature/pypi-release/docs/API.md)
+- [Dataset extension guide](https://github.com/sathwikio/terradune/blob/feature/pypi-release/docs/DATASET_EXTENSION.md)
+- [Model adapter guide](https://github.com/sathwikio/terradune/blob/feature/pypi-release/docs/MODEL_ADAPTERS.md)
+- [Scientific limitations](https://github.com/sathwikio/terradune/blob/feature/pypi-release/docs/SCIENTIFIC_LIMITATIONS.md)
+- [Versioning policy](https://github.com/sathwikio/terradune/blob/feature/pypi-release/docs/VERSIONING.md)
+
 ## Quickstart (Region-Independent)
 
 ```python

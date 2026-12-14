@@ -49,3 +49,16 @@ Contributions that touch models, data pipelines, DuckDB memory, System 2 reasoni
 - Both human and AI-assisted contributors must follow this guide, [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [SECURITY.md](SECURITY.md), and the detailed agent governance rules in [AGENTS.md](AGENTS.md).
 - All AI-assisted edits must be reviewed, verified against actual local test and runtime outputs, and owned by a human contributor before submission.
 - Upstream contributions to `IBM/terramind` or `torchgeo/terratorch` are developed in separate upstream fork branches and follow the target repository's contribution and disclosure policies.
+
+
+## Library verification
+
+Install `uv sync --locked --extra dev --extra geo --extra sim`. Run
+`uv run --no-sync ruff check src tests examples`,
+`uv run --no-sync mypy src/terradune src/agri_terramind`, and
+`uv run --no-sync pytest --cov=src/terradune --cov-report=term-missing`.
+CI uses statement counts to enforce 93.00% coverage before rounding.
+Exercise affected extras with the installed-wheel quickstart. Preserve
+archived scientific records and describe synthetic inputs in test reports.
+
+See [versioning](docs/VERSIONING.md) and the [release checklist](docs/RELEASE_CHECKLIST.md).
