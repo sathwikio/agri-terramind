@@ -22,6 +22,7 @@ from terradune.reasoning.uncertainty import (
     HISTORICAL_M2_LORO_BY_TILE,
     UncertaintyThresholds,
     assess_uncertainty,
+    build_pastis_m2_benchmark_context,
 )
 from terradune.reasoning.validator import validate_claims
 
@@ -43,5 +44,6 @@ __all__ = [
     "UncertaintyThresholds",
     "UnsupportedDiagnosticDomain",
     "assess_uncertainty",
+    "build_pastis_m2_benchmark_context",
     "validate_claims",
 ]

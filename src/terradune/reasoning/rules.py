@@ -171,11 +171,16 @@ class DeterministicAgriculturalReasoner:
                     )
                 )
             else:
+                active_names = (
+                    self._thresholds.class_names
+                    if self._thresholds.class_names is not None
+                    else PASTIS_SUPERVISED_CLASS_NAMES
+                )
                 top_parts = []
                 for cid, cnt in accepted_pairs[:3]:
                     cname = (
-                        PASTIS_SUPERVISED_CLASS_NAMES[cid]
-                        if 0 <= cid < len(PASTIS_SUPERVISED_CLASS_NAMES)
+                        active_names[cid]
+                        if 0 <= cid < len(active_names)
                         else f"class_{cid}"
                     )
                     top_parts.append(f"{cname} ({100.0 * cnt / total_acc:.1f}% of accepted)")

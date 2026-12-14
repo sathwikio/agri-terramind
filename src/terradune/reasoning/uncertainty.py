@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from terradune.data.pastis import PASTIS_SUPERVISED_CLASS_NAMES
+from terradune.data.pastis import PASTIS_NATIVE_CRS, PASTIS_SUPERVISED_CLASS_NAMES
 from terradune.perception.router import ABSTAINED_CLASS_ID
 from terradune.reasoning.contracts import (
     DecisionStatus,
@@ -39,6 +40,21 @@ HISTORICAL_M2_LORO_BY_TILE: dict[str, dict[str, Any]] = {
 }
 
 
+def build_pastis_m2_benchmark_context(tile: str) -> dict[str, Any]:
+    """Build explicit historical M2 LORO benchmark context for French PASTIS study tiles."""
+    return {
+        "status": "contextual_historical_m2_only",
+        "m3_regional_generalization": "unevaluated_no_fold_specific_loro_checkpoints",
+        "tile": tile,
+        "tile_m2_loro_reference": HISTORICAL_M2_LORO_BY_TILE.get(tile, {"note": "unseen_tile"}),
+        "aggregate_m2_loro_miou": {"exp004_lightgbm": 0.2167, "exp005_terramind": 0.2171},
+    }
+
+
+def _is_pastis_provenance(tile: str, native_crs: str) -> bool:
+    return native_crs.strip().upper() == PASTIS_NATIVE_CRS and tile in HISTORICAL_M2_LORO_BY_TILE
+
+
 @dataclass(frozen=True)
 class UncertaintyThresholds:
     """Deterministic thresholds for abstention, cloud, displacement, and rare-class warnings."""
@@ -53,6 +69,9 @@ class UncertaintyThresholds:
         "Mixed cereal",
         "Potatoes",
     )
+    class_names: tuple[str, ...] | None = None
+    regional_benchmark_context: Mapping[str, Any] | None = None
+    include_pastis_historical_context: bool | None = None
 
 
 def assess_uncertainty(
@@ -62,6 +81,7 @@ def assess_uncertainty(
     """Evaluate uncertainty, abstention, data quality warnings, and regional shift context."""
     th = thresholds or UncertaintyThresholds()
     tile = str(bundle.unit["tile"])
+    native_crs = str(bundle.unit.get("native_crs", ""))
     boundary_source = str(bundle.unit["boundary_source"])
 
     cloud_warnings: list[str] = []
@@ -100,18 +120,39 @@ def assess_uncertainty(
                 f"{obs['observation_id']} ({dt})."
             )
 
-    loro_ctx = {
-        "status": "contextual_historical_m2_only",
-        "m3_regional_generalization": "unevaluated_no_fold_specific_loro_checkpoints",
-        "tile": tile,
-        "tile_m2_loro_reference": HISTORICAL_M2_LORO_BY_TILE.get(tile, {"note": "unseen_tile"}),
-        "aggregate_m2_loro_miou": {"exp004_lightgbm": 0.2167, "exp005_terramind": 0.2171},
-    }
-
-    cal_note = (
-        "Raw model probabilities (mean_max_probability) are NOT calibrated certainty; empirical "
-        "calibration (Val Fold 4 ECE=0.0633 for uncertainty_gated_fusion) is evaluated separately."
+    is_pastis = _is_pastis_provenance(tile, native_crs)
+    use_pastis_ctx = (
+        th.include_pastis_historical_context
+        if th.include_pastis_historical_context is not None
+        else is_pastis
     )
+    if th.regional_benchmark_context is not None:
+        loro_ctx: dict[str, Any] = dict(th.regional_benchmark_context)
+    elif use_pastis_ctx:
+        loro_ctx = build_pastis_m2_benchmark_context(tile)
+    else:
+        loro_ctx = {
+            "status": "not_configured",
+            "tile": tile,
+            "native_crs": native_crs,
+            "note": (
+                "No regional cross-validation benchmark context is configured for this study area. "
+                "Provide regional_benchmark_context in UncertaintyThresholds to attach "
+                "study-specific regional evaluation evidence."
+            ),
+        }
+
+    if use_pastis_ctx and th.regional_benchmark_context is None:
+        cal_note = (
+            "Raw model probabilities (mean_max_probability) are NOT calibrated certainty; "
+            "empirical calibration (Val Fold 4 ECE=0.0633 for uncertainty_gated_fusion) "
+            "is evaluated separately."
+        )
+    else:
+        cal_note = (
+            "Raw model probabilities (mean_max_probability) are NOT calibrated certainty; "
+            "empirical calibration (e.g., ECE) must be evaluated separately on a held-out split."
+        )
     ci_note = (
         "Aggregate bootstrap confidence intervals characterize patch-set metric dispersion and "
         "must NOT be interpreted as individual pixel or parcel prediction confidence."
@@ -150,13 +191,18 @@ def assess_uncertainty(
     }
     total_accepted = sum(accepted_non_abstained.values())
 
+    active_class_names: tuple[str, ...] = (
+        th.class_names
+        if th.class_names is not None
+        else (PASTIS_SUPERVISED_CLASS_NAMES if use_pastis_ctx else ())
+    )
     for cid, cnt in sorted(accepted_non_abstained.items()):
-        if 0 <= cid < len(PASTIS_SUPERVISED_CLASS_NAMES):
-            cname = PASTIS_SUPERVISED_CLASS_NAMES[cid]
+        if 0 <= cid < len(active_class_names):
+            cname = active_class_names[cid]
             if cname in th.rare_class_names:
                 rare_cautions.append(
                     f"Rare class '{cname}' predicted on {cnt} accepted pixels; low historical "
-                    f"reliability on 60-patch M2 training subset."
+                    f"reliability on small training sample."
                 )
 
     status: DecisionStatus
