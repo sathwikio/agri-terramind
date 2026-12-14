@@ -14,13 +14,15 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from numpy.typing import NDArray
 
 from terradune.perception.contracts import SpatialMetadata, TemporalMetadata
-from terradune.simulation.contracts import WeatherCacheBundle, WeatherRecord
+
+if TYPE_CHECKING:
+    from terradune.simulation.contracts import WeatherCacheBundle, WeatherRecord
 
 PASTIS_M2_BENCHMARK_ID = "pastis_france_2018_2019_m2"
 
@@ -264,6 +266,8 @@ class WeatherTimeSeries:
         variable_spatial_resolutions: Mapping[str, str] | None = None,
     ) -> WeatherCacheBundle:
         """Convert to a ``WeatherCacheBundle`` compatible with ``run_wofost_scenario``."""
+        from terradune.simulation.contracts import WeatherCacheBundle
+
         days = [r.day for r in self.records]
         return WeatherCacheBundle(
             patch_id=patch_id,

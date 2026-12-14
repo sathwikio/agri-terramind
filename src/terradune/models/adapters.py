@@ -165,13 +165,14 @@ class TabularPixelModelAdapter:
         return self._lineage
 
     def predict_cube(self, cube: SatelliteObservationCube) -> System1InferenceOutput:
-        feats, _ = extract_multitemporal_pixel_features(
+        feats_hwf, _ = extract_multitemporal_pixel_features(
             cube.data,
             norm_stats=self._norm_stats,
             reflectance_scale=cube.band_schema.scale_factor,
         )
-        n_pixels = feats.shape[0]
         h, w = cube.spatial.shape_hw
+        feats = feats_hwf.reshape(h * w, -1)
+        n_pixels = feats.shape[0]
         num_classes = self._taxonomy.num_classes
 
         fitted_classes_raw = getattr(self._estimator, "classes_", None)

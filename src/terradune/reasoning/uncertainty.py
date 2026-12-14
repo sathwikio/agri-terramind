@@ -213,7 +213,7 @@ def assess_uncertainty(
         else (
             th.class_names
             if th.class_names is not None
-            else (PASTIS_SUPERVISED_CLASS_NAMES if use_pastis_ctx else ())
+            else PASTIS_SUPERVISED_CLASS_NAMES
         )
     )
     for cid, cnt in sorted(accepted_non_abstained.items()):
