@@ -30,6 +30,32 @@ class SpatialMetadata:
     fold: int | None = None
 
     def __post_init__(self) -> None:
+        if isinstance(self.patch_id, bool) or not isinstance(self.patch_id, int):
+            raise TypeError(f"patch_id must be an int, got {type(self.patch_id).__name__}")
+        if not isinstance(self.tile, str) or not self.tile.strip():
+            raise ValueError(f"tile must be a non-empty string, got {self.tile!r}")
+        if not isinstance(self.native_crs, str) or not self.native_crs.strip():
+            raise ValueError(f"native_crs must be a non-empty CRS string, got {self.native_crs!r}")
+        crs_norm = self.native_crs.strip().upper()
+        if crs_norm.startswith("EPSG:"):
+            epsg_suffix = crs_norm.split(":", 1)[1]
+            if not epsg_suffix.isdigit() or int(epsg_suffix) <= 0:
+                raise ValueError(
+                    f"Invalid EPSG code in native_crs={self.native_crs!r}; "
+                    f"expected format 'EPSG:<positive_int>'"
+                )
+        if self.utm_epsg is not None:
+            if isinstance(self.utm_epsg, bool) or not isinstance(self.utm_epsg, int):
+                raise TypeError(
+                    f"utm_epsg must be an integer EPSG code (e.g., 32614) or None, "
+                    f"got {type(self.utm_epsg).__name__} ({self.utm_epsg!r})"
+                )
+            if self.utm_epsg <= 0:
+                raise ValueError(f"utm_epsg must be a positive EPSG integer, got {self.utm_epsg}")
+        if self.fold is not None and (
+            isinstance(self.fold, bool) or not isinstance(self.fold, int)
+        ):
+            raise TypeError(f"fold must be an int or None, got {type(self.fold).__name__}")
         if self.resolution_m <= 0.0 or not math.isfinite(self.resolution_m):
             raise ValueError(f"resolution_m must be finite and positive, got {self.resolution_m}")
         if self.shape_hw[0] <= 0 or self.shape_hw[1] <= 0:

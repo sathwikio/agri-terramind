@@ -8,6 +8,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from terradune._optional import require_optional_module
 from terradune.models.terramind_config import export_checkpoint_bundle
 from terradune.perception.lineage import verify_bundle_integrity
 from terradune.simulation.contracts import WeatherCacheBundle, WeatherRecord
@@ -86,7 +87,12 @@ def fetch_and_cache_nasa_power_weather(
     end_date: str = "2019-12-31",
 ) -> tuple[WeatherCacheBundle, dict[str, Any]]:
     """Fetch historical NASA POWER daily weather via PCSE and archive with SHA-256 manifest."""
-    from pcse.input import NASAPowerWeatherDataProvider
+    pcse_input = require_optional_module(
+        "pcse.input",
+        extra="sim",
+        feature="NASA POWER weather fetching (fetch_and_cache_nasa_power_weather)",
+    )
+    NASAPowerWeatherDataProvider = pcse_input.NASAPowerWeatherDataProvider
 
     provider = NASAPowerWeatherDataProvider(latitude=latitude, longitude=longitude)
     d0 = date.fromisoformat(start_date)
@@ -198,7 +204,13 @@ def load_verified_weather_cache(cache_dir: Path) -> WeatherCacheBundle:
 
 def build_pcse_weather_provider(bundle: WeatherCacheBundle) -> Any:
     """Build an offline PCSE WeatherDataProvider directly from a verified WeatherCacheBundle."""
-    from pcse.base import WeatherDataContainer, WeatherDataProvider
+    pcse_base = require_optional_module(
+        "pcse.base",
+        extra="sim",
+        feature="PCSE weather provider construction (build_pcse_weather_provider)",
+    )
+    WeatherDataContainer = pcse_base.WeatherDataContainer
+    WeatherDataProvider = pcse_base.WeatherDataProvider
 
     wdp = WeatherDataProvider()
     wdp.latitude = bundle.latitude

@@ -10,6 +10,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
+from terradune._optional import require_optional_module
 from terradune.data.pastis import compute_sha256
 from terradune.memory.contracts import ArtifactReference, compute_evidence_id
 from terradune.memory.store import SpatiotemporalMemoryStore
@@ -205,10 +206,31 @@ def run_wofost_scenario(
     available_at: str | None = None,
 ) -> WofostSimulationResult:
     """Execute a single deterministic WOFOST 7.2 scenario using offline cached weather."""
-    import pcse
-    from pcse.base import ParameterProvider
-    from pcse.input import WOFOST72SiteDataProvider, YAMLCropDataProvider
-    from pcse.models import Wofost72_PP, Wofost72_WLP_CWB
+    pcse = require_optional_module(
+        "pcse",
+        extra="sim",
+        feature="WOFOST 7.2 crop simulation (run_wofost_scenario)",
+    )
+    pcse_base = require_optional_module(
+        "pcse.base",
+        extra="sim",
+        feature="WOFOST 7.2 crop simulation (run_wofost_scenario)",
+    )
+    pcse_input = require_optional_module(
+        "pcse.input",
+        extra="sim",
+        feature="WOFOST 7.2 crop simulation (run_wofost_scenario)",
+    )
+    pcse_models = require_optional_module(
+        "pcse.models",
+        extra="sim",
+        feature="WOFOST 7.2 crop simulation (run_wofost_scenario)",
+    )
+    ParameterProvider = pcse_base.ParameterProvider
+    WOFOST72SiteDataProvider = pcse_input.WOFOST72SiteDataProvider
+    YAMLCropDataProvider = pcse_input.YAMLCropDataProvider
+    Wofost72_PP = pcse_models.Wofost72_PP
+    Wofost72_WLP_CWB = pcse_models.Wofost72_WLP_CWB
 
     weather_bundle.validate_completeness(spec.campaign_start_date, forcing_observation_cutoff_date)
     wdp = build_pcse_weather_provider(weather_bundle)
