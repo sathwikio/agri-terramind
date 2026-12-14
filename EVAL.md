@@ -200,7 +200,7 @@
 
 ---
 
-## 3. Automated Test Suite & Coverage Status (`feat/m5-interactive-3d-digital-twin`)
+## 3. Automated Test Suite & Coverage Status (`v1.0.0-agri-terramind`)
 - **Python Test Suite:** `71` passing tests (`69` M0–M4 tests + `2` offline M5 static exporter & zero-GT-leakage tests in `tests/test_m5_twin_exporter.py`, executed in CI with `--extra dev --extra sim`) at **93% coverage** of `src/agri_terramind/`, `0` warnings, `ruff` & `mypy` green.
 - **Frontend Test Suite (`web/`):** `4` passing `vitest` scientific-guard tests (`web/src/guards.test.ts`), `tsc --noEmit` PASS, `vite build` PASS.
 - **Live remote release verification (Colab free CPU):** Confirmed 202-file Bronze reuse (`17.76 s`), zero-warning cloud screening with partial-band `-10000` nodata handling, 10-stage atomic checkpoint execution (`3,825.77 s`) and full verified SHA-256 resume (`33.21 s`).

@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "agri-terramind"
-version = "0.1.0"
-description = "Agricultural geospatial intelligence platform built on IBM/ESA TerraMind"
+version = "1.0.0"
+description = "Evidence-grounded agricultural digital twin research prototype built on IBM/ESA TerraMind"
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.11"

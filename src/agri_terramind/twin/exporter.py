@@ -463,7 +463,7 @@ def export_m5_twin_bundle(
 
     twin_index = {
         "schema_version": 1,
-        "release_backend": "v0.6.0-m4-physical-simulation",
+        "release_backend": "v1.0.0-agri-terramind",
         "generated_utc": datetime.now(UTC).isoformat(),
         "default_unit_id": "patch_40393",
         "ground_truth_excluded": True,

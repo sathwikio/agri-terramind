@@ -17,7 +17,7 @@
 | **4. System 1 Routing & Persistent Spatiotemporal Memory (`perception/`, `memory/`)** | Unified dual-model contracts, Val-derived `uncertainty_gated_fusion` routing (`ABSTAINED_CLASS_ID=255`), and DuckDB spatiotemporal memory strictly separating `observed`, `observed_derived`, `ai_estimated`, and schema-ready `simulated` layers | **Implemented (`M3.1–M3.2`)** |
 | **5. Deterministic System 2 Agricultural Reasoning (`reasoning/`)** | Evidence retrieval, uncertainty/abstention assessment, deterministic rules (including cited `simulated_output` summaries, potential vs. water-limited & sensitivity comparisons), claim-to-evidence validation (`100%` citation traceability), and provider-neutral LLM hook (unconnected) | **Implemented (`M3.3–M4.2`, `exp006–exp007`)** |
 | **6. Physical Simulation Engine (`simulation/`)** | Optional `pcse==6.1.1` (WOFOST 7.2 `Wofost72_PP` / `Wofost72_WLP_CWB`) adapter with offline SHA-256 NASA POWER cache, verified water-balance closure residuals (`|res| < 1e-6 cm`), DuckDB `simulated_outputs` + daily trajectory JSON persistence (`ADR-0010`) — never replaced by LLM text generation | **Implemented (`M4.1–M4.2`, `exp007`)** |
-| **7. Interactive 3D Scientific Visualization** | Terrain and weather-style interactive 3D visualization of fields, topography, hydrology, and temporal crop evolution | **Planned (M5)** |
+| **7. Interactive 3D Scientific Visualization (`twin/`, `web/`)** | Deterministic SHA-256 static bundle exporter (`ground_truth_excluded=True`) + `Vite + React 19 + TypeScript + MapLibre GL JS 5` dual-mode (`Explorer` / `Research`) 3D digital twin over continuous Esri World Imagery & AWS Terrarium DEM (`DESIGN.md`) | **Complete (`v1.0.0-agri-terramind`)** |
 
 ---
 

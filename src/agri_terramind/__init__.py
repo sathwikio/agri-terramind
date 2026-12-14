@@ -1,3 +1,3 @@
-"""Agricultural geospatial intelligence platform built on IBM/ESA TerraMind."""
+"""Evidence-grounded agricultural digital twin research prototype built on IBM/ESA TerraMind."""
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"
