@@ -15,6 +15,16 @@ Domain-specific subpackages remain available under ``terradune.<subpackage>``.
 
 from __future__ import annotations
 
+from terradune.contracts import (
+    PASTIS_M2_BENCHMARK_ID,
+    SENTINEL2_10BAND_SCHEMA,
+    BandSchema,
+    CropLabelMask,
+    CropTaxonomy,
+    DatasetProvenance,
+    SatelliteObservationCube,
+    WeatherTimeSeries,
+)
 from terradune.data.cloud_screening import (
     QualitySelectionResult,
     TimestepQuality,
@@ -50,6 +60,17 @@ from terradune.memory.contracts import (
 )
 from terradune.memory.io import export_layer_geoparquet
 from terradune.memory.store import SpatiotemporalMemoryStore
+from terradune.models.adapters import (
+    CallableSegmentationAdapter,
+    SegmentationModelAdapter,
+    TabularPixelModelAdapter,
+    get_dataset_provenance,
+    get_model_adapter,
+    list_dataset_provenances,
+    list_model_adapters,
+    register_dataset_provenance,
+    register_model_adapter,
+)
 from terradune.perception.calibration import (
     EmpiricalCalibrationMetrics,
     compute_empirical_calibration,
@@ -81,12 +102,22 @@ from terradune.simulation.contracts import (
     WofostScenarioSpec,
     WofostSimulationResult,
 )
+from terradune.simulation.weather import project_to_wgs84, register_crs_projector
 from terradune.simulation.wofost_runner import run_wofost_scenario
 
 __version__ = "1.0.0"
 
 __all__ = [
     "__version__",
+    # Dataset provenance & reusable input contracts
+    "PASTIS_M2_BENCHMARK_ID",
+    "SENTINEL2_10BAND_SCHEMA",
+    "DatasetProvenance",
+    "BandSchema",
+    "CropTaxonomy",
+    "SatelliteObservationCube",
+    "CropLabelMask",
+    "WeatherTimeSeries",
     # Observation quality & spectral features
     "TimestepQuality",
     "QualitySelectionResult",
@@ -109,6 +140,16 @@ __all__ = [
     "ProjectedBBox",
     "LeakageReport",
     "audit_split_leakage",
+    # Model-independent adapters & registries
+    "SegmentationModelAdapter",
+    "CallableSegmentationAdapter",
+    "TabularPixelModelAdapter",
+    "register_model_adapter",
+    "get_model_adapter",
+    "list_model_adapters",
+    "register_dataset_provenance",
+    "get_dataset_provenance",
+    "list_dataset_provenances",
     # System 1 perception, routing & calibration
     "ABSTAINED_CLASS_ID",
     "SpatialMetadata",
@@ -138,7 +179,9 @@ __all__ = [
     "DeterministicAgriculturalReasoner",
     "validate_claims",
     "DeterministicDossierRenderer",
-    # Physical simulation (optional [sim] extra)
+    # Physical simulation & CRS projection (optional [sim] extra for WOFOST)
+    "project_to_wgs84",
+    "register_crs_projector",
     "WeatherCacheBundle",
     "WofostScenarioSpec",
     "WofostSimulationResult",

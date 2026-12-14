@@ -12,7 +12,7 @@ from numpy.typing import NDArray
 from terradune.data.pastis import PASTIS_SUPERVISED_CLASS_NAMES
 
 ProvenanceLayer = Literal["observed", "ai_estimated", "simulated"]
-ModelFamily = Literal["lightgbm", "terramind"]
+ModelFamily = str
 
 
 @dataclass(frozen=True)

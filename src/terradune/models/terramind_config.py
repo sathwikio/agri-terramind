@@ -50,13 +50,14 @@ class TerraMindExperimentConfig:
     n_timesteps: int = 6
     num_classes: int = 19
     ignore_index: int = PASTIS_VOID_CLASS
+    band_names: tuple[str, ...] = PASTIS_BAND_NAMES_TERRAMIND
     seed: int = 42
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "name": self.name,
             "backbone_name": self.backbone_name,
-            "backbone_bands": {"S2L2A": list(PASTIS_BAND_NAMES_TERRAMIND)},
+            "backbone_bands": {"S2L2A": list(self.band_names)},
             "freeze_backbone": self.freeze_backbone,
             "unfreeze_last_n_blocks": self.unfreeze_last_n_blocks,
             "class_weight_mode": self.class_weight_mode,
