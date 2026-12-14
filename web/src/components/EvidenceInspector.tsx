@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { summarizeSettledEvidence } from "../guards";
 import type { CutoffMode, EvidenceDossier, TwinIndex, TwinUnit, ViewMode } from "../types";
 
 interface EvidenceInspectorProps {
@@ -9,6 +10,7 @@ interface EvidenceInspectorProps {
   index: TwinIndex;
   unit: TwinUnit;
   dossier: EvidenceDossier | null;
+  dossierLoading: boolean;
   cutoffMode: CutoffMode;
   releaseBackend: string;
 }
@@ -24,14 +26,6 @@ function categoryMeta(cat: string): { dot: string; label: string; rejected?: boo
   return { dot: "var(--dot-drv)", label: "Derived" };
 }
 
-function humanDecisionStatus(status: string | undefined): string {
-  if (!status) return "Loading";
-  if (status === "accepted_with_caveats") return "Accepted with caveats";
-  if (status === "abstained") return "Abstained (high uncertainty)";
-  if (status === "insufficient_evidence") return "Insufficient evidence";
-  return status;
-}
-
 export function EvidenceInspector({
   open,
   onToggleOpen,
@@ -40,6 +34,7 @@ export function EvidenceInspector({
   index,
   unit,
   dossier,
+  dossierLoading,
   cutoffMode,
   releaseBackend,
 }: EvidenceInspectorProps) {
@@ -47,7 +42,13 @@ export function EvidenceInspector({
   const [tab, setTab] = useState<InspectorTab>("overview");
   const [selectedEvidenceId, setSelectedEvidenceId] = useState<string | null>(null);
 
+  // Clear selected citation when switching unit or cutoff so no stale citation card persists
+  useEffect(() => {
+    setSelectedEvidenceId(null);
+  }, [unit.unit_id, cutoffMode]);
+
   const isResearch = viewMode === "research";
+  const settled = summarizeSettledEvidence(unit, dossier, cutoffMode, dossierLoading);
 
   if (!open) {
     return (
@@ -77,9 +78,6 @@ export function EvidenceInspector({
   const ndviVals = obsFrames.map((f) => f.ndvi_mean).filter((v): v is number => v != null);
   const peakNdvi = ndviVals.length > 0 ? Math.max(...ndviVals) : null;
   const rejectedCount = dossier?.validation.rejected_hypotheses ?? 0;
-
-  // Extract top AI crop statement for headline finding
-  const aiClaim = dossier?.claims.find((c) => c.category === "ai_estimate");
 
   return (
     <aside className="inspector-panel" aria-label="Evidence Inspector">
@@ -111,18 +109,22 @@ export function EvidenceInspector({
             </p>
           </div>
 
-          {/* Separate statistics: Model Agreement vs. Unclassified/Abstained */}
+          {/* Separate statistics: strictly scoped to active historical cutoff */}
           <div className="stat-row">
             <div className="stat-item">
               <span className="stat-label">AI model agreement</span>
               <span className="stat-value">
-                {(unit.ai_layers.agreement_rate * 100).toFixed(1)}%
+                {settled.agreementRate != null
+                  ? `${(settled.agreementRate * 100).toFixed(1)}%`
+                  : "N/A (post-cutoff)"}
               </span>
             </div>
             <div className="stat-item">
               <span className="stat-label">Unclassified (abstained)</span>
               <span className="stat-value">
-                {(unit.ai_layers.abstention_rate * 100).toFixed(1)}%
+                {settled.abstentionRate != null
+                  ? `${(settled.abstentionRate * 100).toFixed(1)}%`
+                  : "N/A (post-cutoff)"}
               </span>
             </div>
           </div>
@@ -130,9 +132,10 @@ export function EvidenceInspector({
           <div className="finding-block">
             <p className="finding-sub">
               <span className="prov-dot" style={{ background: "var(--dot-ai)", marginRight: 6 }} />
-              <strong>AI crop estimate:</strong> LightGBM and TerraMind are compared at every 10 m
-              pixel. Hatched gray marks unclassified pixels where the system abstains rather than
-              guessing.
+              <strong>AI crop estimate:</strong>{" "}
+              {settled.hasAiEvidenceForCutoff
+                ? "LightGBM and TerraMind are compared at every 10 m pixel. Hatched gray marks unclassified pixels where the system abstains rather than guessing."
+                : `No AI crop classification existed by June 30, 2019 (full-season classification requires observations through ${settled.fullSeasonAiCutoffDate}).`}
             </p>
             <p className="finding-limit">
               <strong>Limit:</strong> Agreement between two AI models measures consistency, not
@@ -282,13 +285,12 @@ export function EvidenceInspector({
             {tab === "overview" && (
               <>
                 <div className="finding-block">
-                  <div className="finding-headline">{humanDecisionStatus(dossier?.decision_status)}</div>
-                  <p className="finding-sub">
-                    {aiClaim?.statement ?? "Loading System 1 & System 2 synthesis..."}
-                  </p>
+                  <div className="finding-headline">{settled.statusLabel}</div>
+                  <p className="finding-sub">{settled.primaryStatement}</p>
                   <p className="finding-limit">
-                    Model agreement measures LightGBM/TerraMind consistency, not ground-truth
-                    accuracy. M3 regional generalization (LORO): <strong>Unevaluated</strong>.
+                    {settled.hasAiEvidenceForCutoff
+                      ? "Model agreement measures LightGBM/TerraMind consistency, not ground-truth accuracy. M3 regional generalization (LORO): Unevaluated."
+                      : `Strict historical isolation active (${settled.activeCutoffLabel}): full-season AI classification (${settled.fullSeasonAiCutoffDate}) and WOFOST simulations (2019-12-31) are excluded from this view.`}
                   </p>
                 </div>
 
@@ -296,46 +298,60 @@ export function EvidenceInspector({
                   <div className="stat-item">
                     <span className="stat-label">Model agreement</span>
                     <span className="stat-value">
-                      {(unit.ai_layers.agreement_rate * 100).toFixed(1)}%
+                      {settled.agreementRate != null
+                        ? `${(settled.agreementRate * 100).toFixed(1)}%`
+                        : "N/A"}
                     </span>
                   </div>
                   <div className="stat-item">
                     <span className="stat-label">Abstained [255]</span>
                     <span className="stat-value">
-                      {(unit.ai_layers.abstention_rate * 100).toFixed(1)}%
+                      {settled.abstentionRate != null
+                        ? `${(settled.abstentionRate * 100).toFixed(1)}%`
+                        : "N/A"}
                     </span>
                   </div>
                   <div className="stat-item">
                     <span className="stat-label">Mean JSD</span>
                     <span className="stat-value">
-                      {unit.ai_layers.mean_js_divergence.toFixed(3)} nats
+                      {settled.meanJsd != null ? `${settled.meanJsd.toFixed(3)} nats` : "N/A"}
                     </span>
                   </div>
                   <div className="stat-item">
                     <span className="stat-label">Mean entropy</span>
                     <span className="stat-value">
-                      {unit.ai_layers.mean_predictive_entropy.toFixed(3)} nats
+                      {settled.meanEntropy != null
+                        ? `${settled.meanEntropy.toFixed(3)} nats`
+                        : "N/A"}
                     </span>
                   </div>
                 </div>
 
                 <div className="finding-block">
                   <p className="finding-sub">
-                    <strong>Temporal provenance:</strong> Obs cutoff{" "}
-                    <code>{unit.ai_layers.observation_cutoff_date}</code> · Available{" "}
-                    <code>{unit.ai_layers.available_at.slice(0, 10)}</code> · Backend{" "}
-                    <code>{releaseBackend}</code>
+                    <strong>Active view cutoff:</strong> <code>{settled.activeCutoffLabel}</code> ·
+                    Latest included S2 obs: <code>{settled.latestObservedDate ?? "None"}</code> ·
+                    Backend <code>{releaseBackend}</code>
                   </p>
                   <p className="finding-limit">
-                    <strong>Footprint ({unit.native_crs}):</strong> centroid{" "}
-                    <code>
-                      ({unit.epsg2154_centroid[0].toLocaleString()}, {unit.epsg2154_centroid[1].toLocaleString()})
-                    </code>{" "}
-                    → WGS84{" "}
-                    <code>
-                      ({unit.wgs84_centroid[1].toFixed(4)}°N, {unit.wgs84_centroid[0].toFixed(4)}°E)
-                    </code>
-                    . Official 1.28 km patch footprint (not parcel boundaries).
+                    {cutoffMode === "midseason_2019_06_30" ? (
+                      <>
+                        <strong>Excluded full-season artifacts:</strong> AI classification (
+                        <code>{settled.fullSeasonAiCutoffDate}</code>) and WOFOST 2019 (
+                        <code>2019-12-31</code>) are withheld under this cutoff.
+                      </>
+                    ) : (
+                      <>
+                        <strong>Full-season provenance:</strong> AI obs cutoff{" "}
+                        <code>{settled.fullSeasonAiCutoffDate}</code> · Footprint ({unit.native_crs}
+                        ) centroid{" "}
+                        <code>
+                          ({unit.epsg2154_centroid[0].toLocaleString()},{" "}
+                          {unit.epsg2154_centroid[1].toLocaleString()})
+                        </code>{" "}
+                        (official 1.28 km patch footprint, not parcel boundaries).
+                      </>
+                    )}
                   </p>
                 </div>
               </>

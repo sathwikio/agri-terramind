@@ -52,7 +52,7 @@ function formatHumanDate(iso: string): string {
   return d.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
-    year: "2-digit",
+    year: "numeric",
     timeZone: "UTC",
   });
 }
@@ -196,9 +196,9 @@ export function TimelineSimDrawer({
                     />
                     <span>{isResearch ? meta.researchLabel : meta.explorerLabel}</span>
                   </span>
-                  <span style={{ fontFamily: "var(--font-mono)", fontSize: 11 }}>
+                  <span style={{ fontFamily: "var(--font-mono)", fontSize: 10.5 }}>
                     {isResearch
-                      ? `${twso ? Math.round(twso).toLocaleString() : "-"} / ${
+                      ? `G ${twso ? Math.round(twso).toLocaleString() : "-"} · B ${
                           tagp ? Math.round(tagp).toLocaleString() : "-"
                         }`
                       : twso
@@ -210,7 +210,7 @@ export function TimelineSimDrawer({
             })}
             <div style={{ fontSize: 10.5, color: "var(--ink-muted)" }}>
               {isResearch
-                ? "Values: TWSO / Above-Ground Dry Biomass TAGP (kg/ha)"
+                ? "G = Grain (TWSO) · B = Above-Ground Dry Biomass (TAGP), kg/ha"
                 : "Simulated dry grain yield (metric tons / hectare)"}
             </div>
           </div>
@@ -232,17 +232,17 @@ export function TimelineSimDrawer({
                 <line x1="30" y1="154" x2="286" y2="154" stroke="#e2e8f0" />
                 <line x1="30" y1="83" x2="286" y2="83" stroke="#f1f5f9" strokeDasharray="3 2" />
                 {/* Left Y: LAI m2/m2 */}
-                <text x="2" y="16" fontSize="10" fill="#564e44" fontFamily="monospace">6.0</text>
-                <text x="2" y="86" fontSize="10" fill="#564e44" fontFamily="monospace">3.0</text>
-                <text x="10" y="156" fontSize="10" fill="#564e44" fontFamily="monospace">0</text>
+                <text x="2" y="16" fontSize="11" fill="#3f3830" fontFamily="monospace">6.0</text>
+                <text x="2" y="86" fontSize="11" fill="#3f3830" fontFamily="monospace">3.0</text>
+                <text x="10" y="156" fontSize="11" fill="#3f3830" fontFamily="monospace">0</text>
                 {/* Right Y: NDVI */}
-                <text x="290" y="16" fontSize="10" fill="#0f766e" fontFamily="monospace">0.9</text>
-                <text x="290" y="86" fontSize="10" fill="#0f766e" fontFamily="monospace">.45</text>
-                <text x="290" y="156" fontSize="10" fill="#0f766e" fontFamily="monospace">0.0</text>
+                <text x="289" y="16" fontSize="11" fill="#0f766e" fontFamily="monospace">0.9</text>
+                <text x="289" y="86" fontSize="11" fill="#0f766e" fontFamily="monospace">.45</text>
+                <text x="289" y="156" fontSize="11" fill="#0f766e" fontFamily="monospace">0.0</text>
                 {/* X axis: 2019 simulation window */}
-                <text x="32" y="168" fontSize="10" fill="#756b5e" fontFamily="monospace">Apr 19</text>
-                <text x="142" y="168" fontSize="10" fill="#756b5e" fontFamily="monospace">Jun 19</text>
-                <text x="252" y="168" fontSize="10" fill="#756b5e" fontFamily="monospace">Sep 19</text>
+                <text x="32" y="169" fontSize="10.5" fill="#564e44" fontFamily="monospace">Apr 19</text>
+                <text x="140" y="169" fontSize="10.5" fill="#564e44" fontFamily="monospace">Jun 19</text>
+                <text x="248" y="169" fontSize="10.5" fill="#564e44" fontFamily="monospace">Sep 19</text>
 
                 {trajList.map((t) => (
                   <polyline
@@ -295,12 +295,12 @@ export function TimelineSimDrawer({
                 <line x1="34" y1="12" x2="34" y2="154" stroke="#cbd5e1" />
                 <line x1="34" y1="154" x2="310" y2="154" stroke="#e2e8f0" />
                 <line x1="34" y1="83" x2="310" y2="83" stroke="#f1f5f9" strokeDasharray="3 2" />
-                <text x="2" y="16" fontSize="10" fill="#564e44" fontFamily="monospace">24k</text>
-                <text x="2" y="86" fontSize="10" fill="#564e44" fontFamily="monospace">12k</text>
-                <text x="14" y="156" fontSize="10" fill="#564e44" fontFamily="monospace">0</text>
-                <text x="36" y="168" fontSize="10" fill="#756b5e" fontFamily="monospace">Apr 19</text>
-                <text x="158" y="168" fontSize="10" fill="#756b5e" fontFamily="monospace">Jun 19</text>
-                <text x="274" y="168" fontSize="10" fill="#756b5e" fontFamily="monospace">Sep 19</text>
+                <text x="2" y="16" fontSize="11" fill="#3f3830" fontFamily="monospace">24k</text>
+                <text x="2" y="86" fontSize="11" fill="#3f3830" fontFamily="monospace">12k</text>
+                <text x="14" y="156" fontSize="11" fill="#3f3830" fontFamily="monospace">0</text>
+                <text x="36" y="169" fontSize="10.5" fill="#564e44" fontFamily="monospace">Apr 19</text>
+                <text x="156" y="169" fontSize="10.5" fill="#564e44" fontFamily="monospace">Jun 19</text>
+                <text x="270" y="169" fontSize="10.5" fill="#564e44" fontFamily="monospace">Sep 19</text>
 
                 {trajList.map((t) => {
                   const color = SCENARIO_META[t.scenario_id]?.color ?? "#6d28d9";
@@ -360,18 +360,18 @@ export function TimelineSimDrawer({
                 <line x1="32" y1="154" x2="310" y2="154" stroke="#e2e8f0" />
                 <line x1="32" y1="40.4" x2="310" y2="40.4" stroke="#0f766e" strokeOpacity="0.4" strokeDasharray="4 2" />
                 <line x1="32" y1="106.7" x2="310" y2="106.7" stroke="#0f766e" strokeOpacity="0.4" strokeDasharray="2 2" />
-                <text x="2" y="16" fontSize="10" fill="#564e44" fontFamily="monospace">.45</text>
-                <text x="2" y="86" fontSize="10" fill="#564e44" fontFamily="monospace">.22</text>
-                <text x="12" y="156" fontSize="10" fill="#564e44" fontFamily="monospace">0</text>
-                <text x="194" y="36" fontSize="9.5" fill="#0f766e" fontFamily="monospace">
+                <text x="2" y="16" fontSize="11" fill="#3f3830" fontFamily="monospace">.45</text>
+                <text x="2" y="86" fontSize="11" fill="#3f3830" fontFamily="monospace">.22</text>
+                <text x="12" y="156" fontSize="11" fill="#3f3830" fontFamily="monospace">0</text>
+                <text x="184" y="35" fontSize="10.5" fill="#0f766e" fontFamily="monospace">
                   {isResearch ? "EC3 SMFCF 0.36" : "Field cap. 0.36"}
                 </text>
-                <text x="196" y="121" fontSize="9.5" fill="#0f766e" fontFamily="monospace">
+                <text x="186" y="122" fontSize="10.5" fill="#0f766e" fontFamily="monospace">
                   {isResearch ? "EC3 SMW 0.15" : "Wilting pt 0.15"}
                 </text>
-                <text x="34" y="168" fontSize="10" fill="#756b5e" fontFamily="monospace">Apr 19</text>
-                <text x="158" y="168" fontSize="10" fill="#756b5e" fontFamily="monospace">Jun 19</text>
-                <text x="274" y="168" fontSize="10" fill="#756b5e" fontFamily="monospace">Sep 19</text>
+                <text x="34" y="169" fontSize="10.5" fill="#564e44" fontFamily="monospace">Apr 19</text>
+                <text x="156" y="169" fontSize="10.5" fill="#564e44" fontFamily="monospace">Jun 19</text>
+                <text x="270" y="169" fontSize="10.5" fill="#564e44" fontFamily="monospace">Sep 19</text>
 
                 {trajList
                   .filter((t) => t.mode === "water_limited")

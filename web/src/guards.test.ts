@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { filterFramesByCutoff, resolveRasterUrl, shouldShowSimulations } from "./guards";
-import type { TwinUnit } from "./types";
+import {
+  filterFramesByCutoff,
+  resolveRasterUrl,
+  shouldShowSimulations,
+  summarizeSettledEvidence,
+} from "./guards";
+import type { EvidenceDossier, TwinUnit } from "./types";
 
 const MOCK_UNIT: TwinUnit = {
   unit_id: "patch_40393",
@@ -61,6 +66,53 @@ const MOCK_UNIT: TwinUnit = {
   simulations: [],
 };
 
+const MIDSEASON_DOSSIER: EvidenceDossier = {
+  dossier_id: "dos_mid_test",
+  unit_id: "patch_40393",
+  tile: "t32ulu",
+  as_of_date: "2019-06-30",
+  boundary_source: "official_reference_footprint",
+  decision_status: "insufficient_evidence",
+  uncertainty: {
+    decision_status: "insufficient_evidence",
+    abstention_rate: null,
+    agreement_rate: null,
+    disagreement_rate: null,
+    mean_js_divergence: null,
+    mean_predictive_entropy: null,
+    mean_max_probability: null,
+    calibration_note: "Raw probabilities are not calibrated certainty.",
+    ci_misuse_guard_note: "Bootstrap CIs are not per-pixel confidence.",
+    rare_class_cautions: [],
+    cloud_warnings: [],
+    temporal_displacement_warnings: [],
+    geometry_warnings: [],
+    regional_generalization_status: "unevaluated_in_m3",
+  },
+  claims: [
+    {
+      claim_id: "clm_insuff",
+      category: "derived_conclusion",
+      statement:
+        "Insufficient evidence to issue a crop classification for patch_40393 as of 2019-06-30 (missing AI-Estimated or Observed records).",
+      evidence_ids: ["patch_40393"],
+      confidence_qualifier: "insufficient_evidence",
+      is_rejected: false,
+      rejection_reason: null,
+    },
+  ],
+  evidence_index: {},
+  validation: {
+    is_valid: true,
+    total_claims: 1,
+    active_claims: 1,
+    rejected_hypotheses: 0,
+    citation_completeness: 1.0,
+    claim_traceability: 1.0,
+    violations: [],
+  },
+};
+
 describe("M5 Digital Twin Scientific Guards", () => {
   it("enforces strict 2019-06-30 historical cutoff without leaking future observations", () => {
     const full = filterFramesByCutoff(MOCK_UNIT.observed_frames, "full_2019");
@@ -76,12 +128,46 @@ describe("M5 Digital Twin Scientific Guards", () => {
   });
 
   it("uses nearest-neighbor categorical rendering for crop maps and linear for continuous rasters", () => {
-    expect(resolveRasterUrl(MOCK_UNIT, "ai_routed", MOCK_UNIT.observed_frames[0]).categorical).toBe(true);
-    expect(resolveRasterUrl(MOCK_UNIT, "ai_lightgbm", MOCK_UNIT.observed_frames[0]).categorical).toBe(true);
-    expect(resolveRasterUrl(MOCK_UNIT, "ai_terramind", MOCK_UNIT.observed_frames[0]).categorical).toBe(true);
-    expect(resolveRasterUrl(MOCK_UNIT, "observed_rgb", MOCK_UNIT.observed_frames[0]).categorical).toBe(false);
-    expect(resolveRasterUrl(MOCK_UNIT, "derived_ndvi", MOCK_UNIT.observed_frames[0]).categorical).toBe(false);
-    expect(resolveRasterUrl(MOCK_UNIT, "ai_entropy", MOCK_UNIT.observed_frames[0]).categorical).toBe(false);
-    expect(resolveRasterUrl(MOCK_UNIT, "ai_jsd", MOCK_UNIT.observed_frames[0]).categorical).toBe(false);
+    expect(resolveRasterUrl(MOCK_UNIT, "ai_routed", MOCK_UNIT.observed_frames[0]).categorical).toBe(
+      true
+    );
+    expect(
+      resolveRasterUrl(MOCK_UNIT, "ai_lightgbm", MOCK_UNIT.observed_frames[0]).categorical
+    ).toBe(true);
+    expect(
+      resolveRasterUrl(MOCK_UNIT, "ai_terramind", MOCK_UNIT.observed_frames[0]).categorical
+    ).toBe(true);
+    expect(
+      resolveRasterUrl(MOCK_UNIT, "observed_rgb", MOCK_UNIT.observed_frames[0]).categorical
+    ).toBe(false);
+    expect(
+      resolveRasterUrl(MOCK_UNIT, "derived_ndvi", MOCK_UNIT.observed_frames[0]).categorical
+    ).toBe(false);
+    expect(
+      resolveRasterUrl(MOCK_UNIT, "ai_entropy", MOCK_UNIT.observed_frames[0]).categorical
+    ).toBe(false);
+    expect(resolveRasterUrl(MOCK_UNIT, "ai_jsd", MOCK_UNIT.observed_frames[0]).categorical).toBe(
+      false
+    );
+  });
+
+  it("renders one definitive status with no loading text or future AI stats under As-Of 2019-06-30", () => {
+    const settled = summarizeSettledEvidence(
+      MOCK_UNIT,
+      MIDSEASON_DOSSIER,
+      "midseason_2019_06_30",
+      false
+    );
+    expect(settled.isLoading).toBe(false);
+    expect(settled.statusLabel).toBe("Insufficient evidence (as of 2019-06-30)");
+    expect(settled.primaryStatement).not.toContain("Loading");
+    expect(settled.primaryStatement).toContain("2019-06-30");
+    expect(settled.hasAiEvidenceForCutoff).toBe(false);
+    expect(settled.agreementRate).toBeNull();
+    expect(settled.abstentionRate).toBeNull();
+    expect(settled.meanJsd).toBeNull();
+    expect(settled.meanEntropy).toBeNull();
+    expect(settled.latestObservedDate).toBe("2019-06-19");
+    expect(settled.activeCutoffLabel).toBe("As-Of 2019-06-30");
   });
 });

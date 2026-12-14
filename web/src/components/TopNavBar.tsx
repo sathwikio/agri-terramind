@@ -101,9 +101,9 @@ export function TopNavBar({
           type="button"
           className={`nav-btn ${terrain3D ? "active" : ""}`}
           onClick={onToggleTerrain}
-          title="Toggle real 3D elevation terrain vs. flat 2D map"
+          title="Switch between real 3D elevation terrain and flat 2D map"
         >
-          {terrain3D ? "3D Terrain" : "2D Map"}
+          {terrain3D ? "Switch to 2D" : "Switch to 3D"}
         </button>
         <button
           type="button"

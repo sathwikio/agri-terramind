@@ -260,7 +260,7 @@ export function LayerPanel({
           </>
         )}
 
-        <div className="opacity-row">
+        <div className="opacity-row" style={{ borderBottom: "none", marginBottom: 0 }}>
           <span>Opacity</span>
           <input
             type="range"
@@ -273,8 +273,9 @@ export function LayerPanel({
           />
           <span style={{ fontFamily: "var(--font-mono)" }}>{Math.round(opacity * 100)}%</span>
         </div>
+      </div>
 
-        <div className="legend-box">
+      <div className="legend-box">
           {isCategorical && (
             <>
               <div className="legend-title">
@@ -375,7 +376,6 @@ export function LayerPanel({
               . Ground truth excluded.
             </div>
           )}
-        </div>
       </div>
     </aside>
   );

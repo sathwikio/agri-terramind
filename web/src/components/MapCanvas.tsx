@@ -447,10 +447,10 @@ export function MapCanvas({
       <div ref={containerRef} className="map-container" data-testid="map-canvas" />
       <div className="map-attribution-bar">
         {viewMode === "research"
-          ? `Contextual basemap: Esri World Imagery (undated) | Study area: ${selectedUnit.native_crs} → WGS84 | Terrain: ${
+          ? `Undated contextual imagery: Esri World Imagery | Dated scientific layer inside boundary (${selectedUnit.native_crs} → WGS84) | Terrain: ${
               terrain3D && !terrainFallback ? "AWS Terrarium DEM" : "Flat 2D"
             }`
-          : `${selectedUnit.region_name} · Contextual satellite basemap (Esri) · Dated scientific layer inside boundary`}
+          : `${selectedUnit.region_name} · Undated contextual satellite imagery (Esri) · Dated 2018–2019 scientific layer inside boundary`}
       </div>
     </>
   );

@@ -30,6 +30,7 @@ export function App() {
   // Collapse detailed simulation charts by default on first entry so the map dominates
   const [simDrawerExpanded, setSimDrawerExpanded] = useState<boolean>(false);
   const [dossier, setDossier] = useState<EvidenceDossier | null>(null);
+  const [dossierLoading, setDossierLoading] = useState<boolean>(true);
   const [trajectories, setTrajectories] = useState<Record<string, WofostTrajectoryFile>>({});
   const [selectedScenarioId, setSelectedScenarioId] = useState<string>("water_limited_reference");
 
@@ -66,17 +67,32 @@ export function App() {
     }
   }, [selectedUnitId, cutoffMode, visibleFrames.length]);
 
-  // Load System 2 dossier matching selected unit & causal cutoff
+  // Load System 2 dossier matching selected unit & causal cutoff with stale-response cancellation
   useEffect(() => {
     if (!selectedUnit) return;
+    let cancelled = false;
+    setDossierLoading(true);
     const relPath =
       cutoffMode === "midseason_2019_06_30"
         ? selectedUnit.dossiers.cutoff_2019_06_30_path
         : selectedUnit.dossiers.full_path;
     fetch(`/data/${relPath}`)
       .then((r) => (r.ok ? (r.json() as Promise<EvidenceDossier>) : null))
-      .then((d) => setDossier(d))
-      .catch(() => setDossier(null));
+      .then((d) => {
+        if (!cancelled) {
+          setDossier(d);
+          setDossierLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setDossier(null);
+          setDossierLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [selectedUnit, cutoffMode]);
 
   // Load daily WOFOST trajectories only when unit has simulations & full_2019 is active
@@ -184,6 +200,7 @@ export function App() {
           index={index}
           unit={selectedUnit}
           dossier={dossier}
+          dossierLoading={dossierLoading}
           cutoffMode={cutoffMode}
           releaseBackend={index.release_backend}
         />

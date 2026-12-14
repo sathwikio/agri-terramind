@@ -381,7 +381,12 @@ body,
 }
 
 .legend-box {
-  margin-top: 4px;
+  border-top: 1px solid var(--hairline);
+  padding: 8px 12px;
+  background: var(--surface-solid);
+  flex-shrink: 0;
+  max-height: 44%;
+  overflow-y: auto;
 }
 
 .legend-title {
