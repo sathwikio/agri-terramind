@@ -40,6 +40,21 @@ redistributed in this repository):
 
 6. NASA POWER Agroclimatology Daily Weather Data
    - Source: https://power.larc.nasa.gov/ (NASA Langley Research Center POWER Project)
-   - Spatial resolution: 0.5 deg x 0.5 deg gridded reanalysis/satellite estimates.
+   - Spatial resolution: Variable-specific gridded estimates (MERRA-2 0.5 deg x 0.625 deg
+     meteorology/precipitation; CERES SYN1deg 1.0 deg x 1.0 deg solar irradiance).
    - License: Public Domain (US Government work). Cached locally outside Git with SHA-256
      manifests; not redistributed as raw bulk weather archives in Git.
+
+7. Unslop UI Design Methodology
+   - Author: Damir Sokolovsky (@heydamir, https://heydamir.design/unslop)
+   - Repository: https://github.com/heydamir/unslop
+   - License: Creative Commons Attribution 4.0 International (CC-BY-4.0)
+   - Note: M5 frontend visual hierarchy, warm-natural light ramp, quiet chrome, typography,
+     and progressive-disclosure craft adapt design guidance from unslop under CC-BY-4.0.
+
+8. Contextual Map Imagery & Open Elevation Tiles (M5 Browser Basemap Only)
+   - Esri World Imagery: https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer
+     Attribution: Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community.
+     Used strictly as undated contextual landscape imagery outside/beneath dated scientific layers.
+   - AWS Open Data / Mapzen Terrarium Elevation Tiles (SRTM / EU-DEM / ALOS):
+     https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png (Public Domain / CC0).

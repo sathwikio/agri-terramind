@@ -31,7 +31,13 @@ def test_all_experiment_manifests_valid() -> None:
 def test_no_sensitive_paths_or_personal_identifiers_in_tracked_text_files() -> None:
     text_exts = {".md", ".json", ".py", ".toml", ".yml", ".yaml", ".cff", ".txt"}
     for path in REPO_ROOT.rglob("*"):
-        if ".git" in path.parts or ".venv" in path.parts or not path.is_file():
+        if (
+            ".git" in path.parts
+            or ".venv" in path.parts
+            or "node_modules" in path.parts
+            or "dist" in path.parts
+            or not path.is_file()
+        ):
             continue
         if path.suffix not in text_exts:
             continue

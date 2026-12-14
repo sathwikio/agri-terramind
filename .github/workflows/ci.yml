@@ -25,3 +25,24 @@ jobs:
         run: uv run mypy src/agri_terramind
       - name: Unit & integration tests with coverage (pytest)
         run: uv run pytest --cov=src/agri_terramind --cov-report=term-missing
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: TypeScript check
+        run: npm run typecheck
+      - name: Frontend unit tests (vitest)
+        run: npm test
+      - name: Production build (vite)
+        run: npm run build
