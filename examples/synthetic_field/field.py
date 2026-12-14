@@ -10,6 +10,7 @@ import numpy as np
 
 import terradune as td
 from terradune.memory import ModelLineageReference
+from terradune.simulation import EC3_MEDIUM_LOAM_SOIL
 
 DAY = "2025-05-01"
 FIELD = "synthetic_field"
@@ -202,7 +203,7 @@ def run_weather(output: Path) -> None:
         scenario_id="synthetic_potential", description="Generated weather demonstration",
         mode="potential", crop_name="maize", variety_name="Grain_maize_201",
         campaign_start_date="2025-04-01", sowing_date="2025-04-25", max_duration_days=190,
-        soil_profile_name="synthetic_field_capacity", soil_params={"SMFCF": 0.30},
+        soil_profile_name="assumed_ec3_medium_loam", soil_params=dict(EC3_MEDIUM_LOAM_SOIL),
         site_params={"WAV": 60.0},
         parameter_assumptions={"weather": "generated; not calibrated against a field"},
     )
