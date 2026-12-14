@@ -7,6 +7,7 @@ from terradune.data.cloud_screening import (
     score_timesteps,
     select_quality_aware_timesteps,
 )
+from terradune.data.geotiff import load_geotiff_observation_cube
 from terradune.data.pastis import (
     PASTIS_ARCHIVE_MD5,
     PASTIS_BAND_NAMES_TERRAMIND,
@@ -56,6 +57,7 @@ __all__ = [
     "build_pastis_provenance",
     "build_pastis_taxonomy",
     "compute_sha256",
+    "load_geotiff_observation_cube",
     "score_timesteps",
     "select_phenological_timesteps",
     "select_quality_aware_timesteps",

@@ -12,6 +12,7 @@ import json
 import re
 import struct
 import zlib
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -27,9 +28,10 @@ from terradune.perception import (
 from terradune.reasoning import (
     DeterministicAgriculturalReasoner,
     MemoryEvidenceRetriever,
+    UncertaintyThresholds,
 )
 from terradune.reasoning.contracts import UnsupportedDiagnosticDomain
-from terradune.simulation.weather import epsg2154_to_wgs84
+from terradune.simulation.weather import project_to_wgs84
 
 # Distinct cartographic palette for the 19 supervised PASTIS classes (index 0..18)
 PASTIS_CLASS_COLORS_RGB: tuple[tuple[int, int, int], ...] = (
@@ -171,15 +173,20 @@ def render_ndvi_rgba(s2_chw: np.ndarray) -> np.ndarray:
     return out
 
 
-def render_categorical_crop_rgba(class_hw: np.ndarray) -> np.ndarray:
-    """Render categorical crop map (0..18) + diagonal-hatched ABSTAINED_CLASS_ID=255."""
+def render_categorical_crop_rgba(
+    class_hw: np.ndarray,
+    *,
+    class_colors_rgb: Sequence[tuple[int, int, int]] | None = None,
+) -> np.ndarray:
+    """Render categorical crop map + diagonal-hatched ABSTAINED_CLASS_ID=255."""
     if class_hw.ndim != 2:
         raise ValueError(f"Expected 2D class array, got {class_hw.shape}")
+    palette = PASTIS_CLASS_COLORS_RGB if class_colors_rgb is None else tuple(class_colors_rgb)
     h, w = class_hw.shape
     out = np.zeros((h, w, 4), dtype=np.uint8)
-    lut = np.array(PASTIS_CLASS_COLORS_RGB, dtype=np.uint8)
+    lut = np.array(palette, dtype=np.uint8)
 
-    valid_cls = (class_hw >= 0) & (class_hw < len(PASTIS_CLASS_COLORS_RGB))
+    valid_cls = (class_hw >= 0) & (class_hw < len(palette))
     safe_idx = np.where(valid_cls, class_hw, 0)
     out[..., :3] = lut[safe_idx]
     out[..., 3] = np.where(valid_cls, 235, 0).astype(np.uint8)
@@ -226,7 +233,13 @@ def render_continuous_metric_rgba(
     return out
 
 
-def export_m5_twin_bundle(
+def _default_palette_for_n(n: int) -> tuple[tuple[int, int, int], ...]:
+    if n <= len(PASTIS_CLASS_COLORS_RGB):
+        return PASTIS_CLASS_COLORS_RGB[:n]
+    return tuple(PASTIS_CLASS_COLORS_RGB[i % len(PASTIS_CLASS_COLORS_RGB)] for i in range(n))
+
+
+def export_twin_bundle(
     *,
     db_path: Path,
     footprints_path: Path,
@@ -236,8 +249,15 @@ def export_m5_twin_bundle(
     trajectories_dir: Path,
     output_dir: Path,
     routing_config: RoutingConfig | None = None,
+    class_names: Sequence[str] | None = None,
+    class_colors_rgb: Sequence[tuple[int, int, int]] | None = None,
+    region_names: Mapping[str, str] | None = None,
+    default_unit_id: str | None = None,
+    cutoff_date: str | None = None,
+    disclaimers: Mapping[str, str] | None = None,
+    uncertainty_thresholds: UncertaintyThresholds | None = None,
 ) -> dict[str, Any]:
-    """Export complete SHA-256-verified static M5 digital twin bundle (zero GT labels)."""
+    """Export a region-independent SHA-256-verified static digital twin bundle (zero GT labels)."""
     output_dir.mkdir(parents=True, exist_ok=True)
     rasters_dir = output_dir / "rasters"
     dossiers_dir = output_dir / "dossiers"
@@ -249,15 +269,31 @@ def export_m5_twin_bundle(
     ds = np.load(dataset_npz_path)
     ds_patch_ids = ds["patch_ids"].astype(int).tolist()
     ds_idx_by_pid = {pid: idx for idx, pid in enumerate(ds_patch_ids)}
-    s2_selected = ds["s2_selected"]  # (N, T=6, C=10, 128, 128) — masks intentionally NOT read!
+    s2_selected = ds["s2_selected"]  # (N, T, C, H, W) — GT masks intentionally NOT read!
 
     lgbm_z = np.load(lgbm_probs_path)
     tm_z = np.load(tm_probs_path)
     lgbm_idx = {int(pid): i for i, pid in enumerate(lgbm_z["patch_ids"])}
     tm_idx = {int(pid): i for i, pid in enumerate(tm_z["patch_ids"])}
 
+    active_class_names = (
+        tuple(class_names) if class_names is not None else PASTIS_SUPERVISED_CLASS_NAMES
+    )
+    active_palette_rgb = (
+        tuple(class_colors_rgb)
+        if class_colors_rgb is not None
+        else _default_palette_for_n(len(active_class_names))
+    )
+    if len(active_palette_rgb) < len(active_class_names):
+        raise ValueError(
+            f"class_colors_rgb ({len(active_palette_rgb)}) has fewer colors than "
+            f"class_names ({len(active_class_names)})"
+        )
+    active_palette_hex = tuple(f"#{r:02x}{g:02x}{b:02x}" for r, g, b in active_palette_rgb)
+    active_region_names = dict(region_names) if region_names is not None else {}
+
     cfg = routing_config or RoutingConfig()
-    reasoner = DeterministicAgriculturalReasoner()
+    reasoner = DeterministicAgriculturalReasoner(thresholds=uncertainty_thresholds)
 
     units_index: list[dict[str, Any]] = []
     exported_files: list[Path] = []
@@ -271,11 +307,12 @@ def export_m5_twin_bundle(
             unit_id = str(su["unit_id"])
             pid = int(su["patch_id"])
             tile = str(su["tile"])
+            native_crs = str(su["native_crs"])
             fp_rec = fp_data["footprints"][str(pid)]
-            quad_wgs84 = extract_wgs84_quad(str(fp_rec["geometry_wkt"]))
+            quad_wgs84 = extract_wgs84_quad(str(fp_rec["geometry_wkt"]), native_crs=native_crs)
             minx, miny, maxx, maxy = [float(v) for v in fp_rec["extent"]]
             cx, cy = 0.5 * (minx + maxx), 0.5 * (miny + maxy)
-            c_lat, c_lon = epsg2154_to_wgs84(cx, cy)
+            c_lat, c_lon = project_to_wgs84(native_crs, cx, cy)
 
             # 1. Observed S2 RGB & Derived NDVI per exact acquisition date (zero interpolation)
             obs_rows = store.query_observed(unit_id=unit_id)
@@ -353,9 +390,18 @@ def export_m5_twin_bundle(
             ent_rel = f"rasters/{unit_id}_ai_entropy.png"
             jsd_rel = f"rasters/{unit_id}_ai_jsd.png"
 
-            write_png_rgba(output_dir / routed_rel, render_categorical_crop_rgba(routed_cls))
-            write_png_rgba(output_dir / lgbm_rel, render_categorical_crop_rgba(lgbm_cls))
-            write_png_rgba(output_dir / tm_rel, render_categorical_crop_rgba(tm_cls))
+            write_png_rgba(
+                output_dir / routed_rel,
+                render_categorical_crop_rgba(routed_cls, class_colors_rgb=active_palette_rgb),
+            )
+            write_png_rgba(
+                output_dir / lgbm_rel,
+                render_categorical_crop_rgba(lgbm_cls, class_colors_rgb=active_palette_rgb),
+            )
+            write_png_rgba(
+                output_dir / tm_rel,
+                render_categorical_crop_rgba(tm_cls, class_colors_rgb=active_palette_rgb),
+            )
             write_png_rgba(
                 output_dir / ent_rel,
                 render_continuous_metric_rgba(entropy_hw, vmin=0.0, vmax=1.8, palette="entropy"),
@@ -374,7 +420,7 @@ def export_m5_twin_bundle(
                 ]
             )
 
-            # 3. System 2 Dossiers (Full + Mid-season 2019-06-30 causal cutoff)
+            # 3. System 2 Dossiers (Full + optional causal cutoff)
             ev_full = retriever.retrieve_unit_evidence(unit_id)
             dos_full = reasoner.reason(
                 ev_full, hypotheses_to_evaluate=STANDARD_UNSUPPORTED_HYPOTHESES
@@ -385,15 +431,19 @@ def export_m5_twin_bundle(
             )
             exported_files.append(output_dir / dos_full_rel)
 
-            ev_mid = retriever.retrieve_unit_evidence(unit_id, as_of_date="2019-06-30")
-            dos_mid = reasoner.reason(
-                ev_mid, hypotheses_to_evaluate=STANDARD_UNSUPPORTED_HYPOTHESES
-            )
-            dos_mid_rel = f"dossiers/{unit_id}_cutoff_2019_06_30.json"
-            (output_dir / dos_mid_rel).write_text(
-                json.dumps(dos_mid.to_dict(), indent=2) + "\n", encoding="utf-8"
-            )
-            exported_files.append(output_dir / dos_mid_rel)
+            dossiers_entry: dict[str, str] = {"full_path": dos_full_rel}
+            if cutoff_date is not None:
+                ev_mid = retriever.retrieve_unit_evidence(unit_id, as_of_date=cutoff_date)
+                dos_mid = reasoner.reason(
+                    ev_mid, hypotheses_to_evaluate=STANDARD_UNSUPPORTED_HYPOTHESES
+                )
+                slug = cutoff_date.replace("-", "_")
+                dos_mid_rel = f"dossiers/{unit_id}_cutoff_{slug}.json"
+                (output_dir / dos_mid_rel).write_text(
+                    json.dumps(dos_mid.to_dict(), indent=2) + "\n", encoding="utf-8"
+                )
+                exported_files.append(output_dir / dos_mid_rel)
+                dossiers_entry[f"cutoff_{slug}_path"] = dos_mid_rel
 
             # 4. Simulated WOFOST trajectories (only where simulated_outputs exist)
             sim_rows = store.query_simulated(unit_id=unit_id)
@@ -426,60 +476,77 @@ def export_m5_twin_bundle(
                 )
 
             ai_row = store.query_ai_estimated(unit_id=unit_id)[-1]
-            units_index.append(
-                {
-                    "unit_id": unit_id,
-                    "patch_id": pid,
-                    "tile": tile,
-                    "region_name": TILE_REGION_NAMES.get(tile, tile),
-                    "fold": int(su["fold"]),
-                    "native_crs": str(su["native_crs"]),
-                    "boundary_source": str(su["boundary_source"]),
-                    "epsg2154_centroid": [round(cx, 2), round(cy, 2)],
-                    "wgs84_centroid": [round(c_lon, 6), round(c_lat, 6)],
-                    "wgs84_quad": quad_wgs84,
-                    "has_simulation": len(sim_scenarios) > 0,
-                    "observed_frames": obs_frames,
-                    "ai_layers": {
-                        "prediction_id": str(ai_row["prediction_id"]),
-                        "observation_cutoff_date": str(ai_row["observation_cutoff_date"]),
-                        "available_at": str(ai_row["available_at"]),
-                        "routing_strategy": str(ai_row["routing_strategy"]),
-                        "agreement_rate": float(ai_row["agreement_rate"]),
-                        "abstention_rate": float(ai_row["abstention_rate"]),
-                        "mean_js_divergence": float(ai_row["mean_js_divergence"]),
-                        "mean_predictive_entropy": float(ai_row["mean_predictive_entropy"]),
-                        "routed_path": routed_rel,
-                        "lightgbm_path": lgbm_rel,
-                        "terramind_path": tm_rel,
-                        "entropy_path": ent_rel,
-                        "jsd_path": jsd_rel,
-                    },
-                    "dossiers": {
-                        "full_path": dos_full_rel,
-                        "cutoff_2019_06_30_path": dos_mid_rel,
-                    },
-                    "simulations": sim_scenarios,
-                }
-            )
+            unit_entry: dict[str, Any] = {
+                "unit_id": unit_id,
+                "patch_id": pid,
+                "tile": tile,
+                "region_name": active_region_names.get(tile, tile),
+                "fold": int(su["fold"]),
+                "native_crs": native_crs,
+                "boundary_source": str(su["boundary_source"]),
+                "native_centroid": [round(cx, 2), round(cy, 2)],
+                "wgs84_centroid": [round(c_lon, 6), round(c_lat, 6)],
+                "wgs84_quad": quad_wgs84,
+                "has_simulation": len(sim_scenarios) > 0,
+                "observed_frames": obs_frames,
+                "ai_layers": {
+                    "prediction_id": str(ai_row["prediction_id"]),
+                    "observation_cutoff_date": str(ai_row["observation_cutoff_date"]),
+                    "available_at": str(ai_row["available_at"]),
+                    "routing_strategy": str(ai_row["routing_strategy"]),
+                    "agreement_rate": float(ai_row["agreement_rate"]),
+                    "abstention_rate": float(ai_row["abstention_rate"]),
+                    "mean_js_divergence": float(ai_row["mean_js_divergence"]),
+                    "mean_predictive_entropy": float(ai_row["mean_predictive_entropy"]),
+                    "routed_path": routed_rel,
+                    "lightgbm_path": lgbm_rel,
+                    "terramind_path": tm_rel,
+                    "entropy_path": ent_rel,
+                    "jsd_path": jsd_rel,
+                },
+                "dossiers": dossiers_entry,
+                "simulations": sim_scenarios,
+            }
+            if native_crs.strip().upper() == "EPSG:2154":
+                unit_entry["epsg2154_centroid"] = [round(cx, 2), round(cy, 2)]
+            units_index.append(unit_entry)
 
+    resolved_default_unit = (
+        default_unit_id
+        if default_unit_id is not None
+        else (units_index[0]["unit_id"] if units_index else "")
+    )
     units_index.sort(
-        key=lambda u: (0 if u["unit_id"] == "patch_40393" else 1, u["tile"], u["patch_id"])
+        key=lambda u: (0 if u["unit_id"] == resolved_default_unit else 1, u["tile"], u["patch_id"])
+    )
+
+    active_disclaimers = (
+        dict(disclaimers)
+        if disclaimers is not None
+        else {
+            "ground_truth_policy": (
+                "Ground-truth crop masks are strictly excluded from this browser bundle."
+            ),
+            "epistemic_separation": (
+                "Observed satellite data, AI-estimated crop maps, and physical simulations "
+                "are strictly separated data layers."
+            ),
+        }
     )
 
     twin_index = {
         "schema_version": 1,
         "release_backend": "v1.0.0-agri-terramind",
         "generated_utc": datetime.now(UTC).isoformat(),
-        "default_unit_id": "patch_40393",
+        "default_unit_id": resolved_default_unit,
         "ground_truth_excluded": True,
         "class_legend": [
             {
                 "id": cid,
-                "name": PASTIS_SUPERVISED_CLASS_NAMES[cid],
-                "color": PASTIS_CLASS_COLORS_HEX[cid],
+                "name": active_class_names[cid],
+                "color": active_palette_hex[cid],
             }
-            for cid in range(len(PASTIS_SUPERVISED_CLASS_NAMES))
+            for cid in range(len(active_class_names))
         ]
         + [
             {
@@ -496,28 +563,7 @@ def export_m5_twin_bundle(
             "license": "Public Domain / CC0 (open elevation tiles)",
             "fallback": "flat_2d_map",
         },
-        "scientific_disclaimers": {
-            "historical_reconstruction": (
-                "WOFOST 7.2 outputs are uncalibrated historical 2019 reconstructions under "
-                "assumed reference parameters — NOT measured harvest yields or forecasts."
-            ),
-            "sensitivity_not_ci": (
-                "The 4-scenario TWSO span (8,571.4–11,504.5 kg/ha) is a deterministic "
-                "parameter-sensitivity range, NOT a probabilistic confidence interval."
-            ),
-            "simulation_scope": (
-                "Physical WOFOST 7.2 simulations exist ONLY for Alsace patch_40393 (grain maize, "
-                "2019). The other 19 patches contain Observed, Derived, AI-Estimated, and System 2 "
-                "evidence only."
-            ),
-            "loro_status": (
-                "M3 LORO regional generalization is UNEVALUATED (preserved v0.4.0 checkpoints "
-                "trained on all 4 French regions)."
-            ),
-            "ground_truth_policy": (
-                "PASTIS ground-truth crop masks are strictly excluded from this browser bundle."
-            ),
-        },
+        "scientific_disclaimers": active_disclaimers,
         "units": units_index,
     }
 
@@ -548,3 +594,60 @@ def export_m5_twin_bundle(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
     )
     return manifest
+
+
+def export_m5_twin_bundle(
+    *,
+    db_path: Path,
+    footprints_path: Path,
+    dataset_npz_path: Path,
+    lgbm_probs_path: Path,
+    tm_probs_path: Path,
+    trajectories_dir: Path,
+    output_dir: Path,
+    routing_config: RoutingConfig | None = None,
+) -> dict[str, Any]:
+    """Export the French PASTIS M5 static digital twin bundle (backward-compatible wrapper)."""
+    from terradune.data.pastis import build_pastis_provenance
+
+    m5_disclaimers = {
+        "historical_reconstruction": (
+            "WOFOST 7.2 outputs are uncalibrated historical 2019 reconstructions under "
+            "assumed reference parameters — NOT measured harvest yields or forecasts."
+        ),
+        "sensitivity_not_ci": (
+            "The 4-scenario TWSO span (8,571.4–11,504.5 kg/ha) is a deterministic "
+            "parameter-sensitivity range, NOT a probabilistic confidence interval."
+        ),
+        "simulation_scope": (
+            "Physical WOFOST 7.2 simulations exist ONLY for Alsace patch_40393 (grain maize, "
+            "2019). The other 19 patches contain Observed, Derived, AI-Estimated, and System 2 "
+            "evidence only."
+        ),
+        "loro_status": (
+            "M3 LORO regional generalization is UNEVALUATED (preserved v0.4.0 checkpoints "
+            "trained on all 4 French regions)."
+        ),
+        "ground_truth_policy": (
+            "PASTIS ground-truth crop masks are strictly excluded from this browser bundle."
+        ),
+    }
+    return export_twin_bundle(
+        db_path=db_path,
+        footprints_path=footprints_path,
+        dataset_npz_path=dataset_npz_path,
+        lgbm_probs_path=lgbm_probs_path,
+        tm_probs_path=tm_probs_path,
+        trajectories_dir=trajectories_dir,
+        output_dir=output_dir,
+        routing_config=routing_config,
+        class_names=PASTIS_SUPERVISED_CLASS_NAMES,
+        class_colors_rgb=PASTIS_CLASS_COLORS_RGB,
+        region_names=TILE_REGION_NAMES,
+        default_unit_id="patch_40393",
+        cutoff_date="2019-06-30",
+        disclaimers=m5_disclaimers,
+        uncertainty_thresholds=UncertaintyThresholds(
+            dataset_provenance=build_pastis_provenance()
+        ),
+    )

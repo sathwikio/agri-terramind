@@ -178,10 +178,85 @@ def project_to_wgs84(crs: str, x: float, y: float) -> tuple[float, float]:
                 return utm_to_wgs84(code - 32600, x, y, northern=True)
             if 32701 <= code <= 32760:
                 return utm_to_wgs84(code - 32700, x, y, northern=False)
+    try:
+        import importlib
+
+        pyproj = importlib.import_module("pyproj")
+        transformer = pyproj.Transformer.from_crs(crs, "EPSG:4326", always_xy=True)
+        lon_val, lat_val = transformer.transform(x, y)
+        return round(float(lat_val), 6), round(float(lon_val), 6)
+    except ModuleNotFoundError:
+        pass
     raise ValueError(
         f"Unsupported CRS {crs!r} for built-in WGS84 projection. Supported built-in CRSs: "
-        f"EPSG:4326, EPSG:2154, EPSG:32601..32660, EPSG:32701..32760, or register a custom "
-        f"projector via register_crs_projector()."
+        f"EPSG:4326, EPSG:2154, EPSG:32601..32660, EPSG:32701..32760, or install "
+        f"'terradune[geo]' (pyproj), or register a custom projector via register_crs_projector()."
+    )
+
+
+def load_weather_csv(
+    csv_path: Path,
+    *,
+    unit_id: str,
+    latitude: float,
+    longitude: float,
+    elevation_m: float = 0.0,
+    source_name: str = "User CSV Weather",
+    spatial_resolution_deg: float = 0.0,
+    dataset: Any | None = None,
+) -> Any:
+    """Load daily weather CSV into a region-independent ``WeatherTimeSeries`` (zero extra deps).
+
+    Required CSV columns: ``day`` (ISO ``YYYY-MM-DD``), ``irrad_j_m2_d``, ``tmin_c``,
+    ``tmax_c``, ``vap_hpa``, ``wind_m_s``, ``rain_cm_d``.
+    Optional CSV columns: ``e0_cm_d``, ``es0_cm_d``, ``et0_cm_d`` (default ``0.0``).
+    """
+    import csv
+
+    from terradune.contracts import WeatherTimeSeries
+
+    required_cols = {
+        "day",
+        "irrad_j_m2_d",
+        "tmin_c",
+        "tmax_c",
+        "vap_hpa",
+        "wind_m_s",
+        "rain_cm_d",
+    }
+    records: list[WeatherRecord] = []
+    with Path(csv_path).open("r", encoding="utf-8", newline="") as fh:
+        reader = csv.DictReader(fh)
+        fieldnames = set(reader.fieldnames or ())
+        missing = sorted(required_cols - fieldnames)
+        if missing:
+            raise ValueError(f"Weather CSV {csv_path} is missing required columns: {missing}")
+        for row in reader:
+            records.append(
+                WeatherRecord(
+                    day=str(row["day"]).strip(),
+                    irrad_j_m2_d=float(row["irrad_j_m2_d"]),
+                    tmin_c=float(row["tmin_c"]),
+                    tmax_c=float(row["tmax_c"]),
+                    vap_hpa=float(row["vap_hpa"]),
+                    wind_m_s=float(row["wind_m_s"]),
+                    rain_cm_d=float(row["rain_cm_d"]),
+                    e0_cm_d=float(row["e0_cm_d"]) if row.get("e0_cm_d") else 0.0,
+                    es0_cm_d=float(row["es0_cm_d"]) if row.get("es0_cm_d") else 0.0,
+                    et0_cm_d=float(row["et0_cm_d"]) if row.get("et0_cm_d") else 0.0,
+                )
+            )
+    records.sort(key=lambda r: r.day)
+    return WeatherTimeSeries(
+        unit_id=unit_id,
+        latitude=latitude,
+        longitude=longitude,
+        elevation_m=elevation_m,
+        source_name=source_name,
+        spatial_resolution_deg=spatial_resolution_deg,
+        units=dict(NASA_POWER_UNITS),
+        records=tuple(records),
+        dataset=dataset,
     )
 
 

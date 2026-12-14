@@ -32,6 +32,7 @@ from terradune.data.cloud_screening import (
     score_timesteps,
     select_quality_aware_timesteps,
 )
+from terradune.data.geotiff import load_geotiff_observation_cube
 from terradune.eval.boundary import (
     BootstrapCI,
     BoundaryMetrics,
@@ -102,8 +103,13 @@ from terradune.simulation.contracts import (
     WofostScenarioSpec,
     WofostSimulationResult,
 )
-from terradune.simulation.weather import project_to_wgs84, register_crs_projector
+from terradune.simulation.weather import (
+    load_weather_csv,
+    project_to_wgs84,
+    register_crs_projector,
+)
 from terradune.simulation.wofost_runner import run_wofost_scenario
+from terradune.twin.exporter import export_twin_bundle
 
 __version__ = "1.0.0"
 
@@ -124,6 +130,7 @@ __all__ = [
     "assess_pixel_quality",
     "score_timesteps",
     "select_quality_aware_timesteps",
+    "load_geotiff_observation_cube",
     "ChannelNormalizationStats",
     "scale_s2_reflectance",
     "compute_spectral_indices",
@@ -179,11 +186,14 @@ __all__ = [
     "DeterministicAgriculturalReasoner",
     "validate_claims",
     "DeterministicDossierRenderer",
-    # Physical simulation & CRS projection (optional [sim] extra for WOFOST)
+    # Physical simulation, weather & CRS projection (optional [sim] / [geo] extras)
     "project_to_wgs84",
     "register_crs_projector",
+    "load_weather_csv",
     "WeatherCacheBundle",
     "WofostScenarioSpec",
     "WofostSimulationResult",
     "run_wofost_scenario",
+    # Region-independent static digital twin export
+    "export_twin_bundle",
 ]
