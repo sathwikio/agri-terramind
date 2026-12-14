@@ -1,7 +1,8 @@
 cff-version: 1.2.0
 message: "If you use this repository or its reproducible TerraMind baselines, please cite it as below."
-title: "agri-terramind: Evidence-Grounded Agricultural Digital Twin Research Prototype"
+title: "TerraDune: Evidence-Grounded Agricultural Digital Twin Research Prototype"
 version: 1.0.0
+repository-code: "https://github.com/sathwikio/terradune"
 date-released: "2026-12-13"
 license: Apache-2.0
 authors:

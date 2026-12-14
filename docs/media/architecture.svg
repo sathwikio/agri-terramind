@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 500" width="1120" height="500" role="img" aria-label="Agri-TerraMind v1.0.0 System Architecture">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 500" width="1120" height="500" role="img" aria-label="TerraDune v1.0.0 System Architecture">
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#564e44"/>
@@ -22,7 +22,7 @@
   <rect x="2" y="2" width="1116" height="496" rx="12" class="bg"/>
 
   <!-- Header -->
-  <text x="28" y="34" class="title">Agri-TerraMind v1.0.0 — Implemented System Architecture</text>
+  <text x="28" y="34" class="title">TerraDune v1.0.0 — Implemented System Architecture</text>
   <text x="28" y="52" class="subtitle">Strict epistemic separation across Observed, Observed-Derived, AI-Estimated, and Simulated layers (zero LLM fabrication)</text>
 
   <!-- Epistemic Legend (top-right) -->

@@ -4,7 +4,7 @@
 - Validate remote GPU/CPU compute (Colab T4, Kaggle T4×2, GCP `e2-standard-2`).
 - Run and archive `TerraMind-1.0-tiny` any-to-any generation baseline (`exp001`).
 - Run and archive `TerraMind-1.0-small` 3-epoch multitemporal crop baseline + leakage audit (`exp002`).
-- Establish `agri-terramind` private repo, `sathwikio/terramind` public contribution fork, CI, tests, ADRs, and evaluation governance.
+- Establish `TerraDune` private repo, `sathwikio/terramind` public contribution fork, CI, tests, ADRs, and evaluation governance.
 
 ## M1 — European Agricultural Data Foundation (`v0.2.0-m1-data-foundation`) — **Complete**
 - Selected and documented **PASTIS** (`DOI: 10.5281/zenodo.5012942`, `CC-BY-4.0`) in ADR-0004.

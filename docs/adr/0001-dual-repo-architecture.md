@@ -8,7 +8,7 @@ We are building an independent agricultural geospatial intelligence platform bas
 
 ## Decision
 Maintain two strictly separated repositories:
-1. **`sathwikio/agri-terramind` (Private):** Independent agricultural research repository consuming `terratorch` and TerraMind via pinned dependencies and official interfaces without vendoring upstream model code.
+1. **`sathwikio/terradune` (Private):** Independent agricultural research repository consuming `terratorch` and TerraMind via pinned dependencies and official interfaces without vendoring upstream model code.
 2. **`sathwikio/terramind` (Public fork of `IBM/terramind`):** Dedicated exclusively to upstream-aligned contribution branches, preserving clean upstream Git history. Local remotes disable pushes to `upstream` (`IBM/terramind`) and require explicit approval before pushing to `origin` (`sathwikio/terramind`).
 
 ## Consequences

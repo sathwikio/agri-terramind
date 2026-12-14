@@ -1,6 +1,6 @@
-# Contributing to Agri-TerraMind
+# Contributing to TerraDune
 
-Thank you for your interest in contributing to **Agri-TerraMind**. This project is an evidence-grounded agricultural digital twin research prototype governed by strict scientific reproducibility and provenance standards.
+Thank you for your interest in contributing to **TerraDune**. This project is an evidence-grounded agricultural digital twin research prototype governed by strict scientific reproducibility and provenance standards.
 
 By participating in this project, you agree to abide by the [Code of Conduct](CODE_OF_CONDUCT.md).
 

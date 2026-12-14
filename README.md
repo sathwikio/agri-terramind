@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/media/hero-banner.png" alt="Agri-TerraMind v1.0.0 — Evidence-Grounded Agricultural Digital Twin over Alsace (patch_40393)" width="100%" />
+  <img src="docs/media/hero-banner.png" alt="TerraDune v1.0.0 — Evidence-Grounded Agricultural Digital Twin over Alsace (patch_40393)" width="100%" />
 </p>
 
 <p align="center">
@@ -18,16 +18,16 @@
 
 ## Overview
 
-**TerraDune** (formerly *Agri-TerraMind*, Python package `agri_terramind`) is an **evidence-grounded agricultural digital twin research prototype** built on IBM and ESA's [TerraMind](https://github.com/IBM/terramind) foundation model, [TerraTorch](https://github.com/torchgeo/terratorch), DuckDB spatiotemporal memory, WOFOST 7.2 / PCSE physical crop simulation, and an interactive 3D geospatial web interface.
+**TerraDune** (Python package `agri_terramind`) is an **evidence-grounded agricultural digital twin research prototype** built on IBM and ESA's [TerraMind](https://github.com/IBM/terramind) foundation model, [TerraTorch](https://github.com/torchgeo/terratorch), DuckDB spatiotemporal memory, WOFOST 7.2 / PCSE physical crop simulation, and an interactive 3D geospatial web interface.
 
-Most agricultural AI prototypes blur the boundary between satellite measurements, uncalibrated neural predictions, and physical crop-model outputs—often presenting LLM-generated text or unverified classifications as agronomic facts. Agri-TerraMind addresses this by enforcing **strict epistemic layer separation** across every data contract, database table, reasoning rule, and UI surface:
+Most agricultural AI prototypes blur the boundary between satellite measurements, uncalibrated neural predictions, and physical crop-model outputs—often presenting LLM-generated text or unverified classifications as agronomic facts. TerraDune addresses this by enforcing **strict epistemic layer separation** across every data contract, database table, reasoning rule, and UI surface:
 
 1. **Observed** — quality-screened 10-band Sentinel-2 L2A reflectance and official `EPSG:2154` reference footprints (`PASTIS`).
 2. **Observed-Derived** — deterministic spectral vegetation, moisture, and soil indices (`NDVI`, `NDWI`, `NDMI`, `EVI`, `NDRE1`, `NBR`, `BSI`).
 3. **AI-Estimated** — dual-model crop perception combining `LightGBM` and fine-tuned `TerraMind-1.0-small` through an uncertainty-gated router with explicit pixel-level abstention (`ABSTAINED_CLASS_ID = 255`).
 4. **Simulated** — physics-based WOFOST 7.2 historical crop growth and water-balance reconstructions (`pcse==6.1.1`) driven by SHA-256-verified offline NASA POWER daily weather, never replaced by LLM text generation.
 
-> **Scope Statement:** Agri-TerraMind is a **research prototype**, not a production agricultural forecasting system or certified yield-estimation service. All limitations are preserved transparently below and in [EVAL.md](EVAL.md).
+> **Scope Statement:** TerraDune is a **research prototype**, not a production agricultural forecasting system or certified yield-estimation service. All limitations are preserved transparently below and in [EVAL.md](EVAL.md).
 
 ---
 
@@ -39,7 +39,7 @@ The M5 web interface (`web/`) exposes all verified M1–M4 outputs through a sin
 - **Research:** Full technical workstation exposing exact DuckDB evidence identifiers (`obs_*`, `drv_*`, `pred_*`, `sim_*`), `EPSG:2154` coordinates, individual model layers, dual-axis LAI/NDVI & WOFOST charts, and strict `As-Of 2019-06-30` causal cutoff isolation.
 
 <p align="center">
-  <img src="docs/media/demo-walkthrough.gif" alt="Agri-TerraMind animated walkthrough across Explorer and Research modes" width="92%" />
+  <img src="docs/media/demo-walkthrough.gif" alt="TerraDune animated walkthrough across Explorer and Research modes" width="92%" />
   <br />
   <sub><em>Animated walkthrough of actual application states on Alsace <code>patch_40393</code> (64 FPS on Apple Silicon MacBook). Contextual basemap imagery &copy; Esri, Maxar, Earthstar Geographics, and the GIS User Community; dated scientific layers derived from PASTIS Sentinel-2 (CC-BY-4.0).</em></sub>
 </p>
@@ -76,7 +76,7 @@ The M5 web interface (`web/`) exposes all verified M1–M4 outputs through a sin
 ## System Architecture
 
 <p align="center">
-  <img src="docs/media/architecture.svg" alt="Agri-TerraMind v1.0.0 System Architecture Diagram" width="100%" />
+  <img src="docs/media/architecture.svg" alt="TerraDune v1.0.0 System Architecture Diagram" width="100%" />
 </p>
 
 ### Core Subsystems
@@ -232,9 +232,9 @@ All immutable experiment manifests (`experiments/exp001`–`exp007`), evaluation
 If you reference this repository or its reproducible evaluation pipeline, please cite [CITATION.cff](CITATION.cff):
 
 ```bibtex
-@software{golamari2026agriterramind,
+@software{golamari2026terradune,
   author  = {Golamari, Sathwik},
-  title   = {agri-terramind: Evidence-Grounded Agricultural Digital Twin Research Prototype},
+  title   = {TerraDune: Evidence-Grounded Agricultural Digital Twin Research Prototype},
   version = {1.0.0},
   year    = {2026},
   url     = {https://github.com/sathwikio/terradune},

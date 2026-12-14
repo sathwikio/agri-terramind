@@ -11,7 +11,7 @@
 
 If you discover a security vulnerability, accidental secret exposure, or unsafe data handling issue in this repository, **do not open a public GitHub issue**.
 
-Please report it privately using **GitHub Private Security Advisories** (`Security` → `Advisories` → `Report a vulnerability` on `sathwikio/agri-terramind`). Include:
+Please report it privately using **GitHub Private Security Advisories** (`Security` → `Advisories` → `Report a vulnerability` on `sathwikio/terradune`). Include:
 
 - A description of the issue and potential impact.
 - Reproduction steps or affected file paths/commits.

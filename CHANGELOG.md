@@ -1,6 +1,6 @@
 # Changelog
 
-All notable releases of **Agri-TerraMind** are documented in this file based on actual verified Git release tags and archived experiment manifests (`experiments/exp001`–`exp007`).
+All notable releases of **TerraDune** are documented in this file based on actual verified Git release tags and archived experiment manifests (`experiments/exp001`–`exp007`).
 
 ---
 
