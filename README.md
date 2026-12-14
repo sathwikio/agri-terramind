@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Live 3D Digital Twin:</strong> <a href="https://agri-terramind.vercel.app"><strong>https://agri-terramind.vercel.app</strong></a> &nbsp;·&nbsp;
+  <strong>Live 3D Digital Twin:</strong> <a href="https://terradune.vercel.app"><strong>https://terradune.vercel.app</strong></a> &nbsp;·&nbsp;
   No login required &nbsp;·&nbsp; 20 French study areas &nbsp;·&nbsp; Explorer &amp; Research modes
 </p>
 
@@ -18,7 +18,7 @@
 
 ## Overview
 
-**Agri-TerraMind** is an **evidence-grounded agricultural digital twin research prototype** built on IBM and ESA's [TerraMind](https://github.com/IBM/terramind) foundation model, [TerraTorch](https://github.com/torchgeo/terratorch), DuckDB spatiotemporal memory, WOFOST 7.2 / PCSE physical crop simulation, and an interactive 3D geospatial web interface.
+**TerraDune** (formerly *Agri-TerraMind*, Python package `agri_terramind`) is an **evidence-grounded agricultural digital twin research prototype** built on IBM and ESA's [TerraMind](https://github.com/IBM/terramind) foundation model, [TerraTorch](https://github.com/torchgeo/terratorch), DuckDB spatiotemporal memory, WOFOST 7.2 / PCSE physical crop simulation, and an interactive 3D geospatial web interface.
 
 Most agricultural AI prototypes blur the boundary between satellite measurements, uncalibrated neural predictions, and physical crop-model outputs—often presenting LLM-generated text or unverified classifications as agronomic facts. Agri-TerraMind addresses this by enforcing **strict epistemic layer separation** across every data contract, database table, reasoning rule, and UI surface:
 
@@ -150,8 +150,8 @@ All metrics below are measured results archived in `experiments/exp001`–`exp00
 All `71` Python unit/integration tests (including offline WOFOST 7.2 / PCSE execution and M5 exporter tests) and all `4` frontend scientific-guard tests run **100% offline** without downloading large datasets or checkpoints:
 
 ```bash
-git clone https://github.com/sathwikio/agri-terramind.git
-cd agri-terramind
+git clone https://github.com/sathwikio/terradune.git
+cd terradune
 
 # Install Python package + dev tools + optional PCSE/WOFOST 7.2 simulator
 uv sync --extra dev --extra sim
@@ -237,7 +237,7 @@ If you reference this repository or its reproducible evaluation pipeline, please
   title   = {agri-terramind: Evidence-Grounded Agricultural Digital Twin Research Prototype},
   version = {1.0.0},
   year    = {2026},
-  url     = {https://github.com/sathwikio/agri-terramind},
+  url     = {https://github.com/sathwikio/terradune},
   license = {Apache-2.0}
 }
 ```
