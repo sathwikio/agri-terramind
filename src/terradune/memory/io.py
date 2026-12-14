@@ -87,7 +87,12 @@ def export_layer_geoparquet(
     boundary_sources = (
         sorted(set(arrow_tbl["boundary_source"].to_pylist())) if arrow_tbl.num_rows else []
     )
-    primary_crs = native_crs_vals[0] if len(native_crs_vals) == 1 else "EPSG:2154"
+    if len(native_crs_vals) > 1:
+        raise ValueError(
+            f"Cannot export multi-CRS GeoParquet without filtering to a single CRS; "
+            f"found {native_crs_vals}"
+        )
+    primary_crs: str | None = native_crs_vals[0] if len(native_crs_vals) == 1 else None
 
     bbox: list[float] | None = None
     if arrow_tbl.num_rows > 0:
@@ -98,17 +103,19 @@ def export_layer_geoparquet(
         if minx_vals and miny_vals and maxx_vals and maxy_vals:
             bbox = [min(minx_vals), min(miny_vals), max(maxx_vals), max(maxy_vals)]
 
+    col_meta: dict[str, Any] = {
+        "encoding": "WKT",
+        "geometry_types": ["Polygon"],
+    }
+    if primary_crs is not None:
+        col_meta["crs"] = primary_crs
+    if bbox is not None:
+        col_meta["bbox"] = bbox
+
     geo_meta: dict[str, Any] = {
         "version": "1.1.0",
         "primary_column": "geometry_wkt",
-        "columns": {
-            "geometry_wkt": {
-                "encoding": "WKT",
-                "geometry_types": ["Polygon"],
-                "crs": primary_crs,
-                **({"bbox": bbox} if bbox is not None else {}),
-            }
-        },
+        "columns": {"geometry_wkt": col_meta},
     }
     prov_meta: dict[str, Any] = {
         "provenance_layer": layer,

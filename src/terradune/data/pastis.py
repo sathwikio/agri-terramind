@@ -84,6 +84,34 @@ PASTIS_TILE_UTM_CRS: dict[str, str] = {
 }
 
 
+def build_pastis_provenance() -> Any:
+    """Return explicit verified DatasetProvenance for the French PASTIS 2018-2019 dataset."""
+    from terradune.contracts import PASTIS_M2_BENCHMARK_ID, DatasetProvenance
+
+    return DatasetProvenance(
+        dataset_id="pastis_france_2018_2019",
+        version="1.0",
+        source_uri=PASTIS_ZENODO_URL,
+        license=PASTIS_LICENSE,
+        doi=PASTIS_DOI,
+        native_crs=PASTIS_NATIVE_CRS,
+        region="France (4 Sentinel-2 tiles: t30uxv, t31tfj, t31tfm, t32ulu)",
+        verified_benchmark_id=PASTIS_M2_BENCHMARK_ID,
+    )
+
+
+def build_pastis_taxonomy() -> Any:
+    """Return explicit CropTaxonomy for the 19 supervised PASTIS classes + Void=19."""
+    from terradune.contracts import CropTaxonomy
+
+    return CropTaxonomy(
+        taxonomy_id="pastis_19_french_crops",
+        class_names=PASTIS_SUPERVISED_CLASS_NAMES,
+        void_class_id=PASTIS_VOID_CLASS,
+        abstained_class_id=255,
+    )
+
+
 def compute_sha256(path: Path, chunk_size: int = 1024 * 1024) -> str:
     """Compute hex SHA-256 checksum for a file on disk."""
     digest = hashlib.sha256()

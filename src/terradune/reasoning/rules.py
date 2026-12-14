@@ -172,9 +172,13 @@ class DeterministicAgriculturalReasoner:
                 )
             else:
                 active_names = (
-                    self._thresholds.class_names
-                    if self._thresholds.class_names is not None
-                    else PASTIS_SUPERVISED_CLASS_NAMES
+                    self._thresholds.taxonomy.class_names
+                    if self._thresholds.taxonomy is not None
+                    else (
+                        self._thresholds.class_names
+                        if self._thresholds.class_names is not None
+                        else PASTIS_SUPERVISED_CLASS_NAMES
+                    )
                 )
                 top_parts = []
                 for cid, cnt in accepted_pairs[:3]:

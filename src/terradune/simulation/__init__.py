@@ -15,6 +15,9 @@ from terradune.simulation.weather import (
     epsg2154_to_wgs84,
     fetch_and_cache_nasa_power_weather,
     load_verified_weather_cache,
+    project_to_wgs84,
+    register_crs_projector,
+    utm_to_wgs84,
 )
 from terradune.simulation.wofost_runner import (
     EC2_SANDY_LOAM_SOIL,
@@ -42,6 +45,9 @@ __all__ = [
     "fetch_and_cache_nasa_power_weather",
     "load_verified_weather_cache",
     "persist_simulation_to_memory",
+    "project_to_wgs84",
+    "register_crs_projector",
     "run_wofost_scenario",
+    "utm_to_wgs84",
     "verify_trajectory_sanity",
 ]

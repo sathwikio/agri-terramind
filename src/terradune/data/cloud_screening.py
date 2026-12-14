@@ -99,17 +99,41 @@ def _normalize_date_pairs(
 def assess_pixel_quality(
     s2_arr: NDArray[np.number],
     reflectance_scale: float = 10000.0,
+    *,
+    band_index: Mapping[str, int] | None = None,
+    radiometric_offset: float = 0.0,
 ) -> dict[str, NDArray[np.bool_]]:
-    """Compute per-pixel cloud, shadow, snow, and nodata masks for ``(T, 10, H, W)`` S2 data.
+    """Compute per-pixel cloud, shadow, snow, and nodata masks for ``(T, C, H, W)`` S2 data.
 
     Original ``s2_arr`` is never mutated. All masks have boolean shape ``(T, H, W)``.
+    When ``band_index`` is omitted, assumes 10-band Sentinel-2 L2A order (B02..B12).
     """
-    if s2_arr.ndim != 4 or s2_arr.shape[1] != 10:
+    if s2_arr.ndim != 4 or (band_index is None and s2_arr.shape[1] != 10):
         raise ValueError(f"Expected S2 array of shape (T, 10, H, W), got {s2_arr.shape}")
     if reflectance_scale <= 0.0:
         raise ValueError("reflectance_scale must be > 0")
 
-    refl = s2_arr.astype(np.float32, copy=True) / np.float32(reflectance_scale)
+    if band_index is None:
+        i_b02, i_b03, i_b04, i_b08, i_b11 = _IDX_B02, _IDX_B03, _IDX_B04, _IDX_B08, _IDX_B11
+    else:
+        required = ("BLUE", "GREEN", "RED", "NIR_BROAD", "SWIR_1")
+        for name in required:
+            if name not in band_index:
+                raise KeyError(f"band_index is missing required band {name!r}")
+            idx = band_index[name]
+            if idx < 0 or idx >= s2_arr.shape[1]:
+                raise ValueError(
+                    f"Band {name!r} index {idx} out of range for C={s2_arr.shape[1]}"
+                )
+        i_b02 = band_index["BLUE"]
+        i_b03 = band_index["GREEN"]
+        i_b04 = band_index["RED"]
+        i_b08 = band_index["NIR_BROAD"]
+        i_b11 = band_index["SWIR_1"]
+
+    refl = (
+        s2_arr.astype(np.float32, copy=True) + np.float32(radiometric_offset)
+    ) / np.float32(reflectance_scale)
     eps = np.float32(1e-6)
 
     # 1. Nodata / invalid pixels:
@@ -124,11 +148,11 @@ def assess_pixel_quality(
         | np.any(~np.isfinite(refl), axis=1)
     )
 
-    b02 = np.nan_to_num(refl[:, _IDX_B02], nan=0.0, posinf=0.0, neginf=0.0)
-    b03 = np.nan_to_num(refl[:, _IDX_B03], nan=0.0, posinf=0.0, neginf=0.0)
-    b04 = np.nan_to_num(refl[:, _IDX_B04], nan=0.0, posinf=0.0, neginf=0.0)
-    b08 = np.nan_to_num(refl[:, _IDX_B08], nan=0.0, posinf=0.0, neginf=0.0)
-    b11 = np.nan_to_num(refl[:, _IDX_B11], nan=0.0, posinf=0.0, neginf=0.0)
+    b02 = np.nan_to_num(refl[:, i_b02], nan=0.0, posinf=0.0, neginf=0.0)
+    b03 = np.nan_to_num(refl[:, i_b03], nan=0.0, posinf=0.0, neginf=0.0)
+    b04 = np.nan_to_num(refl[:, i_b04], nan=0.0, posinf=0.0, neginf=0.0)
+    b08 = np.nan_to_num(refl[:, i_b08], nan=0.0, posinf=0.0, neginf=0.0)
+    b11 = np.nan_to_num(refl[:, i_b11], nan=0.0, posinf=0.0, neginf=0.0)
 
     rgb_mean = (b02 + b03 + b04) / np.float32(3.0)
     rgb_max = np.maximum(np.maximum(b02, b03), b04)

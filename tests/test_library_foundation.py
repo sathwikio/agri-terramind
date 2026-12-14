@@ -203,15 +203,27 @@ def test_explicit_regional_benchmark_and_pastis_provenance_controls(tmp_path: Pa
         )
         bundle = MemoryEvidenceRetriever(store).retrieve_unit_evidence("patch_40393")
 
-    # Auto provenance preserves historical French PASTIS M2 LORO context
-    pastis_dossier = DeterministicAgriculturalReasoner().reason(bundle)
+    # Geographic match alone (EPSG:2154 + t32ulu) WITHOUT verified provenance must NOT attach PASTIS
+    unverified_dossier = DeterministicAgriculturalReasoner().reason(bundle)
+    assert unverified_dossier.uncertainty.historical_m2_loro_context["status"] == "not_configured"
+    assert "0.0633" not in unverified_dossier.uncertainty.calibration_note
+
+    # Explicit verified PASTIS provenance preserves historical French PASTIS M2 LORO context
+    from terradune.data import build_pastis_provenance
+
+    pastis_dossier = DeterministicAgriculturalReasoner(
+        thresholds=UncertaintyThresholds(dataset_provenance=build_pastis_provenance())
+    ).reason(bundle)
     expected_ctx = build_pastis_m2_benchmark_context("t32ulu")
     assert pastis_dossier.uncertainty.historical_m2_loro_context == expected_ctx
     assert "0.0633" in pastis_dossier.uncertainty.calibration_note
 
-    # Explicit opt-out suppresses PASTIS context even on t32ulu
+    # Explicit opt-out suppresses PASTIS context even with verified provenance
     suppressed = DeterministicAgriculturalReasoner(
-        thresholds=UncertaintyThresholds(include_pastis_historical_context=False)
+        thresholds=UncertaintyThresholds(
+            dataset_provenance=build_pastis_provenance(),
+            include_pastis_historical_context=False,
+        )
     ).reason(bundle)
     assert suppressed.uncertainty.historical_m2_loro_context["status"] == "not_configured"
     assert "0.0633" not in suppressed.uncertainty.calibration_note

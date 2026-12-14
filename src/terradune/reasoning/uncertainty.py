@@ -7,7 +7,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from terradune.data.pastis import PASTIS_NATIVE_CRS, PASTIS_SUPERVISED_CLASS_NAMES
+from terradune.contracts import PASTIS_M2_BENCHMARK_ID, CropTaxonomy, DatasetProvenance
+from terradune.data.pastis import PASTIS_SUPERVISED_CLASS_NAMES
 from terradune.perception.router import ABSTAINED_CLASS_ID
 from terradune.reasoning.contracts import (
     DecisionStatus,
@@ -51,8 +52,20 @@ def build_pastis_m2_benchmark_context(tile: str) -> dict[str, Any]:
     }
 
 
-def _is_pastis_provenance(tile: str, native_crs: str) -> bool:
-    return native_crs.strip().upper() == PASTIS_NATIVE_CRS and tile in HISTORICAL_M2_LORO_BY_TILE
+def _has_verified_pastis_provenance(
+    tile: str,
+    provenance: DatasetProvenance | None,
+) -> bool:
+    """Return True ONLY when explicit DatasetProvenance verifies PASTIS M2 benchmark lineage.
+
+    Geographic metadata alone (e.g., EPSG:2154 or tile='t32ulu') is never sufficient because
+    unrelated datasets covering France must not inherit PASTIS 2018-2019 benchmark metrics.
+    """
+    return (
+        provenance is not None
+        and provenance.verified_benchmark_id == PASTIS_M2_BENCHMARK_ID
+        and tile in HISTORICAL_M2_LORO_BY_TILE
+    )
 
 
 @dataclass(frozen=True)
@@ -70,6 +83,8 @@ class UncertaintyThresholds:
         "Potatoes",
     )
     class_names: tuple[str, ...] | None = None
+    taxonomy: CropTaxonomy | None = None
+    dataset_provenance: DatasetProvenance | None = None
     regional_benchmark_context: Mapping[str, Any] | None = None
     include_pastis_historical_context: bool | None = None
 
@@ -120,11 +135,11 @@ def assess_uncertainty(
                 f"{obs['observation_id']} ({dt})."
             )
 
-    is_pastis = _is_pastis_provenance(tile, native_crs)
+    verified_pastis = _has_verified_pastis_provenance(tile, th.dataset_provenance)
     use_pastis_ctx = (
         th.include_pastis_historical_context
         if th.include_pastis_historical_context is not None
-        else is_pastis
+        else verified_pastis
     )
     if th.regional_benchmark_context is not None:
         loro_ctx: dict[str, Any] = dict(th.regional_benchmark_context)
@@ -135,10 +150,11 @@ def assess_uncertainty(
             "status": "not_configured",
             "tile": tile,
             "native_crs": native_crs,
+            "dataset_id": th.dataset_provenance.dataset_id if th.dataset_provenance else None,
             "note": (
                 "No regional cross-validation benchmark context is configured for this study area. "
-                "Provide regional_benchmark_context in UncertaintyThresholds to attach "
-                "study-specific regional evaluation evidence."
+                "Provide verified dataset_provenance or explicit regional_benchmark_context in "
+                "UncertaintyThresholds to attach study-specific regional evaluation evidence."
             ),
         }
 
@@ -192,9 +208,13 @@ def assess_uncertainty(
     total_accepted = sum(accepted_non_abstained.values())
 
     active_class_names: tuple[str, ...] = (
-        th.class_names
-        if th.class_names is not None
-        else (PASTIS_SUPERVISED_CLASS_NAMES if use_pastis_ctx else ())
+        th.taxonomy.class_names
+        if th.taxonomy is not None
+        else (
+            th.class_names
+            if th.class_names is not None
+            else (PASTIS_SUPERVISED_CLASS_NAMES if use_pastis_ctx else ())
+        )
     )
     for cid, cnt in sorted(accepted_non_abstained.items()):
         if 0 <= cid < len(active_class_names):

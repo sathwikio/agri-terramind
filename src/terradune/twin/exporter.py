@@ -102,13 +102,19 @@ def write_png_rgba(path: Path, rgba: np.ndarray) -> None:
     path.write_bytes(png_bytes)
 
 
-def extract_wgs84_quad(geometry_wkt: str) -> list[list[float]]:
-    """Convert EPSG:2154 4-corner polygon WKT to verified MapLibre [TL, TR, BR, BL] [lon, lat]."""
+def extract_wgs84_quad(
+    geometry_wkt: str,
+    *,
+    native_crs: str = "EPSG:2154",
+) -> list[list[float]]:
+    """Convert 4-corner polygon WKT in ``native_crs`` to MapLibre [TL, TR, BR, BL] [lon, lat]."""
+    from terradune.simulation.weather import project_to_wgs84
+
     matches = re.findall(r"[-+]?\d+(?:\.\d+)?\s+[-+]?\d+(?:\.\d+)?", geometry_wkt)
     if len(matches) < 4:
         raise ValueError(f"Expected at least 4 polygon vertices in WKT, got {len(matches)}")
     pts = [tuple(map(float, m.split())) for m in matches[:4]]
-    wgs_lonlat = [[lon, lat] for lat, lon in (epsg2154_to_wgs84(x, y) for x, y in pts)]
+    wgs_lonlat = [[lon, lat] for lat, lon in (project_to_wgs84(native_crs, x, y) for x, y in pts)]
 
     # Verify clockwise NW -> NE -> SE -> SW orientation for MapLibre image source
     tl, tr, br, bl = wgs_lonlat

@@ -6,7 +6,7 @@ B8A, B11, B12; reflectance * 10,000, pre-PB04.00). Never mutates raw input obser
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -55,16 +55,24 @@ def scale_s2_reflectance(
     reflectance_scale: float = 10000.0,
     clip_min: float = 0.0,
     clip_max: float = 1.5,
+    *,
+    radiometric_offset: float = 0.0,
+    expected_bands: int | None = 10,
 ) -> NDArray[np.float32]:
-    """Convert raw Sentinel-2 L2A DN (``* 10000``) to clipped float32 surface reflectance.
+    """Convert raw Sentinel-2 L2A DN to clipped float32 surface reflectance.
 
-    Never mutates ``s2_arr``.
+    Supports Sentinel-2 PB04.00 radiometric offsets (e.g., ``radiometric_offset=-1000.0``)
+    and arbitrary band counts when ``expected_bands=None``. Never mutates ``s2_arr``.
     """
-    if s2_arr.ndim != 4 or s2_arr.shape[1] != 10:
-        raise ValueError(f"Expected S2 array of shape (T, 10, H, W), got {s2_arr.shape}")
+    if s2_arr.ndim != 4 or (expected_bands is not None and s2_arr.shape[1] != expected_bands):
+        raise ValueError(
+            f"Expected S2 array of shape (T, {expected_bands or 'C'}, H, W), got {s2_arr.shape}"
+        )
     if reflectance_scale <= 0.0:
         raise ValueError("reflectance_scale must be > 0")
-    refl = s2_arr.astype(np.float32, copy=True) / np.float32(reflectance_scale)
+    refl = (
+        s2_arr.astype(np.float32, copy=True) + np.float32(radiometric_offset)
+    ) / np.float32(reflectance_scale)
     np.clip(refl, clip_min, clip_max, out=refl)
     return refl
 
@@ -72,30 +80,49 @@ def scale_s2_reflectance(
 def compute_spectral_indices(
     s2_refl: NDArray[np.floating],
     eps: float = 1e-6,
+    *,
+    band_index: Mapping[str, int] | None = None,
 ) -> NDArray[np.float32]:
     """Compute 7 established vegetation, moisture, and bare-soil indices from reflectance.
 
     Parameters
     ----------
     s2_refl:
-        Float reflectance array of shape ``(T, 10, H, W)`` in ``[0, ~1.5]``.
+        Float reflectance array of shape ``(T, C, H, W)`` in ``[0, ~1.5]``.
+    band_index:
+        Optional mapping from canonical band names (``BLUE``, ``GREEN``, ``RED``,
+        ``RED_EDGE_1``, ``NIR_BROAD``, ``SWIR_1``, ``SWIR_2``) to channel indices.
+        Defaults to ``PASTIS_BAND_INDEX`` (10-band Sentinel-2 L2A order).
 
     Returns
     -------
     NDArray[np.float32]
         Array of shape ``(T, 7, H, W)`` ordered according to ``SPECTRAL_INDEX_NAMES``.
     """
-    if s2_refl.ndim != 4 or s2_refl.shape[1] != 10:
+    if s2_refl.ndim != 4:
+        raise ValueError(f"Expected reflectance shape (T, C, H, W), got {s2_refl.shape}")
+    bidx = PASTIS_BAND_INDEX if band_index is None else band_index
+    if band_index is None and s2_refl.shape[1] != 10:
         raise ValueError(f"Expected reflectance shape (T, 10, H, W), got {s2_refl.shape}")
 
+    required = ("BLUE", "GREEN", "RED", "RED_EDGE_1", "NIR_BROAD", "SWIR_1", "SWIR_2")
+    for name in required:
+        if name not in bidx:
+            raise KeyError(f"band_index is missing required band {name!r}")
+        idx = bidx[name]
+        if idx < 0 or idx >= s2_refl.shape[1]:
+            raise ValueError(
+                f"Band {name!r} index {idx} out of range for C={s2_refl.shape[1]}"
+            )
+
     e = np.float32(eps)
-    b02 = s2_refl[:, PASTIS_BAND_INDEX["BLUE"]].astype(np.float32, copy=False)
-    b03 = s2_refl[:, PASTIS_BAND_INDEX["GREEN"]].astype(np.float32, copy=False)
-    b04 = s2_refl[:, PASTIS_BAND_INDEX["RED"]].astype(np.float32, copy=False)
-    b05 = s2_refl[:, PASTIS_BAND_INDEX["RED_EDGE_1"]].astype(np.float32, copy=False)
-    b08 = s2_refl[:, PASTIS_BAND_INDEX["NIR_BROAD"]].astype(np.float32, copy=False)
-    b11 = s2_refl[:, PASTIS_BAND_INDEX["SWIR_1"]].astype(np.float32, copy=False)
-    b12 = s2_refl[:, PASTIS_BAND_INDEX["SWIR_2"]].astype(np.float32, copy=False)
+    b02 = s2_refl[:, bidx["BLUE"]].astype(np.float32, copy=False)
+    b03 = s2_refl[:, bidx["GREEN"]].astype(np.float32, copy=False)
+    b04 = s2_refl[:, bidx["RED"]].astype(np.float32, copy=False)
+    b05 = s2_refl[:, bidx["RED_EDGE_1"]].astype(np.float32, copy=False)
+    b08 = s2_refl[:, bidx["NIR_BROAD"]].astype(np.float32, copy=False)
+    b11 = s2_refl[:, bidx["SWIR_1"]].astype(np.float32, copy=False)
+    b12 = s2_refl[:, bidx["SWIR_2"]].astype(np.float32, copy=False)
 
     ndvi = np.clip((b08 - b04) / (b08 + b04 + e), -1.0, 1.0)
     ndwi = np.clip((b03 - b08) / (b03 + b08 + e), -1.0, 1.0)

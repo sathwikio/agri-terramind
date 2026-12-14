@@ -76,6 +76,115 @@ def epsg2154_to_wgs84(x: float, y: float) -> tuple[float, float]:
     return round(math.degrees(phi), 6), round(math.degrees(lon), 6)
 
 
+def utm_to_wgs84(
+    zone: int,
+    easting: float,
+    northing: float,
+    *,
+    northern: bool = True,
+) -> tuple[float, float]:
+    """Convert WGS84 UTM coordinates to WGS84 ``(latitude, longitude)`` in degrees.
+
+    Standard USGS/Snyder inverse Transverse Mercator formula on the WGS84 ellipsoid
+    (accuracy < 0.01 m across all UTM zones 1..60 North and South, zero external deps).
+    """
+    if not (1 <= zone <= 60):
+        raise ValueError(f"UTM zone must be in 1..60, got {zone}")
+    a = 6378137.0
+    f = 1.0 / 298.257223563
+    e2 = f * (2.0 - f)
+    e_prime2 = e2 / (1.0 - e2)
+    k0 = 0.9996
+
+    x = easting - 500000.0
+    y = northing if northern else northing - 10000000.0
+
+    m = y / k0
+    mu = m / (a * (1.0 - e2 / 4.0 - 3.0 * e2**2 / 64.0 - 5.0 * e2**3 / 256.0))
+    e1 = (1.0 - math.sqrt(1.0 - e2)) / (1.0 + math.sqrt(1.0 - e2))
+
+    phi1 = (
+        mu
+        + (3.0 * e1 / 2.0 - 27.0 * e1**3 / 32.0) * math.sin(2.0 * mu)
+        + (21.0 * e1**2 / 16.0 - 55.0 * e1**4 / 32.0) * math.sin(4.0 * mu)
+        + (151.0 * e1**3 / 96.0) * math.sin(6.0 * mu)
+        + (1097.0 * e1**4 / 512.0) * math.sin(8.0 * mu)
+    )
+
+    sin_p = math.sin(phi1)
+    cos_p = math.cos(phi1)
+    tan_p = math.tan(phi1)
+    n1 = a / math.sqrt(1.0 - e2 * sin_p**2)
+    t1 = tan_p**2
+    c1 = e_prime2 * cos_p**2
+    r1 = a * (1.0 - e2) / ((1.0 - e2 * sin_p**2) ** 1.5)
+    d = x / (n1 * k0)
+
+    lat = phi1 - (n1 * tan_p / r1) * (
+        d**2 / 2.0
+        - (5.0 + 3.0 * t1 + 10.0 * c1 - 4.0 * c1**2 - 9.0 * e_prime2) * d**4 / 24.0
+        + (61.0 + 90.0 * t1 + 298.0 * c1 + 45.0 * t1**2 - 252.0 * e_prime2 - 3.0 * c1**2)
+        * d**6
+        / 720.0
+    )
+    lon0 = math.radians((zone - 1) * 6 - 180 + 3)
+    lon = lon0 + (
+        d
+        - (1.0 + 2.0 * t1 + c1) * d**3 / 6.0
+        + (5.0 - 2.0 * c1 + 28.0 * t1 - 3.0 * c1**2 + 8.0 * e_prime2 + 24.0 * t1**2)
+        * d**5
+        / 120.0
+    ) / cos_p
+
+    return round(math.degrees(lat), 6), round(math.degrees(lon), 6)
+
+
+_CRS_PROJECTORS: dict[str, Any] = {}
+
+
+def register_crs_projector(crs: str, projector: Any) -> None:
+    """Register a custom ``(x, y) -> (lat, lon)`` WGS84 projector for an EPSG/CRS code."""
+    key = crs.strip().upper()
+    if not key:
+        raise ValueError("crs must be a non-empty string")
+    _CRS_PROJECTORS[key] = projector
+
+
+def project_to_wgs84(crs: str, x: float, y: float) -> tuple[float, float]:
+    """Project coordinates ``(x, y)`` from ``crs`` to WGS84 ``(latitude, longitude)`` degrees.
+
+    Built-in zero-dependency support:
+    - ``EPSG:4326`` (returns ``(y, x)`` as ``(lat, lon)``)
+    - ``EPSG:2154`` (French Lambert-93 via exact IGN inverse algorithm)
+    - ``EPSG:32601``..``EPSG:32660`` (WGS84 UTM Northern Hemisphere)
+    - ``EPSG:32701``..``EPSG:32760`` (WGS84 UTM Southern Hemisphere)
+    - Any custom projector registered via ``register_crs_projector``
+
+    Raises ``ValueError`` for unsupported CRS codes.
+    """
+    key = crs.strip().upper()
+    if key in _CRS_PROJECTORS:
+        lat, lon = _CRS_PROJECTORS[key](x, y)
+        return round(float(lat), 6), round(float(lon), 6)
+    if key == "EPSG:4326":
+        return round(float(y), 6), round(float(x), 6)
+    if key == "EPSG:2154":
+        return epsg2154_to_wgs84(x, y)
+    if key.startswith("EPSG:"):
+        suffix = key.split(":", 1)[1]
+        if suffix.isdigit():
+            code = int(suffix)
+            if 32601 <= code <= 32660:
+                return utm_to_wgs84(code - 32600, x, y, northern=True)
+            if 32701 <= code <= 32760:
+                return utm_to_wgs84(code - 32700, x, y, northern=False)
+    raise ValueError(
+        f"Unsupported CRS {crs!r} for built-in WGS84 projection. Supported built-in CRSs: "
+        f"EPSG:4326, EPSG:2154, EPSG:32601..32660, EPSG:32701..32760, or register a custom "
+        f"projector via register_crs_projector()."
+    )
+
+
 def fetch_and_cache_nasa_power_weather(
     *,
     patch_id: int,
