@@ -10,7 +10,7 @@
 - **Source Code:** [https://github.com/sathwikio/terradune](https://github.com/sathwikio/terradune)
 - **Scientific Evaluation Protocol:** [EVAL.md](https://github.com/sathwikio/terradune/blob/main/EVAL.md)
 - **Architecture:** [ARCHITECTURE.md](https://github.com/sathwikio/terradune/blob/main/ARCHITECTURE.md)
-- **Changelog:** [CHANGELOG.md](https://github.com/sathwikio/terradune/blob/main/CHANGELOG.md)
+- **Changelog:** [CHANGELOG.md](https://github.com/sathwikio/terradune/blob/feature/pypi-release/CHANGELOG.md)
 
 ## Installation
 

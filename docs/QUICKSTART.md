@@ -6,7 +6,7 @@ there. Use an absolute path to the built wheel.
 
 ```sh
 uv venv --python 3.12
-uv pip install '/absolute/path/to/terradune-1.0.0-py3-none-any.whl'
+uv pip install '/absolute/path/to/terradune-0.1.0-py3-none-any.whl'
 .venv/bin/python -I field.py output-base
 ```
 
@@ -19,7 +19,7 @@ Use a fresh environment or install the matching wheel extra to enable an
 additional example.
 
 ```sh
-uv pip install '/absolute/path/to/terradune-1.0.0-py3-none-any.whl[geo,sim]'
+uv pip install '/absolute/path/to/terradune-0.1.0-py3-none-any.whl[geo,sim]'
 uv pip install 'lightgbm==4.6.0'
 .venv/bin/python -I field.py output-combined --geo --sim --twin
 ```

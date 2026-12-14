@@ -40,7 +40,7 @@ from terradune.reasoning import build_pastis_m2_benchmark_context
 
 def test_top_level_public_api_exports() -> None:
     """Every symbol declared in terradune.__all__ must exist and be importable."""
-    assert terradune.__version__ == "1.0.0"
+    assert terradune.__version__ == "0.1.0"
     assert len(terradune.__all__) >= 30
     for name in terradune.__all__:
         assert hasattr(terradune, name), f"Missing top-level export: {name}"

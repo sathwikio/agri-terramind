@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased | Python library preparation
+## 0.1.0 | First Python library release candidate
 
 - Validate GeoTIFF alignment, projected units, band descriptions and masks
   before admitting inputs to an observation cube.

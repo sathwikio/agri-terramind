@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "terradune"
-version = "1.0.0"
+version = "0.1.0"
 description = "Evidence-grounded agricultural Earth observation, spatiotemporal memory, deterministic reasoning, and crop simulation library"
 readme = "README_PYPI.md"
 license = "Apache-2.0"
@@ -47,9 +47,9 @@ dependencies = [
 [project.urls]
 Homepage = "https://github.com/sathwikio/terradune"
 Repository = "https://github.com/sathwikio/terradune"
-Documentation = "https://github.com/sathwikio/terradune/blob/main/ARCHITECTURE.md"
+Documentation = "https://github.com/sathwikio/terradune/blob/feature/pypi-release/docs/QUICKSTART.md"
 Issues = "https://github.com/sathwikio/terradune/issues"
-Changelog = "https://github.com/sathwikio/terradune/blob/main/CHANGELOG.md"
+Changelog = "https://github.com/sathwikio/terradune/blob/feature/pypi-release/CHANGELOG.md"
 "Live Demo" = "https://terradune.vercel.app"
 
 [project.optional-dependencies]

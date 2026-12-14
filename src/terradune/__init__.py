@@ -111,7 +111,7 @@ from terradune.simulation.weather import (
 from terradune.simulation.wofost_runner import run_wofost_scenario
 from terradune.twin.exporter import export_twin_bundle
 
-__version__ = "1.0.0"
+__version__ = "0.1.0"
 
 __all__ = [
     "__version__",
