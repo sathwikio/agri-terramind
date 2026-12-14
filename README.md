@@ -3,6 +3,11 @@
 </p>
 
 <p align="center">
+  <strong>Live 3D Digital Twin:</strong> <a href="https://agri-terramind.vercel.app"><strong>https://agri-terramind.vercel.app</strong></a> &nbsp;·&nbsp;
+  No login required &nbsp;·&nbsp; 20 French study areas &nbsp;·&nbsp; Explorer &amp; Research modes
+</p>
+
+<p align="center">
   <strong>Release:</strong> <code>v1.0.0-agri-terramind</code> &nbsp;·&nbsp;
   <strong>License:</strong> Apache-2.0 &nbsp;·&nbsp;
   <strong>Python:</strong> 3.11+ (<code>71</code> tests, <code>93%</code> coverage) &nbsp;·&nbsp;
@@ -23,12 +28,6 @@ Most agricultural AI prototypes blur the boundary between satellite measurements
 4. **Simulated** — physics-based WOFOST 7.2 historical crop growth and water-balance reconstructions (`pcse==6.1.1`) driven by SHA-256-verified offline NASA POWER daily weather, never replaced by LLM text generation.
 
 > **Scope Statement:** Agri-TerraMind is a **research prototype**, not a production agricultural forecasting system or certified yield-estimation service. All limitations are preserved transparently below and in [EVAL.md](EVAL.md).
-
-### Live Demo & Walkthrough
-
-- **Interactive Public Demo:** [**https://agri-terramind.vercel.app**](https://agri-terramind.vercel.app) *(public static deployment of the verified `v1.0.0` `web/dist/` bundle, including all 385 SHA-256-verified scientific data files; no login required).*
-- **Walkthrough Video:** *Planned — reserved for future demonstration recording.*
-- **Quick Local Preview:** See [Reproducibility from a Fresh Clone](#reproducibility-from-a-fresh-clone).
 
 ---
 
