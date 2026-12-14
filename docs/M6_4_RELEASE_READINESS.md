@@ -101,7 +101,7 @@ tar -xzf /absolute/path/to/dist/terradune-1.0.0.tar.gz
 cd terradune-1.0.0
 uv build --wheel --out-dir /absolute/path/to/rebuilt
 uv venv --python 3.12
-uv pip install '/absolute/path/to/rebuilt/terradune-1.0.0-py3-none-any.whl[geo,sim,dev]'
+uv pip install --python .venv/bin/python '/absolute/path/to/rebuilt/terradune-1.0.0-py3-none-any.whl[geo,sim,dev]'
 .venv/bin/python -m pytest tests --tb=short
 ```
 
@@ -122,6 +122,10 @@ From `web/`, run `npm ci`, `npm run typecheck`, `npm test` and
 passed quality and frontend but exposed a missing soil parameter in the new
 installed-wheel WOFOST example. The example now uses the full documented EC3
 reference soil profile. All 12 local installed-wheel runs passed after the fix.
+The [next CI run](https://github.com/sathwikio/terradune/actions/runs/49415911455)
+passed the installed-wheel checks but its inherited active environment took
+precedence during sdist test setup. Installation now explicitly targets the
+extracted archive's new environment.
 
 ## Dogfooding
 

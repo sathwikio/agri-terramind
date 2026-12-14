@@ -89,7 +89,7 @@ jobs:
           uv build --wheel --out-dir "$RUNNER_TEMP/rebuilt"
           uv venv --python "${{ matrix.python }}"
           rebuilt=$(find "$RUNNER_TEMP/rebuilt" -name '*.whl')
-          uv pip install "$rebuilt[geo,sim,dev]"
+          uv pip install --python .venv/bin/python "$rebuilt[geo,sim,dev]"
           .venv/bin/python -m pytest tests --tb=short
 
   frontend:
