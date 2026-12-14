@@ -26,7 +26,7 @@ Most agricultural AI prototypes blur the boundary between satellite measurements
 
 ### Live Demo & Walkthrough
 
-- **Interactive Public Demo:** *Planned — static `web/dist/` bundle is verified and ready for static deployment.*
+- **Interactive Public Demo:** [**https://agri-terramind.vercel.app**](https://agri-terramind.vercel.app) *(public static deployment of the verified `v1.0.0` `web/dist/` bundle, including all 385 SHA-256-verified scientific data files; no login required).*
 - **Walkthrough Video:** *Planned — reserved for future demonstration recording.*
 - **Quick Local Preview:** See [Reproducibility from a Fresh Clone](#reproducibility-from-a-fresh-clone).
 
