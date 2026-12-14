@@ -7,16 +7,18 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 
 from terradune._optional import require_optional_module
-from terradune.contracts import (
-    BandSchema,
-    DatasetProvenance,
-    SatelliteObservationCube,
-)
-from terradune.perception.contracts import SpatialMetadata, TemporalMetadata
+
+if TYPE_CHECKING:
+    from terradune.contracts import (
+        BandSchema,
+        DatasetProvenance,
+        SatelliteObservationCube,
+    )
 
 
 def load_geotiff_observation_cube(
@@ -100,6 +102,9 @@ def load_geotiff_observation_cube(
             if shape_hw != ref_shape:
                 raise ValueError(f"Shape mismatch in {p}: {shape_hw} != {ref_shape}")
         frames.append(arr)
+
+    from terradune.contracts import SatelliteObservationCube
+    from terradune.perception.contracts import SpatialMetadata, TemporalMetadata
 
     assert ref_crs is not None and ref_shape is not None and ref_res is not None
     spatial = SpatialMetadata(
