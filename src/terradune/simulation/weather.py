@@ -38,11 +38,27 @@ NASA_POWER_VARIABLE_RESOLUTIONS: dict[str, str] = {
 }
 
 
+def _check_coordinates(x: float, y: float) -> None:
+    try:
+        finite = math.isfinite(x) and math.isfinite(y)
+    except (TypeError, OverflowError) as exc:
+        raise ValueError("Coordinates must be finite numbers") from exc
+    if not finite:
+        raise ValueError("Coordinates must be finite numbers")
+
+
+def _check_wgs84(latitude: float, longitude: float) -> tuple[float, float]:
+    if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+        raise ValueError("Coordinates are outside the WGS84 latitude/longitude range")
+    return round(float(latitude), 6), round(float(longitude), 6)
+
+
 def epsg2154_to_wgs84(x: float, y: float) -> tuple[float, float]:
     """Convert French Lambert-93 (EPSG:2154, GRS80) coordinates (x, y) to WGS84 (lat, lon) deg.
 
-    Exact IGN ALG0004 inverse Lambert Conic Conformal 2SP algorithm (accuracy < 0.01 m).
+    Uses IGN ALG0004, with output rounded to six decimal places.
     """
+    _check_coordinates(x, y)
     # GRS80 ellipsoid & Lambert-93 official projection constants
     e = 0.0818191910428158
     n = 0.7256077650532670
@@ -73,7 +89,7 @@ def epsg2154_to_wgs84(x: float, y: float) -> tuple[float, float]:
             break
         phi = phi_next
 
-    return round(math.degrees(phi), 6), round(math.degrees(lon), 6)
+    return _check_wgs84(math.degrees(phi), math.degrees(lon))
 
 
 def utm_to_wgs84(
@@ -85,11 +101,14 @@ def utm_to_wgs84(
 ) -> tuple[float, float]:
     """Convert WGS84 UTM coordinates to WGS84 ``(latitude, longitude)`` in degrees.
 
-    Standard USGS/Snyder inverse Transverse Mercator formula on the WGS84 ellipsoid
-    (accuracy < 0.01 m across all UTM zones 1..60 North and South, zero external deps).
+    Uses the USGS/Snyder inverse Transverse Mercator approximation and rounds
+    output to six decimal places. Intended for coordinates within their UTM zone.
     """
-    if not (1 <= zone <= 60):
+    _check_coordinates(easting, northing)
+    if not isinstance(zone, int) or isinstance(zone, bool) or not (1 <= zone <= 60):
         raise ValueError(f"UTM zone must be in 1..60, got {zone}")
+    if not (100_000 <= easting <= 900_000 and 0 <= northing <= 10_000_000):
+        raise ValueError("UTM easting or northing is outside the supported range")
     a = 6378137.0
     f = 1.0 / 298.257223563
     e2 = f * (2.0 - f)
@@ -136,7 +155,11 @@ def utm_to_wgs84(
         / 120.0
     ) / cos_p
 
-    return round(math.degrees(lat), 6), round(math.degrees(lon), 6)
+    latitude, longitude = math.degrees(lat), math.degrees(lon)
+    if not (-0.000001 <= latitude <= 84.000001 if northern else -80.000001 <= latitude <= 0.000001):
+        raise ValueError("Coordinate is outside the UTM latitude range for its hemisphere")
+    longitude = (longitude + 180) % 360 - 180
+    return _check_wgs84(latitude, longitude)
 
 
 _CRS_PROJECTORS: dict[str, Any] = {}
@@ -160,38 +183,47 @@ def project_to_wgs84(crs: str, x: float, y: float) -> tuple[float, float]:
     - ``EPSG:32701``..``EPSG:32760`` (WGS84 UTM Southern Hemisphere)
     - Any custom projector registered via ``register_crs_projector``
 
-    Raises ``ValueError`` for unsupported CRS codes.
+    With ``[geo]``, other CRS definitions are handled by PyProj. Invalid or
+    unsupported CRS definitions and invalid, non-finite, or out-of-range
+    coordinates raise ``ValueError`` with or without the extra.
     """
+    _check_coordinates(x, y)
+    if not isinstance(crs, str) or not crs.strip():
+        raise ValueError("CRS must be a non-empty string")
     key = crs.strip().upper()
     if key in _CRS_PROJECTORS:
         lat, lon = _CRS_PROJECTORS[key](x, y)
-        return round(float(lat), 6), round(float(lon), 6)
+        return _check_wgs84(lat, lon)
     if key == "EPSG:4326":
-        return round(float(y), 6), round(float(x), 6)
+        return _check_wgs84(y, x)
     if key == "EPSG:2154":
         return epsg2154_to_wgs84(x, y)
     if key.startswith("EPSG:"):
         suffix = key.split(":", 1)[1]
-        if suffix.isdigit():
+        if suffix.isascii() and suffix.isdecimal() and len(suffix) <= 10:
             code = int(suffix)
             if 32601 <= code <= 32660:
                 return utm_to_wgs84(code - 32600, x, y, northern=True)
             if 32701 <= code <= 32760:
                 return utm_to_wgs84(code - 32700, x, y, northern=False)
-    try:
-        import importlib
 
-        pyproj = importlib.import_module("pyproj")
-        transformer = pyproj.Transformer.from_crs(crs, "EPSG:4326", always_xy=True)
-        lon_val, lat_val = transformer.transform(x, y)
-        return round(float(lat_val), 6), round(float(lon_val), 6)
-    except ModuleNotFoundError:
-        pass
-    raise ValueError(
-        f"Unsupported CRS {crs!r} for built-in WGS84 projection. Supported built-in CRSs: "
-        f"EPSG:4326, EPSG:2154, EPSG:32601..32660, EPSG:32701..32760, or install "
-        f"'terradune[geo]' (pyproj), or register a custom projector via register_crs_projector()."
+    unsupported = (
+        f"Unsupported CRS {crs!r} for WGS84 projection. Use a supported CRS, install "
+        "'terradune[geo]' (pyproj), or register a custom projector."
     )
+    try:
+        pyproj = require_optional_module("pyproj", extra="geo", feature="CRS projection")
+    except ImportError as exc:
+        raise ValueError(unsupported) from exc
+    try:
+        transformer = pyproj.Transformer.from_crs(crs, "EPSG:4326", always_xy=True)
+    except pyproj.exceptions.CRSError as exc:
+        raise ValueError(unsupported) from exc
+    try:
+        lon_val, lat_val = transformer.transform(x, y, errcheck=True)
+    except pyproj.exceptions.ProjError as exc:
+        raise ValueError(f"Invalid coordinates for CRS {crs!r}: {exc}") from exc
+    return _check_wgs84(lat_val, lon_val)
 
 
 def load_weather_csv(

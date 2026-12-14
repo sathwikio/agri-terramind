@@ -31,9 +31,9 @@ PASTIS_M2_BENCHMARK_ID = "pastis_france_2018_2019_m2"
 class DatasetProvenance:
     """Explicit identity and provenance metadata for an agricultural Earth observation dataset.
 
-    Historical experiment benchmarks (such as TerraDune's French PASTIS M2 LORO results)
-    are NEVER inferred from geographic coordinates or CRS alone; they require an explicit
-    ``verified_benchmark_id`` match on ``DatasetProvenance``.
+    A benchmark identifier is descriptive metadata. Automatic PASTIS context
+    requires the canonical study declaration and compatible spatial metadata.
+    Caller declarations do not authenticate input data or reproduce a benchmark.
     """
 
     dataset_id: str

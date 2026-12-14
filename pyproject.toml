@@ -83,6 +83,14 @@ only-include = [
   "src/terradune",
   "src/agri_terramind",
   "tests",
+  "experiments/exp001-terramind-tiny-generation/manifest.json",
+  "experiments/exp002-multitemporal-crop-baseline/manifest.json",
+  "experiments/exp003-pastis-data-foundation/manifest.json",
+  "experiments/exp004-m2-cloud-screening-ml-baseline/manifest.json",
+  "experiments/exp005-m2-terramind-finetuning/manifest.json",
+  "experiments/exp006-m3-system2-reasoning-eval/manifest.json",
+  "experiments/exp007-m4-wofost-simulation-coupling/manifest.json",
+  "experiments/exp002-multitemporal-crop-baseline/training_results.json",
   "LICENSE",
   "NOTICE",
   "pyproject.toml",
@@ -95,6 +103,9 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["agri_terramind", "terradune"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -7,8 +7,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from terradune.contracts import PASTIS_M2_BENCHMARK_ID, CropTaxonomy, DatasetProvenance
-from terradune.data.pastis import PASTIS_SUPERVISED_CLASS_NAMES
+from terradune.contracts import CropTaxonomy, DatasetProvenance
+from terradune.data.pastis import PASTIS_SUPERVISED_CLASS_NAMES, build_pastis_provenance
 from terradune.perception.router import ABSTAINED_CLASS_ID
 from terradune.reasoning.contracts import (
     DecisionStatus,
@@ -54,16 +54,14 @@ def build_pastis_m2_benchmark_context(tile: str) -> dict[str, Any]:
 
 def _has_verified_pastis_provenance(
     tile: str,
+    native_crs: str,
     provenance: DatasetProvenance | None,
 ) -> bool:
-    """Return True ONLY when explicit DatasetProvenance verifies PASTIS M2 benchmark lineage.
-
-    Geographic metadata alone (e.g., EPSG:2154 or tile='t32ulu') is never sufficient because
-    unrelated datasets covering France must not inherit PASTIS 2018-2019 benchmark metrics.
-    """
+    """Require the canonical dataset declaration and compatible spatial metadata."""
+    reference = build_pastis_provenance()
     return (
-        provenance is not None
-        and provenance.verified_benchmark_id == PASTIS_M2_BENCHMARK_ID
+        provenance == reference
+        and native_crs == reference.native_crs
         and tile in HISTORICAL_M2_LORO_BY_TILE
     )
 
@@ -135,7 +133,7 @@ def assess_uncertainty(
                 f"{obs['observation_id']} ({dt})."
             )
 
-    verified_pastis = _has_verified_pastis_provenance(tile, th.dataset_provenance)
+    verified_pastis = _has_verified_pastis_provenance(tile, native_crs, th.dataset_provenance)
     use_pastis_ctx = (
         th.include_pastis_historical_context
         if th.include_pastis_historical_context is not None
@@ -153,7 +151,7 @@ def assess_uncertainty(
             "dataset_id": th.dataset_provenance.dataset_id if th.dataset_provenance else None,
             "note": (
                 "No regional cross-validation benchmark context is configured for this study area. "
-                "Provide verified dataset_provenance or explicit regional_benchmark_context in "
+                "Provide canonical dataset_provenance or explicit regional_benchmark_context in "
                 "UncertaintyThresholds to attach study-specific regional evaluation evidence."
             ),
         }

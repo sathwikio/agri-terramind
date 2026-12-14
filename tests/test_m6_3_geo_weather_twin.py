@@ -162,6 +162,9 @@ def test_load_geotiff_observation_cube_guard_and_stub(
 
     # With a stub rasterio module, verify full cube construction & validation guards
     class _FakeCRS:
+        is_projected = True
+        linear_units_factor = ("metre", 1.0)
+
         def __init__(self, code: int) -> None:
             self._code = code
 
@@ -192,7 +195,12 @@ def test_load_geotiff_observation_cube_guard_and_stub(
             bounds=SimpleNamespace(
                 left=500000.0, bottom=4500000.0 - 10.0 * h, right=500000.0 + 10.0 * w, top=4500000.0
             ),
-            read=lambda: np.full((cfg["bands"], h, w), 1500, dtype=np.uint16),
+            count=cfg["bands"],
+            descriptions=(None,) * cfg["bands"],
+            nodatavals=(None,) * cfg["bands"],
+            read=lambda *, masked: np.ma.array(
+                np.full((cfg["bands"], h, w), 1500, dtype=np.uint16)
+            ),
         )
 
     monkeypatch.setitem(sys.modules, "rasterio", SimpleNamespace(open=_fake_open))  # type: ignore[arg-type]

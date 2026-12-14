@@ -256,8 +256,13 @@ def export_twin_bundle(
     cutoff_date: str | None = None,
     disclaimers: Mapping[str, str] | None = None,
     uncertainty_thresholds: UncertaintyThresholds | None = None,
+    include_synthetic_geometry: bool = False,
 ) -> dict[str, Any]:
-    """Export a region-independent SHA-256-verified static digital twin bundle (zero GT labels)."""
+    """Export a region-independent SHA-256-verified static digital twin bundle.
+
+    Synthetic geometry is excluded by default. Enable it for labelled test and
+    demonstration bundles. Ground-truth labels are always excluded.
+    """
     output_dir.mkdir(parents=True, exist_ok=True)
     rasters_dir = output_dir / "rasters"
     dossiers_dir = output_dir / "dossiers"
@@ -301,7 +306,9 @@ def export_twin_bundle(
 
     with SpatiotemporalMemoryStore(db_path) as store:
         retriever = MemoryEvidenceRetriever(store)
-        spatial_units = store.query_spatial_units(include_synthetic_geometry=False)
+        spatial_units = store.query_spatial_units(
+            include_synthetic_geometry=include_synthetic_geometry
+        )
 
         for su in spatial_units:
             unit_id = str(su["unit_id"])
@@ -421,7 +428,9 @@ def export_twin_bundle(
             )
 
             # 3. System 2 Dossiers (Full + optional causal cutoff)
-            ev_full = retriever.retrieve_unit_evidence(unit_id)
+            ev_full = retriever.retrieve_unit_evidence(
+                unit_id, include_synthetic_geometry=include_synthetic_geometry
+            )
             dos_full = reasoner.reason(
                 ev_full, hypotheses_to_evaluate=STANDARD_UNSUPPORTED_HYPOTHESES
             )
@@ -433,7 +442,10 @@ def export_twin_bundle(
 
             dossiers_entry: dict[str, str] = {"full_path": dos_full_rel}
             if cutoff_date is not None:
-                ev_mid = retriever.retrieve_unit_evidence(unit_id, as_of_date=cutoff_date)
+                ev_mid = retriever.retrieve_unit_evidence(
+                    unit_id, as_of_date=cutoff_date,
+                    include_synthetic_geometry=include_synthetic_geometry,
+                )
                 dos_mid = reasoner.reason(
                     ev_mid, hypotheses_to_evaluate=STANDARD_UNSUPPORTED_HYPOTHESES
                 )
@@ -475,7 +487,12 @@ def export_twin_bundle(
                     }
                 )
 
-            ai_row = store.query_ai_estimated(unit_id=unit_id)[-1]
+            ai_rows = store.query_ai_estimated(
+                unit_id=unit_id, include_synthetic_geometry=include_synthetic_geometry
+            )
+            if not ai_rows:
+                raise ValueError(f"Twin export requires an AI estimate in memory for {unit_id!r}")
+            ai_row = ai_rows[-1]
             unit_entry: dict[str, Any] = {
                 "unit_id": unit_id,
                 "patch_id": pid,
