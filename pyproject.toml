@@ -3,14 +3,40 @@ requires = ["hatchling>=1.25.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "agri-terramind"
-version = "1.0.0"
-description = "Evidence-grounded agricultural digital twin research prototype built on IBM/ESA TerraMind"
-readme = "README.md"
-license = { text = "Apache-2.0" }
+name = "terradune"
+version = "0.1.0"
+description = "Evidence-grounded agricultural Earth observation, spatiotemporal memory, deterministic reasoning, and crop simulation library"
+readme = "README_PYPI.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.11"
 authors = [
   { name = "Sathwik Golamari" },
+]
+keywords = [
+  "agriculture",
+  "digital-twin",
+  "earth-observation",
+  "geospatial",
+  "sentinel-2",
+  "wofost",
+  "terramind",
+  "duckdb",
+  "uncertainty-quantification",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: Apache Software License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: GIS",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Typing :: Typed",
 ]
 dependencies = [
   "duckdb>=1.1.0",
@@ -18,12 +44,24 @@ dependencies = [
   "pyarrow>=17.0.0",
 ]
 
+[project.urls]
+Homepage = "https://github.com/sathwikio/terradune"
+Repository = "https://github.com/sathwikio/terradune"
+Documentation = "https://github.com/sathwikio/terradune/blob/feature/pypi-release/docs/QUICKSTART.md"
+Issues = "https://github.com/sathwikio/terradune/issues"
+Changelog = "https://github.com/sathwikio/terradune/blob/feature/pypi-release/CHANGELOG.md"
+"Live Demo" = "https://terradune.vercel.app"
+
 [project.optional-dependencies]
 dev = [
   "mypy>=1.10.0",
   "pytest>=8.0.0",
   "pytest-cov>=5.0.0",
   "ruff>=0.6.0",
+]
+geo = [
+  "pyproj>=3.6.0",
+  "rasterio>=1.4.0",
 ]
 sim = [
   "pcse==6.1.1",
@@ -38,7 +76,26 @@ remote = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/agri_terramind"]
+packages = ["src/terradune", "src/agri_terramind"]
+
+[tool.hatch.build.targets.sdist]
+only-include = [
+  "src/terradune",
+  "src/agri_terramind",
+  "tests",
+  "experiments/exp001-terramind-tiny-generation/manifest.json",
+  "experiments/exp002-multitemporal-crop-baseline/manifest.json",
+  "experiments/exp003-pastis-data-foundation/manifest.json",
+  "experiments/exp004-m2-cloud-screening-ml-baseline/manifest.json",
+  "experiments/exp005-m2-terramind-finetuning/manifest.json",
+  "experiments/exp006-m3-system2-reasoning-eval/manifest.json",
+  "experiments/exp007-m4-wofost-simulation-coupling/manifest.json",
+  "experiments/exp002-multitemporal-crop-baseline/training_results.json",
+  "LICENSE",
+  "NOTICE",
+  "pyproject.toml",
+  "README_PYPI.md",
+]
 
 [tool.ruff]
 target-version = "py311"
@@ -46,6 +103,9 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["agri_terramind", "terradune"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -59,7 +119,7 @@ python_version = "3.11"
 strict = false
 warn_unused_ignores = true
 disallow_untyped_defs = true
-files = ["src/agri_terramind"]
+files = ["src/terradune", "src/agri_terramind"]
 
 [[tool.mypy.overrides]]
 module = ["pyarrow", "pyarrow.*", "pcse", "pcse.*"]

@@ -1,0 +1,89 @@
+name: TerraDune Trusted Publishing (gated)
+
+on:
+  workflow_dispatch:
+    inputs:
+      registry:
+        description: Select the separately approved registry
+        type: choice
+        options: [testpypi, pypi]
+        default: testpypi
+        required: true
+      ci_run_id:
+        description: Successful reviewed CI run containing the distributions
+        type: number
+        required: true
+      authorize_publication:
+        description: Confirm maintainer approval for this registry and artifact pair
+        type: boolean
+        default: false
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: vars.TERRADUNE_ENABLE_PYPI == 'true' && inputs.authorize_publication && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify reviewed CI run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_RUN_ID: ${{ inputs.ci_run_id }}
+        run: |
+          gh run view "$CI_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --json conclusion,event,headBranch,workflowName \
+            --jq '.conclusion == "success" and .event == "push" and .headBranch == "feature/pypi-release" and .workflowName == "CI"' \
+            | grep -Fx true
+      - uses: actions/download-artifact@v4
+        with:
+          name: terradune-distributions
+          path: dist/
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.ci_run_id }}
+      - uses: astral-sh/setup-uv@v5
+      - name: Match the reviewed distribution hashes
+        run: |
+          test "$(find dist -mindepth 1 -maxdepth 1 | wc -l)" -eq 2
+          (cd dist && sha256sum --strict --check ../docs/release/SHA256SUMS)
+          uvx twine check --strict dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-terradune-distributions
+          path: dist/
+          if-no-files-found: error
+
+  testpypi:
+    if: inputs.registry == 'testpypi'
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: testpypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-terradune-distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+  pypi:
+    if: inputs.registry == 'pypi'
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-terradune-distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
